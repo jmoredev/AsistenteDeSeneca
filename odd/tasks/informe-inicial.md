@@ -260,3 +260,9 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 - **L25** Decisión del propietario: «La de Séneca (recomendado)»: la nota media se
   lee de `RegNotaMediaExpAlu`; no se calcula. Ya no hace falta la captura de
   `RegDetExpEle`; sí el HTML anonimizado y el JS de «Notas medias».
+- **L26** Captura 6 («Notas medias», `RegNotaMediaExpAlu`), analizada sobre copia
+  tapada estricta (valores, títulos y celdas tapados; ya borrada): cabecera
+  `T_ALUMNO` y `D_TIPOEXP` (enseñanza), y una `table.TableData` con columnas
+  «Nota media» | «Valor calculado (por el Sistema)» | «Valor final (indicado
+  por el usuario)», una fila por media. No hace falta su JS. Pendiente:
+  qué valor usar.
