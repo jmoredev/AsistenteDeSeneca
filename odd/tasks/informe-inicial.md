@@ -251,3 +251,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   fila de la última enseñanza anterior a la actual → notas para la media.
   `notamedia()` → `RegNotaMediaExpAlu` (no da la media calculada, L19).
   Falta: captura anonimizada de `RegDetExpEle` y diagnóstico GET en vivo.
+- **L24** (verbatim): «Y por cierto si hay un menu donde se puede ver la nota
+  media, no me había percatado, te paso el html y el js». Corrige L19: la
+  pantalla `RegNotaMediaExpAlu` (`notamedia()`) muestra la nota media; pendiente
+  de ver su HTML/JS y de que el propietario decida si se lee de ahí o se calcula.
