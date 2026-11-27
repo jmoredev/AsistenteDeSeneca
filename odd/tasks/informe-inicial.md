@@ -26,6 +26,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   cursada que no sea la actual obtener su nota media para presentarla en el
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
+  Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
   Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
 - **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
   pantallas antes de implementarla; el propietario elige una.
@@ -209,3 +210,5 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `X_OFERTAMATRIG` contiene «-». Falta: cómo `llamada` convierte el código en
   URL y si `cargarPagina` usa GET (librerías comunes de Séneca), y el módulo
   del expediente con `notamedia()`.
+- **L19** (verbatim): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada». La nota media la calcula la extensión con
+  las notas del expediente; criterios de cálculo pendientes del propietario.
