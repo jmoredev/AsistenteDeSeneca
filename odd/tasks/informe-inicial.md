@@ -168,3 +168,28 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   los revise antes de leerlas (T3 sigue bloqueada).
 - **L13** (verbatim): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha». La foto es dato personal de un menor:
   mismas reglas que los datos de salud (S6). T9 cerrada en 7efad14 (127/127).
+- **L14** Capturas corregidas por el propietario (verbatim): «Ya he arreglado los
+  problemas, algunos eran falsos positivos porque eran ids internos y no dni,
+  telefonos o emails. En cuanto a las fotos las he sacado de las capturas 2, 3
+  y 4. La 5 no es la ficha, es el expediente, las fichas son la 3 y la 4 y la
+  foto sale en las clase class=" foto-ficha"».
+- **L15** (verbatim): «Ten en cuenta que puede no ser necesario navegar por las
+  5 pantallas para llegar a la información, al final lo importante es llegar a
+  la ficha del alumno y al expediente académico para conseguir lo que nos
+  interesa»
+- **L16** Mapa estructural (copias tapadas en temporal, ya borradas). Incidente:
+  la copia tapada aún contenía nombre del docente, centro, fecha de nacimiento,
+  nombre de pila, texto médico libre, residencia y centros del expediente; el
+  explorador los vio sin reproducirlos. Lección: antes de analizar, tapar
+  también `value`/`title`/texto de campos y celdas, no solo identificadores.
+  Hallazgos: la ficha (3/4) trae en un solo documento todos los campos y la
+  pestaña médica (`NOMBRE_ALUM`, `APELLIDO1/2_ALUM`, `FECHA_NACIMIENTO`, `EDAD`,
+  `L_EMANCIPADO` checkbox, `MUNICIPIO_ALUM`/`LOCALIDAD_ALUM` select, radios
+  `L_RESPUESTA_1..4` + `T_RESPUESTA_1..5`, foto `img#B_FOTO.foto-ficha`,
+  `HAY_FOTO`); el expediente (5) da Centro/Estudios/Estado (Titula/No titula/*)
+  por fila con `C_ANNO`; la nota media está en otra pantalla (`notamedia()`)
+  no capturada. Se llega por `showOpciones(n)` → `detalle()`/`expediente()` con
+  parámetros `X_MATRICULA`, `X_ALUMNO`, `X_GRUALUPROMAT` (`OpEmergenteN`), y la
+  lista del grupo sale del select `X_OFERTAMATRIG` (texto con el formato de
+  nuestras etiquetas). Esas funciones están en módulos JS externos y los
+  formularios son `method="POST"`: posible conflicto con RP-07 (solo GET).
