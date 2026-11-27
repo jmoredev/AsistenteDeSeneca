@@ -23,7 +23,26 @@
     await almacen.remove(claves());
   }
 
-  const api = { claves, borrarTodo };
+  // Un valor nulo o una cadena vacía no son un dato guardado.
+  function tieneValor(valor) {
+    return valor !== undefined && valor !== null && valor !== "";
+  }
+
+  // ¿Hay algo guardado en las claves de la extensión? «Olvidar todo» (RP-08)
+  // se ofrece siempre que sí, sea lo que sea: una carga incompleta, una carga
+  // de otra versión o solo el tamaño de texto (R3-002). La lectura se inyecta
+  // (`{ leer }`, que recibe las claves) y, si falla, se responde que sí: no
+  // saber qué hay no puede dejar datos sin forma de borrarlos.
+  async function hayAlgoGuardado(opciones) {
+    try {
+      const guardado = (await opciones.leer(claves())) || {};
+      return claves().some((clave) => tieneValor(guardado[clave]));
+    } catch (e) {
+      return true;
+    }
+  }
+
+  const api = { claves, borrarTodo, hayAlgoGuardado };
   if (typeof module === "object" && module.exports) module.exports = api;
   else raiz.AlmacenLocal = api;
 })(globalThis);

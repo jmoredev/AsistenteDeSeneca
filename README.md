@@ -101,7 +101,7 @@ confirmación (**Sí, borrar todo** o **Cancelar**) y, al confirmarla, los
 elimina del navegador —también el tamaño de texto elegido— y deja el panel
 como el primer día; ese botón aparece tanto en **Inicio** como en **Preparar
 la extensión** en cuanto hay algo guardado (aunque la carga anterior esté
-incompleta o sea de otra versión).
+incompleta, sea de otra versión o solo hayas cambiado el tamaño de texto).
 
 Si una carga nueva falla (por ejemplo, al pulsar **Actualizar datos**), los
 datos buenos de la carga anterior **no se pierden**: se siguen usando en
@@ -147,7 +147,9 @@ descarga de un informe: grupo → **Informe inicial** → **Descargar PDF**
 siempre el primer control del tabulador, mide 44 px de alto y está en el
 mismo sitio de todas las pantallas; también puedes volver con la tecla
 **Esc**. Al cambiar de pantalla, el foco se coloca en el título para que el
-lector de pantalla anuncie dónde estás.
+lector de pantalla anuncie dónde estás. Si la confirmación de **Olvidar
+todo** está a la vista, **Esc** la cancela; y cambiar de pantalla también la
+cierra, para que no se quede abierta detrás.
 
 Al final de **Inicio** tienes **Tamaño del texto** (**Normal**, **Grande**,
 **Muy grande**): cambia el tamaño de todo el panel sin tocar el ancho. Es una

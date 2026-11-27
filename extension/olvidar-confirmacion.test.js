@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const CargaInicial = require("./carga-inicial.js");
 const PreferenciaTexto = require("./preferencia-texto.js");
 const { borrarTodo } = require("./almacen-local.js");
-const { TEXTOS, pedir, resolver } = require("./olvidar-confirmacion.js");
+const { TEXTOS, ESCAPE, pedir, alCambiarDePantalla, alPulsarEscape, resolver } = require("./olvidar-confirmacion.js");
 
 const CARGA = { version: 1, cargadoEl: "2025-11-27T09:05:00.000Z", elementos: { grupos: { ok: true } } };
 
@@ -78,4 +78,27 @@ test("si el navegador no deja borrar, se dice y los datos se mantienen (RP-08, R
   assert.equal(resultado.borrado, false);
   assert.equal(resultado.carga, CARGA);
   assert.equal(resultado.mensaje, CargaInicial.MENSAJE_SIN_BORRAR);
+});
+
+test("ir a otra pantalla cierra la confirmación abierta (R3-003)", () => {
+  // Dejarla abierta detrás de otra pantalla la dejaba colgada: Escape
+  // cancelaba algo que no se veía y volver a Inicio la reabría entera. Se
+  // elige lo más simple: cambiar de pantalla la cancela, sin borrar nada.
+  const abierta = pedir();
+  const tras = alCambiarDePantalla(abierta);
+
+  assert.equal(abierta.confirmando, true);
+  assert.equal(tras.confirmando, false);
+  assert.equal(tras.pregunta, TEXTOS.pregunta);
+});
+
+test("Escape solo cancela la confirmación si está a la vista; si no, vuelve (R3-003)", () => {
+  assert.deepEqual(ESCAPE, { CANCELAR: "cancelar", VOLVER: "volver" });
+  // A la vista: Escape cierra la confirmación, que es lo que el docente ve.
+  assert.equal(alPulsarEscape({ confirmando: true, visible: true }), ESCAPE.CANCELAR);
+  // Abierta pero no a la vista (otra pantalla): Escape vuelve un paso.
+  assert.equal(alPulsarEscape({ confirmando: true, visible: false }), ESCAPE.VOLVER);
+  // Sin confirmación abierta, Escape vuelve un paso, esté donde esté.
+  assert.equal(alPulsarEscape({ confirmando: false, visible: true }), ESCAPE.VOLVER);
+  assert.equal(alPulsarEscape({ confirmando: false, visible: false }), ESCAPE.VOLVER);
 });

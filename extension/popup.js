@@ -37,6 +37,11 @@ const Almacen = {
   async guardarPreferencia(valor) {
     await chrome.storage.local.set({ [PreferenciaTexto.CLAVE]: valor });
   },
+  // Lectura de todas las claves propias, para saber si «Olvidar todo» tiene
+  // algo que borrar aunque sea solo el tamaño de texto (RP-08, R3-002).
+  async leerTodas(claves) {
+    return chrome.storage.local.get(claves);
+  },
 };
 
 // El tamaño del texto es una preferencia del panel, no de Séneca: se aplica
@@ -107,7 +112,6 @@ function conectarPanel(tab, tamanoGuardado) {
 
     // Inicio.
     pantallaInicio: document.getElementById("pantalla-inicio"),
-    inicioTitulo: document.getElementById("inicio-titulo"),
     inicioTitulo: document.getElementById("inicio-titulo"),
     progreso: document.getElementById("carga-progreso"),
     fallos: document.getElementById("carga-fallos"),
@@ -186,6 +190,7 @@ function conectarPanel(tab, tamanoGuardado) {
   let avisoConservada = ""; // qué falló y de cuándo son los datos que se mantienen
   let confirmandoOlvidar = false; // «Olvidar todo» está pidiendo confirmación (RP-08)
   let origenOlvidar = ""; // botón que abrió la confirmación, para devolverle el foco
+  let hayGuardado = false; // hay algo en las claves propias: se puede borrar (RP-08)
   let tamanoTexto = PreferenciaTexto.normalizar(tamanoGuardado); // RU-06
 
   dom.mensaje.hidden = true;
@@ -254,6 +259,11 @@ function conectarPanel(tab, tamanoGuardado) {
 
   function irA(pantalla, datos) {
     if (ocupado) return;
+    // Cambiar de pantalla cierra una confirmación abierta (R3-003): si se
+    // quedaba detrás, Escape cancelaba algo que no se veía y volver a Inicio
+    // la reabría tal cual.
+    confirmandoOlvidar = OlvidarConfirmacion.alCambiarDePantalla().confirmando;
+    pintarConfirmacion();
     const activo = document.activeElement;
     const origen = (datos && datos.origen) || (activo && activo.id) || "";
     navegacion = Navegacion.ir(navegacion, {
@@ -399,6 +409,7 @@ function conectarPanel(tab, tamanoGuardado) {
 
     ocupado = false;
     bloquear(false);
+    await refrescarHayGuardado();
     pintarCarga();
 
     // Los datos nuevos se leen en Inicio, así que la pila vuelve a la raíz.
@@ -416,8 +427,17 @@ function conectarPanel(tab, tamanoGuardado) {
 
   // --- «Olvidar todo» con confirmación (RP-08) ---
 
+  // Relee si queda algo en las claves propias de la extensión (R3-002). No
+  // pinta: quien llama pinta después, con el resto del estado ya al día.
+  async function refrescarHayGuardado() {
+    hayGuardado = await AlmacenLocal.hayAlgoGuardado({ leer: Almacen.leerTodas });
+  }
+
   function pintarConfirmacion() {
-    const hayQueOlvidar = CargaInicial.hayDatosQueOlvidar(carga) || lecturaFallida;
+    // RP-08: «Olvidar todo» se ofrece con cualquier dato guardado, también si
+    // lo único que hay es el tamaño de texto (R3-002), y con la lectura
+    // fallida, porque no se sabe qué hay (S8.4).
+    const hayQueOlvidar = hayGuardado || CargaInicial.hayDatosQueOlvidar(carga) || lecturaFallida;
     dom.confirmacion.hidden = !confirmandoOlvidar;
     // Al pedir confirmación, los dos botones que la abren desaparecen.
     dom.olvidar.hidden = confirmandoOlvidar;
@@ -471,6 +491,8 @@ function conectarPanel(tab, tamanoGuardado) {
         dom.tamanoAviso.textContent = "";
         navegacion = Navegacion.crear();
       }
+      // Lo que haya quedado en el almacén decide si se sigue ofreciendo.
+      await refrescarHayGuardado();
       dom.mensaje.textContent = resultado.mensaje;
       dom.mensaje.hidden = resultado.mensaje === "";
     } finally {
@@ -578,6 +600,10 @@ function conectarPanel(tab, tamanoGuardado) {
     aplicarTamanoTexto(resultado.valor);
     dom.tamanoAviso.textContent = resultado.guardado ? "" : PreferenciaTexto.MENSAJE_SIN_GUARDAR;
     dom.tamanoAviso.hidden = resultado.guardado;
+    // Guardar el tamaño es guardar un dato: «Olvidar todo» pasa a ofrecerse
+    // aunque no haya ninguna carga (RP-08, R3-002).
+    await refrescarHayGuardado();
+    pintarConfirmacion();
   }
 
   dom.cargar.addEventListener("click", cargarDatos);
@@ -592,15 +618,18 @@ function conectarPanel(tab, tamanoGuardado) {
     boton.addEventListener("click", () => elegirTamano(clave));
   }
   // Escape también vuelve un paso (y cancela la confirmación): teclado completo
-  // sin ratón (§9).
+  // sin ratón (§9). La confirmación se dibuja en Inicio, así que solo está a la
+  // vista si estamos en la raíz; si no, Escape vuelve un paso (R3-003).
   document.addEventListener("keydown", (evento) => {
     if (evento.key !== "Escape") return;
-    if (confirmandoOlvidar) {
+    const enRaiz = Navegacion.esRaiz(navegacion);
+    const accion = OlvidarConfirmacion.alPulsarEscape({ confirmando: confirmandoOlvidar, visible: enRaiz });
+    if (accion === OlvidarConfirmacion.ESCAPE.CANCELAR) {
       evento.preventDefault();
       cancelarOlvidar();
       return;
     }
-    if (!Navegacion.esRaiz(navegacion)) {
+    if (!enRaiz) {
       evento.preventDefault();
       volver();
     }
@@ -614,6 +643,8 @@ function conectarPanel(tab, tamanoGuardado) {
       carga = leida.carga;
       lecturaFallida = leida.lecturaFallida;
       errorLectura = leida.mensaje;
+      // Por si solo hay guardado el tamaño de texto (R3-002).
+      await refrescarHayGuardado();
       bloquear(false);
       pintarCarga();
       pintarPantalla();
