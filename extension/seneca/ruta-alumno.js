@@ -193,6 +193,23 @@
     return tablas;
   }
 
+  // Renglones de datos de la primera tabla de datos (`class="… TableData …"`)
+  // que tenga alguno: cada `<tr>` con celdas `<td>`. La fila de cabecera de
+  // Séneca es un `<tr>` más (también con `class="menuContextual"`) pero solo
+  // trae `<th>`, así que no cuenta (L33, L34).
+  function renglonesDeDatos(html) {
+    for (const tabla of String(html).matchAll(RE_TABLA)) {
+      if (!tieneClase(atributo(tabla[1], "class"), "TableData")) continue;
+      const renglones = tabla[2]
+        .split(/<tr\b/i)
+        .slice(1)
+        .map((trozo) => trozo.split(/<\/tr>/i)[0])
+        .filter((trozo) => /<td\b/i.test(trozo)).length;
+      if (renglones > 0) return renglones;
+    }
+    return 0;
+  }
+
   // --- Paso 0: el grupo guardado del que se parte ---
 
   function primerGrupo(carga) {
@@ -321,11 +338,12 @@
     return `X_OFERTAMATRIG=${datos.valor}&C_ANNO=${datos.cAnno}`;
   }
 
-  // Cuántas filas de alumnado y cuántos parámetros de fila trae la pantalla.
+  // Cuántas filas de alumnado (de datos) y cuántos parámetros de fila trae la
+  // pantalla. La fila de cabecera de Séneca también lleva
+  // `class="menuContextual"`, pero solo trae `<th>`: no es una fila de datos
+  // (L33, L34).
   function filasDeLista(html) {
-    const filas = (String(html).match(/<tr\b[^>]*class\s*=\s*["'][^"']*\bmenuContextual\b[^"']*["'][^>]*>/gi) || []).length;
-    const emergentes = opEmergentes(html);
-    return { filas, emergentes };
+    return { filas: renglonesDeDatos(html), emergentes: opEmergentes(html) };
   }
 
   // --- Paso 4: la ficha (`DatPersAlum`) ---
@@ -402,24 +420,23 @@
 
   // --- Paso 5: el expediente (`RegExpEleTipExp`) ---
 
-  // Una fila por enseñanza, con su curso y su `OpEmergente` (L23). El curso
-  // viene en un campo oculto de la fila o dentro del propio `OpEmergente`.
+  // Una fila de datos por enseñanza. Como explica L34, los `OpEmergenteN`
+  // están FUERA de la tabla y van numerados por orden de fila: la fila k se
+  // empareja con `OpEmergente{k}` y su `C_ANNO` se lee del valor de ese campo,
+  // que es la lista de parámetros de la fila.
   function filasDeExpediente(html) {
-    const texto = String(html);
+    const emergentes = opEmergentes(html);
+    const renglones = renglonesDeDatos(html);
     const filas = [];
-    for (const trozo of texto.split(/<tr\b/i).slice(1)) {
-      const suyos = opEmergentes(trozo);
-      if (suyos.length === 0) continue;
-      const cAnno = cAnnoDeTrozo(trozo) || cAnnoDeValor(suyos[0].valor);
+    for (let indice = 0; indice < renglones; indice += 1) {
+      const posicion = indice + 1;
+      const emergente = emergentes.find((candidata) => candidata.nombre === `OpEmergente${posicion}`);
+      if (!emergente) continue;
+      const cAnno = cAnnoDeValor(emergente.valor);
       if (cAnno === "") continue;
-      filas.push({ cAnno, emergente: suyos[0] });
+      filas.push({ cAnno, emergente, posicion });
     }
-    return { filas, emergentes: opEmergentes(texto).length };
-  }
-
-  function cAnnoDeTrozo(trozo) {
-    const entrada = entradas(trozo).find((candidata) => candidata.nombre === "C_ANNO" && candidata.valor !== "");
-    return entrada ? entrada.valor : "";
+    return { filas, renglones, emergentes: emergentes.length };
   }
 
   function cAnnoDeValor(valor) {
@@ -435,21 +452,20 @@
   }
 
   // La enseñanza anterior que interesa es la más reciente por debajo del curso
-  // actual (ni la actual ni las más antiguas).
+  // actual (ni la actual ni las más antiguas). Con empate —dos matrículas del
+  // mismo año, L30— cuenta la última, y sin ninguna fila anterior se informa en
+  // vez de caer a la primera.
   function elegirEnsenanzaAnterior(filas, cAnno) {
     const actual = Number(cAnno);
     const anteriores = (filas || []).filter((fila) => Number(fila.cAnno) < actual);
     if (anteriores.length === 0) return { error: SIN_ENSENANZA_ANTERIOR };
     let elegida = anteriores[0];
-    let posicion = 0;
-    anteriores.forEach((fila, indice) => {
-      if (Number(fila.cAnno) > Number(elegida.cAnno)) {
-        elegida = fila;
-        posicion = indice;
-      }
-    });
-    const fila = filas.indexOf(elegida);
-    return { fila: elegida, posicion: fila === -1 ? posicion + 1 : fila + 1 };
+    for (const fila of anteriores) {
+      if (Number(fila.cAnno) >= Number(elegida.cAnno)) elegida = fila;
+    }
+    const indice = (filas || []).indexOf(elegida);
+    const posicion = typeof elegida.posicion === "number" ? elegida.posicion : indice + 1;
+    return { fila: elegida, posicion };
   }
 
   function parametrosDeNotas(datos) {
@@ -649,9 +665,11 @@
       );
       const expediente = await pedir(5, urlExpediente);
       const cursos = filasDeExpediente(expediente.html);
-      if (cursos.filas.length === 0) abortar(5, "no aparece ninguna fila de expediente con parámetros OpEmergente.");
+      if (cursos.filas.length === 0) {
+        abortar(5, "no aparece ninguna fila de expediente con su OpEmergente y su C_ANNO.");
+      }
       decir(
-        `5. RegExpEleTipExp (expediente): HTTP ${expediente.estado} · ${cursos.filas.length} filas` +
+        `5. RegExpEleTipExp (expediente): HTTP ${expediente.estado} · ${cursos.renglones} filas` +
           ` · ${cursos.filas.length} cursos en C_ANNO`
       );
 

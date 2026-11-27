@@ -243,8 +243,11 @@ function pagina(titulo, cuerpo) {
   ].join("\n");
 }
 
-// Pantalla «RegMisAlu»: el desplegable de ofertas, el del curso y una fila por
-// alumno con su `OpEmergenteN`.
+// Pantalla «RegMisAlu»: el desplegable de ofertas, el del curso y una fila de
+// datos por alumno. Como en la pantalla real (L33, L34), la fila de cabecera
+// también lleva `class="menuContextual"` pero solo trae `<th>`, las filas de
+// datos no llevan ningún campo y los `OpEmergenteN` van FUERA de la tabla,
+// numerados por orden de fila.
 //
 // Opciones: `grupos`, `ofertas`, `seleccionada` (índice de la oferta marcada),
 // `cursos`, `curso` (curso marcado), `alumnos` y `sinOferta`.
@@ -256,6 +259,7 @@ function listaDeAlumnos(opciones = {}) {
   const alumnos = opciones.alumnos === undefined ? 3 : opciones.alumnos;
 
   const filas = [];
+  const parametrosDeFila = [];
   for (let i = 0; i < alumnos; i += 1) {
     const numero = i + 1;
     const parametros = [
@@ -271,10 +275,10 @@ function listaDeAlumnos(opciones = {}) {
       [
         '<tr class="menuContextual">',
         '<td class="text-left cuerpo1"><div class="d-block"><span class="texto-SNC">Alumno/a ' + numero + "</span></div></td>",
-        '<td class="text-left cuerpo2"><div class="d-block">' + oculto("OpEmergente" + numero, parametros) + "</div></td>",
         "</tr>",
       ].join("\n")
     );
+    parametrosDeFila.push(oculto("OpEmergente" + numero, parametros));
   }
 
   const cuerpo = [
@@ -291,12 +295,13 @@ function listaDeAlumnos(opciones = {}) {
     ),
     '<table id="Gen_Id_000010" class="table table-hover tabla-SNC TableData">',
     "<thead>",
-    '<tr><th class="text-left cabecera">Alumnado</th></tr>',
+    '<tr class="menuContextual"><th class="text-left cabecera">Alumnado</th></tr>',
     "</thead>",
     "<tbody>",
     filas.join("\n"),
     "</tbody>",
     "</table>",
+    parametrosDeFila.join("\n"),
     "</form>",
   ].join("\n");
 
@@ -336,40 +341,54 @@ function fichaDeAlumno(opciones = {}) {
   );
 }
 
-// Pantalla «RegExpEleTipExp»: una fila por enseñanza del expediente con su
-// `OpEmergenteN` y el `X_ALUMNO` oculto de la pantalla (L23).
+// Las cinco filas del expediente que describe L34, de la más antigua a la más
+// nueva: la última es la enseñanza que se cursa (sin nota media todavía) y la
+// anterior, ya terminada, es la que sale como «Titula». Años y estados
+// inventados.
+const CURSOS_EXPEDIENTE = [
+  { anno: "2016", tipo: "1", estado: "No titula" },
+  { anno: "2017", tipo: "2", estado: "Titula" },
+  { anno: "2019", tipo: "3", estado: "No titula" },
+  { anno: "2022", tipo: "4", estado: "Titula" },
+  { anno: "2024", tipo: "5", estado: "*" },
+];
+
+// Pantalla «RegExpEleTipExp»: una tabla de datos con cabecera + una fila de
+// datos por enseñanza, y los `OpEmergenteN` FUERA de la tabla, numerados por
+// orden de fila (L34), cada uno con su `C_ANNO`. También el `X_ALUMNO` oculto
+// de la pantalla (L23).
 //
-// Opciones: `cursos` (`[{ anno, tipo }]`), `alumno` y `cAnnoEnValor` (dejar el
-// curso solo dentro del `OpEmergente`, como en la pantalla real).
+// Opciones: `cursos` (`[{ anno, tipo, estado }]`) y `alumno`.
 function expedienteDeAlumno(opciones = {}) {
-  const cursos =
-    opciones.cursos || [
-      { anno: "2023", tipo: "1" },
-      { anno: "2021", tipo: "2" },
-      { anno: "2018", tipo: "3" },
-    ];
+  const cursos = opciones.cursos === undefined ? CURSOS_EXPEDIENTE : opciones.cursos;
   const alumno = opciones.alumno || "420001";
-  const enValor = opciones.cAnnoEnValor === true;
 
   const filas = cursos.map((curso, i) => {
     const numero = i + 1;
-    const parametros = [
-      "X_TIPOEXP=" + curso.tipo,
-      "PRUACC=0",
-      "C_ANNO=" + curso.anno,
-      "X_ALUMNO=" + alumno,
-    ].join("&");
     return [
       '<tr class="menuContextual">',
       '<td class="text-left cuerpo1"><span class="texto-SNC">Centro inventado ' + numero + "</span></td>",
       '<td class="text-left cuerpo2"><span class="texto-SNC">Estudios inventados ' + numero + "</span></td>",
-      '<td class="text-left cuerpo3"><span class="texto-SNC">Titula</span></td>',
-      '<td class="text-left cuerpo4"><div class="d-block">' +
-        (enValor ? "" : oculto("C_ANNO", curso.anno)) +
-        oculto("OpEmergente" + numero, parametros) +
-        "</div></td>",
+      '<td class="text-left cuerpo3"><span class="texto-SNC">' + escapar(curso.estado || "Titula") + "</span></td>",
+      '<td class="text-left cuerpo4"></td>',
       "</tr>",
     ].join("\n");
+  });
+
+  // Como en la pantalla real, los parámetros de cada fila van en un campo
+  // oculto fuera de la tabla: `OpEmergenteN` para la fila N.
+  const parametrosDeFila = cursos.map((curso, i) => {
+    const numero = i + 1;
+    return oculto(
+      "OpEmergente" + numero,
+      [
+        "X_TIPOEXP=" + curso.tipo,
+        "PRUACC=0",
+        "C_ANNO=" + curso.anno,
+        "HEREDAR_ACC=S",
+        "NUM_FILA=" + numero,
+      ].join("&")
+    );
   });
 
   const cuerpo = [
@@ -377,13 +396,15 @@ function expedienteDeAlumno(opciones = {}) {
     oculto("X_ALUMNO", alumno),
     '<table id="Gen_Id_000020" class="table tabla-SNC TableData">',
     "<thead>",
-    '<tr><th class="text-left cabecera">Centro</th><th class="text-left cabecera">Estudios</th>' +
-      '<th class="text-left cabecera">Estado</th><th class="text-left cabecera"></th></tr>',
+    '<tr class="menuContextual"><th class="text-left cabecera">Centro</th>' +
+      '<th class="text-left cabecera">Estudios</th><th class="text-left cabecera">Estado</th>' +
+      '<th class="text-left cabecera"></th></tr>',
     "</thead>",
     "<tbody>",
     filas.join("\n"),
     "</tbody>",
     "</table>",
+    parametrosDeFila.join("\n"),
     "</form>",
   ].join("\n");
 
@@ -428,6 +449,7 @@ module.exports = {
   CABECERAS_NOTAS,
   CAMPOS_FICHA,
   CURSOS,
+  CURSOS_EXPEDIENTE,
   GRUPOS,
   OFERTAS,
   alumnadoDe,

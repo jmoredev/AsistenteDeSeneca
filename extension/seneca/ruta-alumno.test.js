@@ -58,6 +58,18 @@ test("los parámetros OpEmergente se extraen con su valor sin escapar (L18, L23)
   assert.equal(ruta.filasDeLista(sintetico.listaDeAlumnos({ alumnos: 0 })).filas, 0);
 });
 
+// --- Regla: en la lista solo cuentan las filas de datos ---
+
+test("la lista del grupo cuenta solo filas de datos: la cabecera también lleva class menuContextual pero solo trae th (L33, L34)", () => {
+  // Tres filas de alumnado más la fila de cabecera: tres, no cuatro.
+  const { filas, emergentes } = ruta.filasDeLista(sintetico.listaDeAlumnos({ alumnos: 3 }));
+  assert.equal(filas, 3);
+  assert.equal(emergentes.length, 3);
+
+  // Sin alumnado solo queda la cabecera, que no es una fila de datos.
+  assert.equal(ruta.filasDeLista(sintetico.listaDeAlumnos({ alumnos: 0 })).filas, 0);
+});
+
 // --- Regla: ALU_UNI y los parámetros de cada paso ---
 
 test("ALU_UNI es S si el valor de la oferta contiene «-» y N si no; los parámetros van en el orden de Séneca (L18, L23)", () => {
@@ -166,34 +178,70 @@ test("la forma del src de la foto no deja escapar un nombre del alumnado (S6, RP
 
 // --- Regla: la fila del expediente de la enseñanza anterior ---
 
-test("se elige la fila del expediente con el C_ANNO mayor de los anteriores al actual (L23)", () => {
+test("las filas del expediente son las filas de datos de su tabla y se emparejan por índice con los OpEmergente de fuera (L34)", () => {
   const html = sintetico.expedienteDeAlumno();
-  const { filas, emergentes } = ruta.filasDeExpediente(html);
+  const { filas, renglones, emergentes } = ruta.filasDeExpediente(html);
 
+  // La tabla tiene cabecera + 5 filas de datos y hay 5 OpEmergente fuera.
+  assert.equal(renglones, 5);
+  assert.equal(emergentes, 5);
   assert.deepEqual(
     filas.map((fila) => fila.cAnno),
-    ["2023", "2021", "2018"]
+    ["2016", "2017", "2019", "2022", "2024"]
   );
-  assert.equal(emergentes, 3);
-
-  const elegida = ruta.elegirEnsenanzaAnterior(filas, "2024");
-  assert.equal(elegida.fila.cAnno, "2023");
-  assert.equal(elegida.fila.emergente.nombre, "OpEmergente1");
-  assert.equal(elegida.posicion, 1);
-
-  // Si no hay ninguna anterior al curso actual no se elige nada.
-  assert.equal(ruta.elegirEnsenanzaAnterior(filas, "2018").error, ruta.SIN_ENSENANZA_ANTERIOR);
-
-  // El C_ANNO también se lee del valor del OpEmergente cuando la fila no lo trae.
-  const sinCampo = ruta.filasDeExpediente(sintetico.expedienteDeAlumno({ cAnnoEnValor: true }));
+  // La fila k va con `OpEmergentek`, y el curso se lee del valor de ese campo.
   assert.deepEqual(
-    sinCampo.filas.map((fila) => fila.cAnno),
-    ["2023", "2021", "2018"]
+    filas.map((fila) => fila.emergente.nombre),
+    ["OpEmergente1", "OpEmergente2", "OpEmergente3", "OpEmergente4", "OpEmergente5"]
   );
+  assert.deepEqual(
+    filas.map((fila) => fila.posicion),
+    [1, 2, 3, 4, 5]
+  );
+  assert.equal(filas[0].emergente.valor.includes("C_ANNO=2016"), true);
+
+  // Con solo la cabecera no hay filas de datos ni cursos inventados.
+  assert.deepEqual(ruta.filasDeExpediente(sintetico.expedienteDeAlumno({ cursos: [] })), {
+    filas: [],
+    renglones: 0,
+    emergentes: 0,
+  });
 
   // El X_ALUMNO oculto de la pantalla acompaña al OpEmergente elegido.
   assert.equal(ruta.valorOculto(html, "X_ALUMNO"), "420001");
   assert.equal(ruta.valorOculto(html, "T_ALUMNO"), "");
+});
+
+// --- Regla: cuál de las filas del expediente se usa ---
+
+test("se elige la fila más reciente anterior al curso actual, la última si empatan, y sin fila se informa (L34)", () => {
+  const { filas } = ruta.filasDeExpediente(sintetico.expedienteDeAlumno());
+
+  // La última fila es la enseñanza que se cursa y no vale; la anterior sí.
+  const elegida = ruta.elegirEnsenanzaAnterior(filas, "2024");
+  assert.equal(elegida.fila.cAnno, "2022");
+  assert.equal(elegida.fila.emergente.nombre, "OpEmergente4");
+  assert.equal(elegida.posicion, 4);
+
+  // Dos matrículas del mismo año (L30): con empate cuenta la última.
+  const empatadas = ruta.filasDeExpediente(
+    sintetico.expedienteDeAlumno({
+      cursos: [
+        { anno: "2016", tipo: "1" },
+        { anno: "2020", tipo: "2" },
+        { anno: "2022", tipo: "3" },
+        { anno: "2022", tipo: "4" },
+        { anno: "2024", tipo: "5" },
+      ],
+    })
+  );
+  const conEmpate = ruta.elegirEnsenanzaAnterior(empatadas.filas, "2024");
+  assert.equal(conEmpate.fila.cAnno, "2022");
+  assert.equal(conEmpate.fila.emergente.nombre, "OpEmergente4");
+  assert.equal(conEmpate.posicion, 4);
+
+  // Sin ninguna fila anterior al curso actual se dice, no se usa la primera.
+  assert.deepEqual(ruta.elegirEnsenanzaAnterior(filas, "2016"), { error: ruta.SIN_ENSENANZA_ANTERIOR });
 });
 
 // --- Regla: detección de la tabla de «Notas medias» ---
@@ -466,9 +514,9 @@ test("el diagnóstico recorre los pasos con GET en serie y solo informa de estru
     "3. RegMisAlu (grupo): HTTP 200 · 3 filas · 3 parámetros OpEmergente",
     "4. DatPersAlum (ficha): HTTP 200 · 16 de 16 campos · foto relativa /fotos/<n>/<n>/foto.jpg",
     "   " + ruta.CAMPOS_FICHA.map((nombre) => `${nombre} ✔`).join(" · "),
-    "5. RegExpEleTipExp (expediente): HTTP 200 · 3 filas · 3 cursos en C_ANNO",
+    "5. RegExpEleTipExp (expediente): HTTP 200 · 5 filas · 5 cursos en C_ANNO",
     "6. RegNotaMediaExpAlu (notas medias): HTTP 200 · tabla encontrada · 1 fila",
-    "   Expediente: 3 cursos; uso la fila 1, la más reciente anterior al curso actual.",
+    "   Expediente: 5 cursos; uso la fila 4, la más reciente anterior al curso actual.",
     "7. ✔ Tu pantalla no ha cambiado durante la prueba.",
     "   Comprobación manual: en Séneca pulsa «Volver» o abre otra opción del menú y confirma que todo sigue como esperabas.",
   ]);
@@ -490,7 +538,7 @@ test("el diagnóstico recorre los pasos con GET en serie y solo informa de estru
   // ficha con su valor, ni el año de la oferta, ni la nota, ni la foto entera.
   const texto = resultado.lineas.join("\n");
   assert.equal(/900123|420001|Alumno\/a|value=/.test(texto), false);
-  assert.equal(/\b(2018|2021|2023|2024|2025)\b/.test(texto), false);
+  assert.equal(/\b(?:19|20)\d\d\b/.test(texto), false);
 });
 
 test("cada petición lleva los parámetros que documenta Séneca (L23, RP-07)", async () => {
@@ -517,8 +565,39 @@ test("cada petición lleva los parámetros que documenta Séneca (L23, RP-07)", 
   // Paso 6: las notas medias con el X_ALUMNO y el OpEmergente de esa fila.
   assert.equal(
     pedidos[4].url,
-    `${ORIGEN}/seneca/jsp/acciones/RegNotaMediaExpAlu?rndval=1&X_ALUMNO=420001&X_TIPOEXP=1&PRUACC=0&C_ANNO=2023&X_ALUMNO=420001`
+    `${ORIGEN}/seneca/jsp/acciones/RegNotaMediaExpAlu?rndval=1` +
+      "&X_ALUMNO=420001&X_TIPOEXP=4&PRUACC=0&C_ANNO=2022&HEREDAR_ACC=S&NUM_FILA=4"
   );
+});
+
+test("si ninguna fila del expediente es anterior al curso actual se informa y no se piden notas medias (L34)", async () => {
+  const { resultado, pedidos } = await conSenecaSimulada(
+    {
+      marcos: marcosDelMenu(URLS_DEL_MENU),
+      sonda: (url) =>
+        sondaDe(
+          url,
+          url.includes("/acciones/RegExpEleTipExp")
+            ? sintetico.expedienteDeAlumno({
+                cursos: [
+                  { anno: "2024", tipo: "1" },
+                  { anno: "2025", tipo: "2" },
+                ],
+              })
+            : pantallaDe(url)
+        ),
+    },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+
+  assert.equal(resultado.ok, false);
+  assert.equal(
+    resultado.lineas[resultado.lineas.length - 1],
+    `✖ Paso 6 (RegNotaMediaExpAlu): ${ruta.SIN_ENSENANZA_ANTERIOR}`
+  );
+  // Ni se pide la pantalla de notas medias ni se cae a la primera fila.
+  assert.equal(pedidos.some((pedido) => pedido.url.includes("RegNotaMediaExpAlu")), false);
+  assert.equal(pedidos.length, 4);
 });
 
 test("un paso que no responde por GET se para con una línea ✖ que dice el paso y el motivo (S7, RF-18)", async () => {
