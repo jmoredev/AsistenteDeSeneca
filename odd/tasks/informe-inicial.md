@@ -311,3 +311,12 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   objeto devuelto, hoy no se muestra), R3-002 (caracteres no ASCII sueltos en
   la forma del src), R3-003 (`fetch` sigue redirecciones: valorar
   `redirect: "manual"` en `sondear`). Falta la prueba en vivo del propietario.
+- **L33** Prueba en vivo de T10 (propietario, sin datos del alumnado): Séneca
+  responde por GET a lista, ficha, expediente y notas medias (HTTP 200); la
+  vista del profesor no cambia. Las direcciones de `llamada` llevan además
+  `N_V_`, `COD_PAGINA_ANTERIOR`, `TIEMPO_PAGINA_ANTERIOR(_CON_BOTONERA)`. Lista:
+  29 filas `menuContextual` / 28 `OpEmergente` (una fila es cabecera). Ficha:
+  16/16 campos; la foto la sirve un `.jsp` (src relativo con consulta). RP-07 se
+  mantiene: no hace falta POST. Abierto: el expediente del primer alumno (1SMR)
+  trae 1 fila y «Notas medias» no muestra tabla para ella; falta saber si esa
+  fila es la enseñanza actual (sin media) o si faltan parámetros.
