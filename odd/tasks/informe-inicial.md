@@ -150,3 +150,13 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   de texto, porque RP-08 dice «cualquier dato»; si el propietario prefiere
   conservarla, hay que cambiar RP-04/RP-08 y el test.
 - **L10** (verbatim): «Importante: La carpeta de tests con las fixtures en html yo no la subiría por si en algún momento se escapa ahí información confidencial»
+- **L11** Revisión `review-4250118de14a7e28` (T2+T8, desde a613706): pidió corregir
+  R3-001 («la pantalla del grupo muestra 0 alumnos», hallazgo inferido). No se
+  reproduce: las filas de Inicio vienen de `vistaDesdeCarga` e incluyen
+  `alumnos`; se fijó con un test (363b5d1). El validador rechazó la corrección
+  → estado `escalated`, parada terminal. Comprobación pendiente en vivo (T7).
+  Sugerencias no bloqueantes reales: R3-002 («Olvidar todo» oculto si solo hay
+  tamaño de texto guardado), R3-003 (confirmación colgada al abrir un grupo
+  con ella abierta), R2-001 (clave `inicioTitulo` duplicada), R1-guard-solo-js
+  (la guarda S8 no detecta un .html suelto), R1-fixture-historial (fixture
+  sintético en el historial público).
