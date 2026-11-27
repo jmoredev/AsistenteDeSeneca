@@ -18,8 +18,12 @@ const {
   evaluarSalto,
   textoDePaso,
   obtenerPantalla,
+  pedirDireccion,
+  vistaIntacta,
   localizarEnlace,
   ERROR_INESPERADO,
+  AVISO_DIRECCION_AJENA,
+  AVISO_RESPUESTA_AJENA,
 } = require("./peticion.js");
 
 const BASE = "https://seneca.juntadeandalucia.es/seneca/jsp/portal/";
@@ -334,5 +338,132 @@ test("PRESERVE: con dos marcos de Séneca con el enlace se usa el primero con de
   ]);
   assert.deepEqual(resultado.pedidos, [
     { frameId: 4, url: "https://seneca.juntadeandalucia.es/seneca/jsp/menus/AbC123_-z" },
+  ]);
+});
+
+// --- T10: un único GET a una dirección ya construida (RP-07, RF-15) ---------
+
+// Ejecuta `pedirDireccion` con `chrome.scripting` simulado y devuelve el
+// resultado junto con lo que se pidió.
+async function conSondaSimulada(sonda, hacer) {
+  const pedidos = [];
+  const original = globalThis.chrome;
+  globalThis.chrome = {
+    scripting: {
+      async executeScript(peticion) {
+        pedidos.push({
+          frameId: peticion.target.frameIds[0],
+          url: peticion.args[0],
+          espera: peticion.args[1],
+          metodo: peticion.method,
+        });
+        return [{ result: sonda(peticion.args[0]) }];
+      },
+    },
+  };
+  try {
+    return { resultado: await hacer(), pedidos };
+  } finally {
+    if (original === undefined) delete globalThis.chrome;
+    else globalThis.chrome = original;
+  }
+}
+
+const VISTA_SENECA = { url: `${ORIGEN_SENECA}/seneca/jsp/portal/`, historial: 3, titulo: "Séneca" };
+
+test("pedirDireccion hace un solo GET, con el tiempo de espera de siempre y solo a Séneca (T10, RP-07)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/acciones/AbC?rndval=1`;
+  const { resultado, pedidos } = await conSondaSimulada(
+    (pedida) => ({
+      antes: VISTA_SENECA,
+      despues: { ...VISTA_SENECA },
+      salto: { final: pedida, estado: 200, ok: true, redirigida: false, tipo: "text/html", bytes: 3, html: "<p>" },
+    }),
+    () => pedirDireccion(42, 7, url)
+  );
+
+  assert.deepEqual(resultado, {
+    ok: true,
+    html: "<p>",
+    estado: 200,
+    final: url,
+    motivo: null,
+    error: null,
+    vista: { antes: VISTA_SENECA, despues: VISTA_SENECA },
+  });
+  // Un solo GET: sin método (fetch es GET por omisión), 20 s y desde el marco
+  // de Séneca que construyó la dirección.
+  assert.deepEqual(pedidos, [{ frameId: 7, url, espera: ESPERA_MS, metodo: undefined }]);
+  assert.equal(ESPERA_MS, 20000);
+  assert.equal(vistaIntacta(resultado.vista), true);
+
+  // Una dirección de otra web no se pide nunca.
+  const ajena = await conSondaSimulada(
+    () => {
+      throw new Error("no se debe pedir");
+    },
+    () => pedirDireccion(42, 7, "https://ejemplo.com/robar")
+  );
+  assert.equal(ajena.resultado.ok, false);
+  assert.equal(ajena.resultado.motivo, "bloqueado");
+  assert.equal(ajena.resultado.error, AVISO_DIRECCION_AJENA);
+  assert.deepEqual(ajena.pedidos, []);
+});
+
+test("pedirDireccion informa del error HTTP y descarta lo que llega fuera de Séneca (RP-07, RF-18)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/acciones/AbC?rndval=1`;
+
+  const conError = await conSondaSimulada(
+    (pedida) => ({
+      antes: VISTA_SENECA,
+      despues: VISTA_SENECA,
+      salto: { final: pedida, estado: 500, ok: false, redirigida: false, tipo: "text/html", bytes: 1, html: "" },
+    }),
+    () => pedirDireccion(42, 7, url)
+  );
+  assert.equal(conError.resultado.ok, false);
+  assert.equal(conError.resultado.motivo, "http");
+  assert.equal(conError.resultado.estado, 500);
+  assert.equal(conError.resultado.error, "Séneca respondió con un error (HTTP 500). Vuelve a intentarlo dentro de un momento.");
+
+  const fuera = await conSondaSimulada(
+    () => ({
+      antes: VISTA_SENECA,
+      despues: VISTA_SENECA,
+      salto: { final: "https://ejemplo.com/otra", estado: 200, ok: true, redirigida: false, tipo: "text/html", bytes: 1, html: "<p>" },
+    }),
+    () => pedirDireccion(42, 7, url)
+  );
+  assert.equal(fuera.resultado.ok, false);
+  assert.equal(fuera.resultado.html, "");
+  assert.equal(fuera.resultado.motivo, "fuera-de-seneca");
+  assert.equal(fuera.resultado.error, AVISO_RESPUESTA_AJENA);
+
+  const sinRed = await conSondaSimulada(
+    () => ({ antes: VISTA_SENECA, despues: VISTA_SENECA, error: "sin respuesta en 20 s" }),
+    () => pedirDireccion(42, 7, url)
+  );
+  assert.equal(sinRed.resultado.ok, false);
+  assert.equal(sinRed.resultado.motivo, "red");
+  assert.match(sinRed.resultado.error, /^No se pudo pedir la pantalla de Séneca \(sin respuesta en 20 s\)\./);
+});
+
+// PRESERVE: la pantalla de «Grupos de alumnos/as» se sigue pidiendo igual
+// (mismas líneas, mismos marcos) después de añadir pedirDireccion.
+test("PRESERVE: obtenerPantalla mantiene su informe y su petición tras T10 (S3, S6)", async () => {
+  const marcos = [marcoConEnlace(7, ORIGEN_SENECA)];
+
+  const resultado = await conScriptingSimulado(marcos, sondaConTabla, () =>
+    obtenerPantalla(42, TEXTO_ENLACE_GRUPOS)
+  );
+
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(textosDe(resultado.pasos), [
+    "1. Busco el enlace «Grupos de alumnos/as» en la página…",
+    "   Marco 7; data-menulink=../menus/<token> href=#",
+    "2. Pido la pantalla en segundo plano (GET, mismo origen)…",
+    "   Salto 1: HTTP 200 · text/html;charset=ISO-8859-1 · 120517 bytes\n" +
+      "     https://seneca.juntadeandalucia.es/seneca/jsp/menus/<token>\n" +
+      "     → https://seneca.juntadeandalucia.es/seneca/nav/<token>",
   ]);
 });

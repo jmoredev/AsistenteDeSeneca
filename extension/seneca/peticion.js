@@ -34,6 +34,9 @@
     return `Séneca respondió con un error (HTTP ${estado}). Vuelve a intentarlo dentro de un momento.`;
   }
 
+  const AVISO_DIRECCION_AJENA = "La dirección de este paso no es de Séneca; no se ha pedido nada.";
+  const AVISO_RESPUESTA_AJENA = "La respuesta llegó desde fuera de Séneca; se ha descartado y no se ha leído nada.";
+
   function errorMarcoAjeno(textoEnlace) {
     return (
       `Solo encuentro el menú «${textoEnlace}» en marcos que no son de Séneca, así que no se ha pedido nada. ` +
@@ -288,17 +291,53 @@
     );
   }
 
+  // Un único GET a una dirección ya construida de Séneca (T10 de
+  // odd/tasks/informe-inicial.md): la misma sonda —límite de tiempo y
+  // decodificación Windows-1252— y las mismas salvaguardas, con el origen
+  // comprobado antes de pedir y sobre la respuesta final. No sigue saltos: el
+  // diagnóstico informa de lo que contesta cada paso (RP-07, RF-15).
+  // Devuelve { ok, html, estado, final, motivo, error, vista }.
+  async function pedirDireccion(tabId, frameId, url) {
+    if (!origenPermitido(url)) {
+      return { ok: false, html: "", estado: 0, final: "", motivo: "bloqueado", error: AVISO_DIRECCION_AJENA, vista: null };
+    }
+    const [{ result: sonda }] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [frameId] },
+      func: sondear,
+      args: [url, ESPERA_MS],
+    });
+    if (!sonda) {
+      return { ok: false, html: "", estado: 0, final: "", motivo: "red", error: avisoDeRed("sin respuesta"), vista: null };
+    }
+    const vista = { antes: sonda.antes, despues: sonda.despues };
+    if (sonda.error) {
+      return { ok: false, html: "", estado: 0, final: "", motivo: "red", error: avisoDeRed(sonda.error), vista };
+    }
+    const salto = sonda.salto;
+    if (!origenPermitido(salto.final)) {
+      return { ok: false, html: "", estado: salto.estado, final: salto.final, motivo: "fuera-de-seneca", error: AVISO_RESPUESTA_AJENA, vista };
+    }
+    if (!salto.ok) {
+      return { ok: false, html: salto.html, estado: salto.estado, final: salto.final, motivo: "http", error: avisoDeEstado(salto.estado), vista };
+    }
+    return { ok: true, html: salto.html, estado: salto.estado, final: salto.final, motivo: null, error: null, vista };
+  }
+
   const api = {
     TEXTO_ENLACE_GRUPOS,
     MAX_SALTOS,
     ESPERA_MS,
     ERROR_INESPERADO,
+    AVISO_DIRECCION_AJENA,
+    AVISO_RESPUESTA_AJENA,
     origenPermitido,
     destinoDe,
     evaluarSalto,
     elegirMarco,
     textoDePaso,
     obtenerPantalla,
+    pedirDireccion,
+    vistaIntacta,
     localizarEnlace,
   };
   if (typeof module === "object" && module.exports) module.exports = api;

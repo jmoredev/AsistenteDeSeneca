@@ -164,11 +164,279 @@ function grupoDeAlumnosBytes(filas, opciones = {}) {
   return grupoDeAlumnos(filas, Object.assign({}, opciones, { bytes: true }));
 }
 
+// --- T10: las cuatro pantallas de la ruta por alumno (L18, L21-L23, L26) ---
+//
+// Markup inventado con los ids, nombres y clases que documenta la
+// funcionalidad: `X_OFERTAMATRIG` y `C_ANNO` (lista), los campos de la ficha
+// con `img#B_FOTO.foto-ficha`, las filas del expediente con su `OpEmergenteN`
+// y la tabla de «Notas medias». Ningún dato de nadie: ni nombres, ni fechas,
+// ni notas. Los únicos valores son códigos y cursos ficticios.
+
+// Códigos de oferta educativa inventados. El primero lleva «-» a propósito:
+// ALU_UNI vale S si el valor de la oferta contiene «-» y N si no (L18).
+const OFERTAS = ["7001-1ESOA", "7002", "7003", "7004", "7005", "7006", "7007", "7008"];
+
+// Cursos académicos inventados, del más nuevo al más antiguo.
+const CURSOS = ["2025", "2024", "2023"];
+
+// Los 16 campos de la ficha que el diagnóstico comprueba (L16, L21). La foto
+// va aparte porque de ella solo se mira la forma de su `src`.
+const CAMPOS_FICHA = [
+  "NOMBRE_ALUM",
+  "APELLIDO1_ALUM",
+  "FECHA_NACIMIENTO",
+  "EDAD",
+  "L_EMANCIPADO",
+  "MUNICIPIO_ALUM",
+  "LOCALIDAD_ALUM",
+  "L_RESPUESTA_1",
+  "L_RESPUESTA_2",
+  "L_RESPUESTA_3",
+  "L_RESPUESTA_4",
+  "T_RESPUESTA_1",
+  "T_RESPUESTA_2",
+  "T_RESPUESTA_3",
+  "T_RESPUESTA_4",
+  "HAY_FOTO",
+];
+
+// Cabeceras de la tabla de «Notas medias» (L26).
+const CABECERAS_NOTAS = ["Nota media", "Valor calculado (por el Sistema)", "Valor final (indicado por el usuario)"];
+
+function opcionesDeOferta(grupos) {
+  return (grupos || GRUPOS).map((grupo, i) => ({
+    valor: OFERTAS[i] || String(7001 + i),
+    texto: alumnadoDe(grupo),
+  }));
+}
+
+function select(nombre, cuerpo) {
+  return '<select name="' + nombre + '" id="' + nombre + '" class="form-control">\n' + cuerpo + "\n</select>";
+}
+
+function opcion(valor, texto, seleccionada) {
+  return '<option value="' + escapar(valor) + '"' + (seleccionada ? " selected" : "") + ">" + texto + "</option>";
+}
+
+// Un campo oculto, como los que llevan los parámetros de cada fila.
+function oculto(nombre, valor) {
+  return '<input type="hidden" name="' + nombre + '" id="' + nombre + '" value="' + escapar(valor) + '">';
+}
+
+function campoTexto(nombre, tipo) {
+  return '<input type="' + (tipo || "text") + '" name="' + nombre + '" id="' + nombre + '" value="" class="form-control">';
+}
+
+function pagina(titulo, cuerpo) {
+  return [
+    "<!doctype html>",
+    '<html lang="es-ES">',
+    "<head>",
+    '<meta charset="windows-1252">',
+    "<title>" + titulo + "</title>",
+    "</head>",
+    "<body>",
+    cuerpo,
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+}
+
+// Pantalla «RegMisAlu»: el desplegable de ofertas, el del curso y una fila por
+// alumno con su `OpEmergenteN`.
+//
+// Opciones: `grupos`, `ofertas`, `seleccionada` (índice de la oferta marcada),
+// `cursos`, `curso` (curso marcado), `alumnos` y `sinOferta`.
+function listaDeAlumnos(opciones = {}) {
+  const ofertas = opciones.ofertas || opcionesDeOferta(opciones.grupos);
+  const elegida = opciones.seleccionada === undefined ? 0 : opciones.seleccionada;
+  const cursos = opciones.cursos || CURSOS;
+  const cursoElegido = opciones.curso || cursos[1];
+  const alumnos = opciones.alumnos === undefined ? 3 : opciones.alumnos;
+
+  const filas = [];
+  for (let i = 0; i < alumnos; i += 1) {
+    const numero = i + 1;
+    const parametros = [
+      "X_MATRICULA=" + (900000 + numero),
+      "X_ALUMNO=" + (420000 + numero),
+      "PROFESOR_TUTOR=N",
+      "X_GRUALUPROMAT=" + (7000 + numero),
+      "HEREDAR_ACC=S",
+      "NUM_FILA=" + numero,
+      "C_ANNO=" + cursoElegido,
+    ].join("&");
+    filas.push(
+      [
+        '<tr class="menuContextual">',
+        '<td class="text-left cuerpo1"><div class="d-block"><span class="texto-SNC">Alumno/a ' + numero + "</span></div></td>",
+        '<td class="text-left cuerpo2"><div class="d-block">' + oculto("OpEmergente" + numero, parametros) + "</div></td>",
+        "</tr>",
+      ].join("\n")
+    );
+  }
+
+  const cuerpo = [
+    '<form method="POST" action="#">',
+    opciones.sinOferta
+      ? ""
+      : select(
+          "X_OFERTAMATRIG",
+          ofertas.map((oferta, i) => opcion(oferta.valor, oferta.texto, i === elegida)).join("\n")
+        ),
+    select(
+      "C_ANNO",
+      cursos.map((curso) => opcion(curso, curso + "/" + (Number(curso) + 1), curso === cursoElegido)).join("\n")
+    ),
+    '<table id="Gen_Id_000010" class="table table-hover tabla-SNC TableData">',
+    "<thead>",
+    '<tr><th class="text-left cabecera">Alumnado</th></tr>',
+    "</thead>",
+    "<tbody>",
+    filas.join("\n"),
+    "</tbody>",
+    "</table>",
+    "</form>",
+  ].join("\n");
+
+  return pagina("Alumnado sintético", cuerpo);
+}
+
+// Pantalla «DatPersAlum»: todos los campos de la ficha y la pestaña médica, y
+// la foto que escribe el servidor (L16, L21).
+//
+// Opciones: `faltan` (nombres de campo que no se pintan) y `foto` (valor de
+// `src`; con `null` la imagen no aparece).
+function fichaDeAlumno(opciones = {}) {
+  const faltan = opciones.faltan || [];
+  const foto = opciones.foto === undefined ? "../fotos/2024/900123/foto.jpg" : opciones.foto;
+  const partes = [];
+  const anadir = (nombre, html) => {
+    if (!faltan.includes(nombre)) partes.push(html);
+  };
+
+  anadir("NOMBRE_ALUM", campoTexto("NOMBRE_ALUM"));
+  anadir("APELLIDO1_ALUM", campoTexto("APELLIDO1_ALUM"));
+  anadir("FECHA_NACIMIENTO", campoTexto("FECHA_NACIMIENTO"));
+  anadir("EDAD", campoTexto("EDAD"));
+  anadir("L_EMANCIPADO", campoTexto("L_EMANCIPADO", "checkbox"));
+  anadir("MUNICIPIO_ALUM", select("MUNICIPIO_ALUM", ""));
+  anadir("LOCALIDAD_ALUM", select("LOCALIDAD_ALUM", ""));
+  for (let i = 1; i <= 4; i += 1) {
+    anadir("L_RESPUESTA_" + i, campoTexto("L_RESPUESTA_" + i, "radio"));
+    anadir("T_RESPUESTA_" + i, '<textarea name="T_RESPUESTA_' + i + '" id="T_RESPUESTA_' + i + '"></textarea>');
+  }
+  anadir("B_FOTO", foto === null ? "" : '<img id="B_FOTO" class="foto-ficha" src="' + escapar(foto) + '" alt="">');
+  anadir("HAY_FOTO", oculto("HAY_FOTO", "S"));
+
+  return pagina(
+    "Ficha sintética",
+    ['<form method="POST" action="#">', partes.filter(Boolean).join("\n"), "</form>"].join("\n")
+  );
+}
+
+// Pantalla «RegExpEleTipExp»: una fila por enseñanza del expediente con su
+// `OpEmergenteN` y el `X_ALUMNO` oculto de la pantalla (L23).
+//
+// Opciones: `cursos` (`[{ anno, tipo }]`), `alumno` y `cAnnoEnValor` (dejar el
+// curso solo dentro del `OpEmergente`, como en la pantalla real).
+function expedienteDeAlumno(opciones = {}) {
+  const cursos =
+    opciones.cursos || [
+      { anno: "2023", tipo: "1" },
+      { anno: "2021", tipo: "2" },
+      { anno: "2018", tipo: "3" },
+    ];
+  const alumno = opciones.alumno || "420001";
+  const enValor = opciones.cAnnoEnValor === true;
+
+  const filas = cursos.map((curso, i) => {
+    const numero = i + 1;
+    const parametros = [
+      "X_TIPOEXP=" + curso.tipo,
+      "PRUACC=0",
+      "C_ANNO=" + curso.anno,
+      "X_ALUMNO=" + alumno,
+    ].join("&");
+    return [
+      '<tr class="menuContextual">',
+      '<td class="text-left cuerpo1"><span class="texto-SNC">Centro inventado ' + numero + "</span></td>",
+      '<td class="text-left cuerpo2"><span class="texto-SNC">Estudios inventados ' + numero + "</span></td>",
+      '<td class="text-left cuerpo3"><span class="texto-SNC">Titula</span></td>',
+      '<td class="text-left cuerpo4"><div class="d-block">' +
+        (enValor ? "" : oculto("C_ANNO", curso.anno)) +
+        oculto("OpEmergente" + numero, parametros) +
+        "</div></td>",
+      "</tr>",
+    ].join("\n");
+  });
+
+  const cuerpo = [
+    '<form method="POST" action="#">',
+    oculto("X_ALUMNO", alumno),
+    '<table id="Gen_Id_000020" class="table tabla-SNC TableData">',
+    "<thead>",
+    '<tr><th class="text-left cabecera">Centro</th><th class="text-left cabecera">Estudios</th>' +
+      '<th class="text-left cabecera">Estado</th><th class="text-left cabecera"></th></tr>',
+    "</thead>",
+    "<tbody>",
+    filas.join("\n"),
+    "</tbody>",
+    "</table>",
+    "</form>",
+  ].join("\n");
+
+  return pagina("Expediente sintético", cuerpo);
+}
+
+// Pantalla «RegNotaMediaExpAlu»: la tabla de «Notas medias» (L26), con los
+// valores vacíos porque el diagnóstico no lee ninguno.
+//
+// Opciones: `cabeceras` y `filas`.
+function notasMediasDeAlumno(opciones = {}) {
+  const cabeceras = opciones.cabeceras || CABECERAS_NOTAS;
+  const filas = opciones.filas === undefined ? 1 : opciones.filas;
+
+  const cuerpoFilas = [];
+  for (let i = 0; i < filas; i += 1) {
+    cuerpoFilas.push(
+      '<tr class="cuerpo' + ((i % 2) + 1) + '">' + cabeceras.map(() => '<td class="text-left"></td>').join("") + "</tr>"
+    );
+  }
+
+  const cuerpo = [
+    oculto("T_ALUMNO", "420001"),
+    oculto("D_TIPOEXP", "Enseñanza inventada"),
+    '<table id="Gen_Id_000030" class="table tabla-SNC TableData">',
+    "<thead>",
+    '<tr class="menuContextual">' +
+      cabeceras.map((cabecera) => '<th class="text-left cabecera">' + cabecera + "</th>").join("") +
+      "</tr>",
+    "</thead>",
+    "<tbody>",
+    cuerpoFilas.join("\n"),
+    "</tbody>",
+    "</table>",
+  ].join("\n");
+
+  return pagina("Notas medias sintéticas", cuerpo);
+}
+
 module.exports = {
   CABECERAS,
+  CABECERAS_NOTAS,
+  CAMPOS_FICHA,
+  CURSOS,
   GRUPOS,
+  OFERTAS,
   alumnadoDe,
   escapar,
+  expedienteDeAlumno,
+  fichaDeAlumno,
   grupoDeAlumnos,
   grupoDeAlumnosBytes,
+  listaDeAlumnos,
+  notasMediasDeAlumno,
+  opcionesDeOferta,
 };

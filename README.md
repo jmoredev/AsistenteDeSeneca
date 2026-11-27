@@ -174,6 +174,16 @@ inventados (`grupoDeAlumnos()` y, cuando importan los bytes de Windows-1252,
 `grupoDeAlumnosBytes()`). En el repositorio no hay ninguna captura de Séneca,
 ni siquiera anonimizada.
 
+El panel incluye también **Probar ficha y expediente (solo lectura)**, el
+segundo diagnóstico: coge el primer alumno de tu primer grupo guardado y pide
+en segundo plano su lista, su ficha, su expediente y sus notas medias, un GET
+detrás de otro y sin mover tu pantalla. Solo dice si Séneca contesta por GET
+con la pantalla esperada: el estado de cada petición, las direcciones con los
+tokens tapados, qué campos y tablas aparecen y cuántos, y si tu pantalla ha
+cambiado. No muestra ningún dato del alumnado (ni nombres, ni fechas, ni
+localidades, ni texto médico, ni notas, ni la foto: de la foto solo la forma
+de su dirección) y, como el otro, solo se ve en tu navegador.
+
 ### Pasar una pantalla de Séneca al proyecto (sin exponer datos)
 
 El HTML de las pantallas de Séneca **no entra en el repositorio**, ni siquiera

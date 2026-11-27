@@ -44,3 +44,17 @@ test("Firefox recibe un identificador estable y una versión mínima con MV3, sc
   const minima = Number(gecko.strict_min_version.split(".")[0]);
   assert.ok(minima >= 109, "MV3 es la versión por defecto desde Firefox 109");
 });
+
+test("la inyección en el mundo MAIN no añade permisos ni hosts (T10, RP-03)", () => {
+  // La función de Séneca (`top.inferior.menu.llamada`) vive en la página, así
+  // que el diagnóstico se inyecta con `world: "MAIN"`: eso solo necesita
+  // `scripting` y el host de Séneca que ya está declarado. El manifiesto no
+  // cambia y no se declaran scripts de contenido ni recursos públicos.
+  const ruta = fs.readFileSync(path.join(__dirname, "seneca", "ruta-alumno.js"), "utf8");
+  assert.match(ruta, /world: "MAIN"/);
+  assert.deepEqual(manifiesto.permissions, ["activeTab", "scripting", "storage"]);
+  assert.deepEqual(manifiesto.host_permissions, ["https://seneca.juntadeandalucia.es/*"]);
+  assert.equal("content_scripts" in manifiesto, false);
+  assert.equal("web_accessible_resources" in manifiesto, false);
+  assert.equal("background" in manifiesto, false);
+});

@@ -1,0 +1,721 @@
+"use strict";
+
+// Ruta por alumno del diagnóstico en vivo (T10 y L28 de
+// odd/tasks/informe-inicial.md; S6, S7 y, de REQUISITOS.md, RF-15, RF-18,
+// RF-19 y RP-07).
+//
+// Recorre para el PRIMER alumno del PRIMER grupo guardado los cuatro pasos de
+// L23 —lista (`RegMisAlu`), ficha (`DatPersAlum`), expediente
+// (`RegExpEleTipExp`) y notas medias (`RegNotaMediaExpAlu`)— con un GET por
+// paso, en serie y con una pausa breve entre ellos, y solo dice si Séneca
+// contesta por GET con la pantalla esperada.
+//
+// Cómo se construyen las direcciones (L22, código de Séneca): la función
+// `top.inferior.menu.llamada(nombre, parametros, false)` devuelve
+// `../acciones/<codPaginas[nombre]>?<parametros>&rndval=<n>` y NO pide nada.
+// Se inyecta una función autosuficiente en el mundo MAIN de cada marco, que
+// solo llama a `llamada` dentro de try/catch y devuelve las cadenas: nunca
+// llama a `cargarPagina` (que navega con POST), ni a `llamadaDesdeMenu`, ni
+// envía un formulario. `world: "MAIN"` no pide permisos nuevos: basta
+// `scripting` con el host de Séneca que ya declara el manifiesto.
+//
+// Privacidad (S6): el informe solo lleva estructura —estado HTTP, dirección
+// final con los tokens tapados, qué campos y tablas aparecen y cuántos— y
+// jamás un valor del alumnado: ni nombres, ni fechas, ni localidades, ni texto
+// médico, ni notas, ni la foto (de ella, solo la forma de su `src`, con los
+// dígitos y los tokens tapados). Nada sale del navegador.
+//
+// Las salvaguardas de la petición son las de siempre (seneca/peticion.js): un
+// único GET desde el marco de Séneca, origen comprobado antes de pedir y sobre
+// la respuesta final, 20 s de espera, Windows-1252 y ningún método que no sea
+// GET. La lista blanca son los cuatro nombres de pantalla de L23: cualquier
+// dirección que no sea de Séneca se rechaza sin pedirla.
+//
+// Código puro salvo `ejecutarDiagnostico`, que usa `chrome.scripting` como
+// `peticion.obtenerPantalla`: los tests lo ejecutan con chrome simulado.
+
+(function (raiz) {
+  const enNode = typeof module === "object" && module.exports && typeof require === "function";
+  const analisis = enNode ? require("../diagnostico-analisis.js") : raiz.DiagnosticoAnalisis;
+  const gruposAlumnos = enNode ? require("./grupos-alumnos.js") : raiz.SenecaGruposAlumnos;
+  const peticion = enNode ? require("./peticion.js") : raiz.SenecaPeticion;
+  const { textoVisible, partirAlumnadoDe, urlPermitida, enmascarar } = analisis;
+  const { esPantallaDeAcceso } = gruposAlumnos;
+
+  // Las cuatro pantallas de la ruta por alumno (L18, L23): la lista blanca.
+  const PAGINAS = {
+    lista: "RegMisAlu",
+    ficha: "DatPersAlum",
+    expediente: "RegExpEleTipExp",
+    notas: "RegNotaMediaExpAlu",
+  };
+  const NOMBRES = [PAGINAS.lista, PAGINAS.ficha, PAGINAS.expediente, PAGINAS.notas];
+
+  // RF-19: en serie y con una pausa breve entre peticiones.
+  const ESPERA_ENTRE_PASOS_MS = 400;
+
+  // Campos de la ficha y la pestaña médica que se comprueban (L16, L21). La
+  // foto va aparte porque de ella solo se mira la forma de su `src`.
+  const CAMPOS_FICHA = [
+    "NOMBRE_ALUM",
+    "APELLIDO1_ALUM",
+    "FECHA_NACIMIENTO",
+    "EDAD",
+    "L_EMANCIPADO",
+    "MUNICIPIO_ALUM",
+    "LOCALIDAD_ALUM",
+    "L_RESPUESTA_1",
+    "L_RESPUESTA_2",
+    "L_RESPUESTA_3",
+    "L_RESPUESTA_4",
+    "T_RESPUESTA_1",
+    "T_RESPUESTA_2",
+    "T_RESPUESTA_3",
+    "T_RESPUESTA_4",
+    "HAY_FOTO",
+  ];
+
+  // Cabeceras de la tabla de «Notas medias» (L26), tal y como se muestran.
+  const CABECERAS_NOTAS = ["Nota media", "Valor calculado (por el Sistema)", "Valor final (indicado por el usuario)"];
+  // Con lo que empieza cada una, por si Séneca añade matices al final.
+  const CLAVES_NOTAS = ["Nota media", "Valor calculado", "Valor final"];
+
+  const SIN_GRUPOS = "No hay ningún grupo guardado. Pulsa «Cargar datos» y vuelve a intentarlo.";
+  const SIN_GRUPO = "No encuentro el grupo guardado entre las ofertas de «X_OFERTAMATRIG».";
+  const SIN_ENSENANZA_ANTERIOR = "El expediente no trae ningún curso anterior al actual.";
+  const SIN_SESION =
+    "La respuesta es la pantalla de acceso: tu sesión ha caducado. Vuelve a entrar en Séneca y repite la prueba.";
+  const SIN_MENU =
+    "No encuentro la función de Séneca que construye las direcciones (top.inferior.menu.llamada) en ningún marco " +
+    "de la pestaña. Abre una pantalla de Séneca y repite la prueba.";
+  const MARCO_AJENO =
+    "Solo encuentro la función de Séneca en marcos que no son de Séneca; no se ha pedido nada.";
+  const AVISO_BLOQUEO = "La dirección de este paso no es de Séneca; no se ha pedido nada.";
+  const SIN_LEER = "No se han podido leer los datos guardados. Cierra y vuelve a abrir el panel.";
+
+  // Nombre de cada paso en las líneas de error («✖ Paso 5 (RegExpEleTipExp): …»).
+  const ETIQUETAS = {
+    1: "direcciones",
+    2: "RegMisAlu",
+    3: "RegMisAlu del grupo",
+    4: "DatPersAlum",
+    5: "RegExpEleTipExp",
+    6: "RegNotaMediaExpAlu",
+  };
+
+  // --- Ayudantes de marcado ---
+
+  const ATRIBUTOS = "(?:[^>\"']|\"[^\"]*\"|'[^']*')*";
+  const RE_INPUT = new RegExp("<input\\b(" + ATRIBUTOS + ")>", "gi");
+  const RE_SELECT = new RegExp("<select\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/select>", "gi");
+  const RE_OPTION = new RegExp("<option\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/option>", "gi");
+  const RE_IMG = new RegExp("<img\\b(" + ATRIBUTOS + ")>", "gi");
+  const RE_TABLA = new RegExp("<table\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/table>", "gi");
+  const RE_TH = new RegExp("<th\\b(?:" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/th>", "gi");
+  const RE_TD = new RegExp("<td\\b(?:" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/td>", "gi");
+
+  // Valor de un atributo dentro del marcado de una etiqueta, sin entidades.
+  function atributo(atributos, nombre) {
+    const encontrado = new RegExp("(?:^|\\s)" + nombre + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+))", "i").exec(
+      atributos
+    );
+    if (!encontrado) return "";
+    const valor = encontrado[1] !== undefined ? encontrado[1] : encontrado[2] !== undefined ? encontrado[2] : encontrado[3];
+    return valor === undefined ? "" : desescapar(valor);
+  }
+
+  // Las entidades básicas del HTML: un `value` con «&amp;» es el «&» de una
+  // consulta, no un texto que haya que enviar tal cual.
+  function desescapar(texto) {
+    return String(texto)
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#0*39;|&apos;/g, "'")
+      .replace(/&nbsp;/g, "\u00a0")
+      .replace(/&amp;/g, "&");
+  }
+
+  function tieneClase(clases, buscada) {
+    return String(clases)
+      .split(/\s+/)
+      .includes(buscada);
+  }
+
+  // Todas las entradas (<input>) de la pantalla, con su nombre y su valor.
+  function entradas(html) {
+    return Array.from(String(html).matchAll(RE_INPUT), (m) => ({
+      nombre: atributo(m[1], "name"),
+      valor: atributo(m[1], "value"),
+      tipo: atributo(m[1], "type"),
+    }));
+  }
+
+  // Parámetros de navegación de las filas: `OpEmergente1`, `OpEmergente2`…
+  // Se entregan en el orden del documento (el primero es la primera fila).
+  function opEmergentes(html) {
+    return entradas(html)
+      .filter((entrada) => /^OpEmergente\d+$/.test(entrada.nombre))
+      .map((entrada) => ({ nombre: entrada.nombre, valor: entrada.valor }));
+  }
+
+  function valorOculto(html, nombre) {
+    const entrada = entradas(html).find((candidata) => candidata.nombre === nombre && candidata.valor !== "");
+    return entrada ? entrada.valor : "";
+  }
+
+  function opcionesDeSelect(html, nombre) {
+    for (const select of String(html).matchAll(RE_SELECT)) {
+      if (atributo(select[1], "name") !== nombre) continue;
+      const opciones = Array.from(select[2].matchAll(RE_OPTION), (m) => ({
+        valor: atributo(m[1], "value"),
+        texto: textoVisible(m[2]),
+        seleccionada: /(?:^|\s)selected(?:[\s=>/]|$)/i.test(m[1]),
+      }));
+      return { opciones };
+    }
+    return { opciones: [], error: `No encuentro el desplegable «${nombre}».` };
+  }
+
+  // Cabeceras y filas de cada tabla de datos (`class="… TableData …"`).
+  function tablasDeDatos(html) {
+    const tablas = [];
+    for (const tabla of String(html).matchAll(RE_TABLA)) {
+      if (!tieneClase(atributo(tabla[1], "class"), "TableData")) continue;
+      const cabeceras = Array.from(tabla[2].matchAll(RE_TH), (m) => textoVisible(m[1]));
+      const filas = [];
+      for (const trozo of tabla[2].split(/<tr\b/i)) {
+        const celdas = Array.from(trozo.matchAll(RE_TD), (m) => textoVisible(m[1]));
+        if (celdas.length > 0) filas.push(celdas);
+      }
+      tablas.push({ cabeceras, filas });
+    }
+    return tablas;
+  }
+
+  // --- Paso 0: el grupo guardado del que se parte ---
+
+  function primerGrupo(carga) {
+    const guardado = carga && carga.elementos ? carga.elementos.grupos : null;
+    const datos = guardado && guardado.datos ? guardado.datos : {};
+    const grupos = Array.isArray(datos.grupos) ? datos.grupos : [];
+    const primero = grupos[0];
+    if (!primero || !primero.grupo || !primero.materia) return { error: SIN_GRUPOS };
+    return {
+      grupo: String(primero.grupo),
+      materia: String(primero.materia),
+      etiqueta: `${primero.grupo} - ${primero.materia}`,
+    };
+  }
+
+  // --- Paso 1: direcciones que construye Séneca, sin pedir nada (L22) ---
+
+  // Se inyecta en todos los marcos en el mundo MAIN. Séneca deja el menú en
+  // `top.inferior.menu`; desde el marco que lo alcanza, `llamada` solo compone
+  // la cadena de la dirección. Nada de `cargarPagina` (que navega con POST),
+  // nada de `llamadaDesdeMenu`, nada de enviar formularios.
+  function construirConMenu(nombres) {
+    const salida = { base: document.baseURI, origen: location.origin, menu: false, urls: {}, error: "" };
+    let menu = null;
+    try {
+      menu = top.inferior && top.inferior.menu ? top.inferior.menu : null;
+    } catch (e) {
+      // Marco de otro origen: no se puede mirar el marco superior.
+      salida.error = "sin acceso al marco superior";
+      return salida;
+    }
+    if (!menu || typeof menu.llamada !== "function") {
+      salida.error = "sin menu.llamada";
+      return salida;
+    }
+    salida.menu = true;
+    const fallos = [];
+    for (const nombre of nombres) {
+      try {
+        const direccion = menu.llamada(nombre, "", false);
+        if (typeof direccion === "string" && direccion !== "") salida.urls[nombre] = direccion;
+        else fallos.push(nombre);
+      } catch (e) {
+        fallos.push(nombre);
+      }
+    }
+    if (fallos.length > 0) salida.error = `sin dirección para ${fallos.join(", ")}`;
+    return salida;
+  }
+
+  // De los marcos inyectados, el que puede construir las direcciones: de
+  // Séneca (S8.1) y con las cuatro; si ninguno las trae todas, el primero.
+  function elegirMarcoDeMenu(resultados) {
+    const conMenu = (resultados || []).filter((marco) => marco && marco.result && marco.result.menu);
+    const propios = conMenu.filter((marco) => urlPermitida(marco.result.origen));
+    const ajenos = conMenu.filter((marco) => !urlPermitida(marco.result.origen));
+    const completo = propios.find((marco) =>
+      NOMBRES.every((nombre) => typeof marco.result.urls[nombre] === "string" && marco.result.urls[nombre] !== "")
+    );
+    return { propios, ajenos, utilizable: completo || propios[0] || null };
+  }
+
+  // Una dirección de Séneca: relativa a la base del marco que la construyó y
+  // solo si su origen es el de Séneca (RP-07).
+  function urlDe(direccion, base) {
+    if (!direccion) return { ok: false, motivo: "sin-direccion" };
+    let url;
+    try {
+      url = new URL(direccion, base);
+    } catch (e) {
+      return { ok: false, motivo: "no-es-url" };
+    }
+    if (!urlPermitida(url.href)) return { ok: false, motivo: "fuera-de-seneca", url: url.href };
+    return { ok: true, url: url.href };
+  }
+
+  function urlsResueltas(marco) {
+    const base = marco.result.base;
+    const urls = {};
+    const bloqueadas = [];
+    const faltan = [];
+    for (const nombre of NOMBRES) {
+      const resuelta = urlDe(marco.result.urls[nombre], base);
+      if (resuelta.ok) urls[nombre] = resuelta.url;
+      else if (resuelta.motivo === "fuera-de-seneca") bloqueadas.push({ nombre, url: resuelta.url || "" });
+      else faltan.push(nombre);
+    }
+    return {
+      frameId: marco.frameId,
+      urls,
+      bloqueadas,
+      faltan,
+      ok: faltan.length === 0 && bloqueadas.length === 0,
+    };
+  }
+
+  // --- Pasos 2 y 3: la lista de alumnado (`RegMisAlu`) ---
+
+  // La oferta del grupo guardado, casada por el TEXTO de la opción con el
+  // mismo formato que «Alumnado de» (L17): «… / materia / grupo / N alumnos\as».
+  function opcionDeGrupo(html, grupo) {
+    const { opciones, error } = opcionesDeSelect(html, "X_OFERTAMATRIG");
+    if (error) return { cuantas: 0, error };
+    const indice = opciones.findIndex((opcion) => coincideGrupo(opcion.texto, grupo));
+    if (indice === -1) return { cuantas: opciones.length, error: SIN_GRUPO };
+    if (opciones[indice].valor === "") return { cuantas: opciones.length, error: SIN_GRUPO };
+    return { cuantas: opciones.length, indice: indice + 1, valor: opciones[indice].valor };
+  }
+
+  function coincideGrupo(texto, grupo) {
+    const partes = partirAlumnadoDe(texto);
+    if (partes.error) return false;
+    return partes.grupo === grupo.grupo && partes.materia === grupo.materia;
+  }
+
+  // El curso que la pantalla ya trae marcado (el «C_ANNO» de los parámetros).
+  function cAnnoSeleccionado(html) {
+    const { opciones, error } = opcionesDeSelect(html, "C_ANNO");
+    if (error) return { error };
+    const elegida = opciones.find((opcion) => opcion.seleccionada) || opciones[0];
+    if (!elegida || elegida.valor === "") return { error: "El desplegable «C_ANNO» no trae ningún curso con valor." };
+    return { valor: elegida.valor };
+  }
+
+  function parametrosDeLista(datos) {
+    return `X_OFERTAMATRIG=${datos.valor}&C_ANNO=${datos.cAnno}`;
+  }
+
+  // Cuántas filas de alumnado y cuántos parámetros de fila trae la pantalla.
+  function filasDeLista(html) {
+    const filas = (String(html).match(/<tr\b[^>]*class\s*=\s*["'][^"']*\bmenuContextual\b[^"']*["'][^>]*>/gi) || []).length;
+    const emergentes = opEmergentes(html);
+    return { filas, emergentes };
+  }
+
+  // --- Paso 4: la ficha (`DatPersAlum`) ---
+
+  function parametrosDeFicha(datos) {
+    const emergente = datos.emergente ? `&${datos.emergente.nombre}=${datos.emergente.valor}` : "";
+    return (
+      `ALU_UNI=${datos.aluUni}` +
+      `&NOMBRE_PARAMS_ADICIONALES_=ALU_UNI` +
+      `&C_ANNO=${datos.cAnno}` +
+      `&NOMBRE_PARAMS_ADICIONALES_=C_ANNO` +
+      emergente
+    );
+  }
+
+  // L18: la ficha se pide con ALU_UNI=S si el valor de la oferta lleva «-».
+  function aluUniDe(valor) {
+    return String(valor || "").includes("-") ? "S" : "N";
+  }
+
+  function tieneCampo(html, nombre) {
+    const patron = `\\b(?:name|id)\\s*=\\s*(?:"${nombre}"|'${nombre}'|${nombre}(?=[\\s>/]))`;
+    return new RegExp(patron, "i").test(html);
+  }
+
+  // Solo booleanos: qué campos aparecen, nunca su valor.
+  function presenciaFicha(html) {
+    const texto = String(html);
+    const campos = CAMPOS_FICHA.map((nombre) => ({ nombre, presente: tieneCampo(texto, nombre) }));
+    return {
+      login: esPantallaDeAcceso(texto),
+      campos,
+      presentes: campos.filter((campo) => campo.presente).length,
+      foto: fotoDeFicha(texto),
+    };
+  }
+
+  // La foto la escribe el servidor en `img#B_FOTO` (L21); no se pide nunca.
+  function fotoDeFicha(html) {
+    for (const imagen of String(html).matchAll(RE_IMG)) {
+      if (atributo(imagen[1], "id") !== "B_FOTO") continue;
+      return { presente: true, forma: formaDeSrc(atributo(imagen[1], "src")) };
+    }
+    return { presente: false, forma: "" };
+  }
+
+  // Forma de una dirección de imagen: esquema y ruta, con los tokens y los
+  // números tapados. Nunca la dirección completa (podría identificar al
+  // alumnado) y nunca se descarga.
+  function formaDeSrc(src) {
+    const crudo = String(src || "").trim();
+    if (crudo === "") return "sin dirección";
+    const absoluta = /^[a-z][a-z0-9+.-]*:/i.test(crudo);
+    let ruta = crudo.split(/[?#]/)[0];
+    try {
+      ruta = new URL(crudo, "https://seneca.juntadeandalucia.es/").pathname;
+    } catch (e) {
+      // Se queda la parte de antes de «?» y «#».
+    }
+    const forma = ruta.replace(/[A-Za-z0-9_~-]{16,}/g, "<token>").replace(/\d+/g, "<n>");
+    return `${absoluta ? "absoluta" : "relativa"} ${forma}`;
+  }
+
+  // --- Paso 5: el expediente (`RegExpEleTipExp`) ---
+
+  // Una fila por enseñanza, con su curso y su `OpEmergente` (L23). El curso
+  // viene en un campo oculto de la fila o dentro del propio `OpEmergente`.
+  function filasDeExpediente(html) {
+    const texto = String(html);
+    const filas = [];
+    for (const trozo of texto.split(/<tr\b/i).slice(1)) {
+      const suyos = opEmergentes(trozo);
+      if (suyos.length === 0) continue;
+      const cAnno = cAnnoDeTrozo(trozo) || cAnnoDeValor(suyos[0].valor);
+      if (cAnno === "") continue;
+      filas.push({ cAnno, emergente: suyos[0] });
+    }
+    return { filas, emergentes: opEmergentes(texto).length };
+  }
+
+  function cAnnoDeTrozo(trozo) {
+    const entrada = entradas(trozo).find((candidata) => candidata.nombre === "C_ANNO" && candidata.valor !== "");
+    return entrada ? entrada.valor : "";
+  }
+
+  function cAnnoDeValor(valor) {
+    const crudo = String(valor || "");
+    let texto = crudo;
+    try {
+      texto = decodeURIComponent(crudo);
+    } catch (e) {
+      texto = crudo;
+    }
+    const encontrado = /(?:^|[&;?])C_ANNO=(\d{4})/.exec(texto);
+    return encontrado ? encontrado[1] : "";
+  }
+
+  // La enseñanza anterior que interesa es la más reciente por debajo del curso
+  // actual (ni la actual ni las más antiguas).
+  function elegirEnsenanzaAnterior(filas, cAnno) {
+    const actual = Number(cAnno);
+    const anteriores = (filas || []).filter((fila) => Number(fila.cAnno) < actual);
+    if (anteriores.length === 0) return { error: SIN_ENSENANZA_ANTERIOR };
+    let elegida = anteriores[0];
+    let posicion = 0;
+    anteriores.forEach((fila, indice) => {
+      if (Number(fila.cAnno) > Number(elegida.cAnno)) {
+        elegida = fila;
+        posicion = indice;
+      }
+    });
+    const fila = filas.indexOf(elegida);
+    return { fila: elegida, posicion: fila === -1 ? posicion + 1 : fila + 1 };
+  }
+
+  function parametrosDeNotas(datos) {
+    return `X_ALUMNO=${datos.alumno}&${datos.emergente.nombre}=${datos.emergente.valor}`;
+  }
+
+  // --- Paso 6: las notas medias (`RegNotaMediaExpAlu`) ---
+
+  // La tabla de L26: «Nota media» | «Valor calculado (por el Sistema)» |
+  // «Valor final (indicado por el usuario)».
+  function notasMedias(html) {
+    let primero = null;
+    for (const tabla of tablasDeDatos(html)) {
+      const faltan = CLAVES_NOTAS.filter(
+        (clave) => !tabla.cabeceras.some((cabecera) => cabecera.toLowerCase().startsWith(clave.toLowerCase()))
+      );
+      const resultado = { encontrada: faltan.length === 0, cabeceras: tabla.cabeceras.length, filas: tabla.filas.length, faltan };
+      if (resultado.encontrada) return resultado;
+      if (!primero) primero = resultado;
+    }
+    if (primero) return primero;
+    return { encontrada: false, cabeceras: 0, filas: 0, faltan: CLAVES_NOTAS.slice() };
+  }
+
+  // --- Direcciones de cada petición ---
+
+  function conParametros(url, parametros) {
+    if (!parametros) return url;
+    return url + (url.includes("?") ? "&" : "?") + parametros;
+  }
+
+  // --- Líneas del informe (solo estructura) ---
+
+  function lineasDeDirecciones(resuelto) {
+    const lineas = [`1. Direcciones de Séneca resueltas (marco ${resuelto.frameId}):`];
+    for (const nombre of NOMBRES) {
+      const bloqueada = resuelto.bloqueadas.some((candidata) => candidata.nombre === nombre);
+      const url = resuelto.urls[nombre];
+      const detalle = bloqueada ? "✖ no es de Séneca" : url ? enmascarar(url) : "sin dirección";
+      lineas.push(`   ${nombre} → ${detalle}`);
+    }
+    return lineas;
+  }
+
+  function lineaDeFicha(resultado, presencia) {
+    const foto = presencia.foto.presente ? `foto ${presencia.foto.forma}` : "foto ✖";
+    return (
+      `4. DatPersAlum (ficha): HTTP ${resultado.estado} · ${presencia.presentes} de ${CAMPOS_FICHA.length} campos` +
+      ` · ${foto}`
+    );
+  }
+
+  function lineaDeCampos(presencia) {
+    return `   ${presencia.campos.map((campo) => `${campo.nombre} ${campo.presente ? "✔" : "✖"}`).join(" · ")}`;
+  }
+
+  function lineasDeNotasMedias(resultado, tabla, elegida, cursos) {
+    const lineas = [
+      `6. RegNotaMediaExpAlu (notas medias): HTTP ${resultado.estado}` +
+        ` · ${tabla.encontrada ? "tabla encontrada" : "tabla ✖"}` +
+        ` · ${tabla.filas} ${tabla.filas === 1 ? "fila" : "filas"}`,
+      `   Expediente: ${cursos} ${cursos === 1 ? "curso" : "cursos"}; uso la fila ${elegida.posicion},` +
+        " la más reciente anterior al curso actual.",
+    ];
+    if (!tabla.encontrada) {
+      lineas.push(`   ⚠ La tabla no trae: ${tabla.faltan.join(", ")}.`);
+    }
+    return lineas;
+  }
+
+  function textoDeFallo(numero, motivo) {
+    return `✖ Paso ${numero} (${ETIQUETAS[numero]}): ${motivo}`;
+  }
+
+  // --- Orquestación (necesita chrome.scripting) ---
+
+  // Devuelve { ok, lineas, error }. `alPaso(linea)` recibe cada línea según se
+  // produce, para que el panel la vaya pintando.
+  async function ejecutarDiagnostico(opciones) {
+    const tabId = opciones.tabId;
+    const leerCarga = opciones.leerCarga;
+    const esperar = opciones.esperar || ((ms) => new Promise((listo) => setTimeout(listo, ms)));
+    const alPaso = opciones.alPaso || function () {};
+    const lineas = [];
+    const decir = (linea) => {
+      lineas.push(linea);
+      alPaso(linea);
+    };
+    const parar = (motivo) => ({ ok: false, lineas, error: motivo });
+
+    // Un fallo de un paso concreto: se anota en una línea ✖ y se termina.
+    const fallo = (numero, motivo) => {
+      const linea = textoDeFallo(numero, motivo);
+      decir(linea);
+      return { linea };
+    };
+    const abortar = (numero, motivo) => {
+      fallo(numero, motivo);
+      throw { diagnostico: true, resultado: { ok: false, lineas, error: motivo } };
+    };
+
+    let grupo = null;
+    try {
+      grupo = primerGrupo(await leerCarga());
+    } catch (e) {
+      decir(`✖ ${SIN_LEER}`);
+      return parar(SIN_LEER);
+    }
+    if (grupo.error) {
+      decir(`✖ ${grupo.error}`);
+      return parar(grupo.error);
+    }
+    decir(`Grupo de prueba: ${grupo.etiqueta} (el primero de tus grupos guardados).`);
+
+    // Paso 1: las cuatro direcciones, construidas por Séneca sin pedir nada.
+    const marcos = await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      world: "MAIN",
+      func: construirConMenu,
+      args: [NOMBRES],
+    });
+    const eleccion = elegirMarcoDeMenu(marcos);
+    if (!eleccion.utilizable) {
+      const motivo = eleccion.propios.length === 0 && eleccion.ajenos.length > 0 ? MARCO_AJENO : SIN_MENU;
+      decir(textoDeFallo(1, motivo));
+      return parar(motivo);
+    }
+    const resuelto = urlsResueltas(eleccion.utilizable);
+    for (const linea of lineasDeDirecciones(resuelto)) decir(linea);
+    if (!resuelto.ok) {
+      const motivo =
+        resuelto.bloqueadas.length > 0
+          ? "alguna de las direcciones que da Séneca no es de Séneca; no se ha pedido nada."
+          : `Séneca no supo construir estas direcciones: ${resuelto.faltan.join(", ")}.`;
+      fallo(1, motivo);
+      return { ok: false, lineas, error: motivo };
+    }
+
+    // Un GET por paso, en serie y con una pausa breve entre peticiones
+    // (RF-19). Todo pasa por el mismo camino de petición (seneca/peticion.js).
+    let vistas = null;
+    const pedir = async (numero, url) => {
+      if (vistas !== null) await esperar(ESPERA_ENTRE_PASOS_MS);
+      let respuesta = null;
+      try {
+        respuesta = await peticion.pedirDireccion(tabId, resuelto.frameId, url);
+      } catch (e) {
+        abortar(numero, peticion.ERROR_INESPERADO);
+      }
+      if (!respuesta) abortar(numero, peticion.ERROR_INESPERADO);
+      if (respuesta.vista && vistas === null) vistas = { antes: respuesta.vista.antes, despues: respuesta.vista.despues };
+      else if (respuesta.vista && vistas) vistas.despues = respuesta.vista.despues;
+      if (!respuesta.ok) abortar(numero, respuesta.error);
+      if (esPantallaDeAcceso(respuesta.html)) abortar(numero, SIN_SESION);
+      return respuesta;
+    };
+
+    try {
+      // Paso 2: la lista, sin parámetros, para leer el desplegable del grupo.
+      const lista = await pedir(2, resuelto.urls[PAGINAS.lista]);
+      const opcion = opcionDeGrupo(lista.html, grupo);
+      if (opcion.error) abortar(2, opcion.error);
+      decir(`2. RegMisAlu (lista): HTTP ${lista.estado} · ${opcion.cuantas} ofertas · grupo encontrado en la opción ${opcion.indice}`);
+
+      const curso = cAnnoSeleccionado(lista.html);
+      if (curso.error) abortar(2, curso.error);
+
+      // Paso 3: la lista del grupo, que trae los parámetros de cada alumno.
+      const urlGrupo = conParametros(
+        resuelto.urls[PAGINAS.lista],
+        parametrosDeLista({ valor: opcion.valor, cAnno: curso.valor })
+      );
+      const delGrupo = await pedir(3, urlGrupo);
+      const filas = filasDeLista(delGrupo.html);
+      if (filas.filas === 0) abortar(3, "no aparece ninguna fila de alumnado en la respuesta.");
+      if (filas.emergentes.length === 0) abortar(3, "la primera fila no trae parámetros OpEmergente.");
+      decir(
+        `3. RegMisAlu (grupo): HTTP ${delGrupo.estado} · ${filas.filas} filas` +
+          ` · ${filas.emergentes.length} parámetros OpEmergente`
+      );
+      const primero = filas.emergentes[0];
+
+      // Paso 4: la ficha del primer alumno.
+      const urlFicha = conParametros(
+        resuelto.urls[PAGINAS.ficha],
+        parametrosDeFicha({ aluUni: aluUniDe(opcion.valor), cAnno: curso.valor, emergente: primero })
+      );
+      const ficha = await pedir(4, urlFicha);
+      const presencia = presenciaFicha(ficha.html);
+      decir(lineaDeFicha(ficha, presencia));
+      decir(lineaDeCampos(presencia));
+
+      // Paso 5: el expediente, con el mismo OpEmergente del alumno.
+      const urlExpediente = conParametros(
+        resuelto.urls[PAGINAS.expediente],
+        `${primero.nombre}=${primero.valor}`
+      );
+      const expediente = await pedir(5, urlExpediente);
+      const cursos = filasDeExpediente(expediente.html);
+      if (cursos.filas.length === 0) abortar(5, "no aparece ninguna fila de expediente con parámetros OpEmergente.");
+      decir(
+        `5. RegExpEleTipExp (expediente): HTTP ${expediente.estado} · ${cursos.filas.length} filas` +
+          ` · ${cursos.filas.length} cursos en C_ANNO`
+      );
+
+      // Paso 6: las notas medias de la enseñanza anterior más reciente.
+      const elegida = elegirEnsenanzaAnterior(cursos.filas, curso.valor);
+      if (elegida.error) abortar(6, elegida.error);
+      const alumno = valorOculto(expediente.html, "X_ALUMNO");
+      if (alumno === "") abortar(6, "el expediente no trae el alumno oculto («X_ALUMNO»).");
+      const urlNotas = conParametros(
+        resuelto.urls[PAGINAS.notas],
+        parametrosDeNotas({ alumno, emergente: elegida.fila.emergente })
+      );
+      const notas = await pedir(6, urlNotas);
+      const tabla = notasMedias(notas.html);
+      for (const linea of lineasDeNotasMedias(notas, tabla, elegida, cursos.filas.length)) decir(linea);
+    } catch (e) {
+      if (e && e.diagnostico) return e.resultado;
+      decir(`✖ Error del diagnóstico: ${enmascarar((e && e.message) || e)}`);
+      return parar((e && e.message) || String(e));
+    }
+
+    // Paso 7: la petición no puede mover la pantalla del docente (RF-15) y se
+    // recuerda la comprobación manual.
+    const intacta = vistas ? peticion.vistaIntacta(vistas) : null;
+    decir(
+      intacta === false
+        ? "7. ✖ Tu pantalla ha cambiado durante la prueba."
+        : "7. ✔ Tu pantalla no ha cambiado durante la prueba."
+    );
+    decir(
+      "   Comprobación manual: en Séneca pulsa «Volver» o abre otra opción del menú " +
+        "y confirma que todo sigue como esperabas."
+    );
+
+    return { ok: true, lineas, error: null };
+  }
+
+  const api = {
+    PAGINAS,
+    NOMBRES,
+    CAMPOS_FICHA,
+    CABECERAS_NOTAS,
+    ESPERA_ENTRE_PASOS_MS,
+    SIN_GRUPOS,
+    SIN_GRUPO,
+    SIN_ENSENANZA_ANTERIOR,
+    SIN_SESION,
+    SIN_MENU,
+    MARCO_AJENO,
+    construirConMenu,
+    elegirMarcoDeMenu,
+    urlDe,
+    urlsResueltas,
+    primerGrupo,
+    opcionDeGrupo,
+    cAnnoSeleccionado,
+    parametrosDeLista,
+    filasDeLista,
+    parametrosDeFicha,
+    aluUniDe,
+    presenciaFicha,
+    formaDeSrc,
+    filasDeExpediente,
+    elegirEnsenanzaAnterior,
+    valorOculto,
+    parametrosDeNotas,
+    notasMedias,
+    conParametros,
+    lineaDeFicha,
+    lineaDeCampos,
+    lineasDeDirecciones,
+    lineasDeNotasMedias,
+    textoDeFallo,
+    ejecutarDiagnostico,
+  };
+  if (enNode) module.exports = api;
+  else raiz.SenecaRutaAlumno = api;
+})(globalThis);
