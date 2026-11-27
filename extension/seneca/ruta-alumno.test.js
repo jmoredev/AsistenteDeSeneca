@@ -147,7 +147,7 @@ test("de la foto solo se informa de la forma de su src, nunca de la dirección (
     ruta.formaDeSrc(`${ORIGEN}/fotos/2024/900123/foto.jpg?X_ALUMNO=420001`),
     "absoluta /fotos/<n>/<n>/foto.jpg"
   );
-  assert.equal(ruta.formaDeSrc("fotos/BBBBBBBBBBBBBBBBBBBB/1.jpg"), "relativa /fotos/<token>/<n>.jpg");
+  assert.equal(ruta.formaDeSrc("fotos/BBBBBBBBBBBBBBBBBBBB/1.jpg"), "relativa /fotos/<texto>/<n>.jpg");
   assert.equal(ruta.formaDeSrc(""), "sin dirección");
 
   // Sin imagen en la pantalla se dice que no está, sin inventar una forma.
@@ -155,6 +155,13 @@ test("de la foto solo se informa de la forma de su src, nunca de la dirección (
     presente: false,
     forma: "",
   });
+});
+
+test("la forma del src de la foto no deja escapar un nombre del alumnado (S6, RP-05)", () => {
+  assert.equal(ruta.formaDeSrc("../fotos/MARIANOMBRE.jpg"), "relativa /fotos/<texto>.jpg");
+  assert.equal(ruta.formaDeSrc("/fotos/GARCIA/1.jpg"), "relativa /fotos/<texto>/<n>.jpg");
+  assert.equal(ruta.formaDeSrc("/seneca/imagenes/fotoAlumno.jpg").includes("fotoAlumno"), false);
+  assert.equal(ruta.formaDeSrc("/x/Ana.jpg").includes("Ana"), false);
 });
 
 // --- Regla: la fila del expediente de la enseñanza anterior ---

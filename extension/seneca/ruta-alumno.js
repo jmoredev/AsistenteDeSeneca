@@ -375,6 +375,11 @@
   // Forma de una dirección de imagen: esquema y ruta, con los tokens y los
   // números tapados. Nunca la dirección completa (podría identificar al
   // alumnado) y nunca se descarga.
+  const PALABRAS_DE_RUTA = new Set([
+    "seneca", "jsp", "nav", "acciones", "imagenes", "img", "fotos", "foto",
+    "jpg", "jpeg", "png", "gif", "webp",
+  ]);
+
   function formaDeSrc(src) {
     const crudo = String(src || "").trim();
     if (crudo === "") return "sin dirección";
@@ -385,7 +390,11 @@
     } catch (e) {
       // Se queda la parte de antes de «?» y «#».
     }
-    const forma = ruta.replace(/[A-Za-z0-9_~-]{16,}/g, "<token>").replace(/\d+/g, "<n>");
+    // Lista blanca: solo sobreviven palabras de estructura; cualquier otro
+    // trozo (un nombre, un identificador) se tapa sea cual sea su longitud.
+    const forma = ruta.replace(/[A-Za-z0-9_~-]+/g, (trozo) =>
+      PALABRAS_DE_RUTA.has(trozo.toLowerCase()) ? trozo : /^\d+$/.test(trozo) ? "<n>" : "<texto>"
+    );
     return `${absoluta ? "absoluta" : "relativa"} ${forma}`;
   }
 
@@ -591,7 +600,7 @@
       if (!respuesta) abortar(numero, peticion.ERROR_INESPERADO);
       if (respuesta.vista && vistas === null) vistas = { antes: respuesta.vista.antes, despues: respuesta.vista.despues };
       else if (respuesta.vista && vistas) vistas.despues = respuesta.vista.despues;
-      if (!respuesta.ok) abortar(numero, respuesta.error);
+      if (!respuesta.ok) abortar(numero, enmascarar(respuesta.error));
       if (esPantallaDeAcceso(respuesta.html)) abortar(numero, SIN_SESION);
       return respuesta;
     };
