@@ -27,6 +27,11 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
   Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
+  Criterios de la nota media (L20): media completa de la última enseñanza
+  cursada distinta de la actual (primaria, ESO, bachillerato, GM, GS…: todas
+  las materias de todos sus cursos); las calificaciones no numéricas (Exento,
+  Convalidada, No presentado…) no cuentan; se muestra con dos decimales
+  (p. ej., 7,45).
   Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
 - **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
   pantallas antes de implementarla; el propietario elige una.
@@ -212,3 +217,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   del expediente con `notamedia()`.
 - **L19** (verbatim): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada». La nota media la calcula la extensión con
   las notas del expediente; criterios de cálculo pendientes del propietario.
+- **L20** Respuestas del propietario: «Media completa de la última enseñanza
+  (primeria, eso, bachillerato, gm, gs...)»; «No cuentan en la media»; «Dos
+  decimales (7,45)». Falta la captura de la pantalla con las notas por materia
+  y curso de esa enseñanza (detalle del expediente).
