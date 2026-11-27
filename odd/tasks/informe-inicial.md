@@ -32,6 +32,9 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
     «Notas medias» de Séneca (`RegNotaMediaExpAlu`) de la enseñanza anterior
     terminada: «Valor final (indicado por el usuario)» y, si está vacío,
     «Valor calculado (por el Sistema)».
+    Si trae varias filas, se usa la «sin religión» (L37); si solo trae una,
+    esa. Séneca da los valores con punto y dos decimales (7.45); el informe
+    los muestra con coma (7,45).
   - Resto de cursos (2ESO, 4ESO, 2BACH…): se calcula con el detalle del
     expediente (`RegDetExpEle`, L30) la media del curso anterior cursado,
     que es el del año académico anterior aunque sea el mismo nivel (repetidor).
@@ -340,3 +343,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   se elige la fila 4 (la anterior a la actual) y «Notas medias» trae la tabla
   con 2 filas; la vista del profesor no cambia. T10 cerrada. Abierto: cuál de
   las 2 filas de «Notas medias» va al informe.
+- **L37** (verbatim): «Viene una fila con religion y otra sin religion, en la ESO
+  la media se da de las dos formas aunque se suele considerar la de "sin
+  religion", te pongo el html para que veas como es. Es la captura 8».
+  Captura 8 (`mis-alumnos-y-alumnas-8-religion.html`, solo formas): 1 tabla,
+  fila 1 con religión y fila 2 sin religión; «Valor calculado» con punto y dos
+  decimales; «Valor final» vacío. Regla: fila cuya etiqueta contiene «sin» y
+  «religión»; si no hay, la única fila; con coma en el informe.
