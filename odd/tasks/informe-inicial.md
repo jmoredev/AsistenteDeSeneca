@@ -27,8 +27,9 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
   Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
-  Nota media (L25): se lee de la pantalla «Notas medias» de Séneca
-  (`RegNotaMediaExpAlu`); si no la da, «—» (RF-17). Criterios de cálculo de
+  Nota media (L25, L27): se lee de «Notas medias» de Séneca
+  (`RegNotaMediaExpAlu`): «Valor final (indicado por el usuario)» y, si está
+  vacío, «Valor calculado (por el Sistema)»; si no hay ninguno, «—» (RF-17). Criterios de cálculo de
   L20, ya no aplicables (historial): media completa de la última enseñanza
   cursada distinta de la actual (primaria, ESO, bachillerato, GM, GS…: todas
   las materias de todos sus cursos); las calificaciones no numéricas (Exento,
@@ -65,7 +66,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | --- | --- | --- | --- |
 | T1 | S1, S4 | maquetas de la navegación por pantallas (gentle-design); elección del propietario | 7728916 · elegida la 01 (L8) |
 | T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | 660c6ce · falta prueba en vivo |
-| T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | pendiente |
+| T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | cerrada (L27) |
 | T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | pendiente |
 | T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
@@ -266,3 +267,5 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   «Nota media» | «Valor calculado (por el Sistema)» | «Valor final (indicado
   por el usuario)», una fila por media. No hace falta su JS. Pendiente:
   qué valor usar.
+- **L27** Decisión del propietario: «El final; si está vacío, el calculado
+  (recomendado)». T3 cerrada: mapa completo (L18, L21-L23, L26).
