@@ -39,14 +39,12 @@
     };
   }
 
-  // La selección se queda solo en memoria: no hay almacenamiento ni red.
-  function textoSeleccion(etiqueta) {
-    return `Seleccionado: ${etiqueta}. Las opciones de informes llegarán pronto.`;
-  }
+  // Al pulsar una fila no se selecciona nada en memoria: se entra en la
+  // pantalla de ese grupo (S1, S2).
 
-  // Alumnado lee los grupos de la carga inicial guardada (S7): al pulsar su
-  // botón no se pide nada a Séneca. Si el elemento «grupos» no está o falló,
-  // se explica en español y se remite a «Actualizar datos» (RF-24).
+  // Inicio lee los grupos de la carga inicial guardada (S7): al pintarlos no
+  // se pide nada a Séneca. Si el elemento «grupos» no está o falló, se explica
+  // en español y se remite a «Actualizar datos» (RF-24).
   function vistaDesdeCarga(carga) {
     const guardado = carga && carga.elementos ? carga.elementos.grupos : null;
     if (!guardado) return vistaDeGrupos({ error: SIN_CARGA });
@@ -64,7 +62,6 @@
     vistaDeGrupos,
     vistaDesdeCarga,
     mensajeGruposFallidos,
-    textoSeleccion,
     textoAlumnos,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
