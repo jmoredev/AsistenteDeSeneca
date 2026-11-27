@@ -1,2 +1,4 @@
-# Fixtures are byte-exact Windows-1252 captures: never convert line endings.
-tests/fixtures/** -text
+# Sin reglas de fin de línea a propósito: no queda ninguna captura byte a byte
+# en el repositorio. Las capturas de Séneca (Windows-1252) se quedan solo en
+# local (tests/fixtures/ está ignorada, S8 y L10 de odd/tasks/informe-inicial.md)
+# y los tests construyen su HTML en código (tests/sintetico/pantallas-seneca.js).
