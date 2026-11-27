@@ -331,3 +331,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `PRUACC`, `C_ANNO`, `HEREDAR_ACC`, `NUM_FILA`. El diagnóstico los buscaba
   dentro de cada `<tr>` y vio 1 fila. Se corrige emparejando fila N con
   `OpEmergenteN` y excluyendo la cabecera en los recuentos.
+- **L35** Corrección L34 en `8d5a8a5` (filas de datos = `tr` con `<td>`; fila k ↔
+  `OpEmergentek`; si ninguna fila es anterior al curso actual, se dice y no se
+  pide «Notas medias»). 153/153. Evaluación: riesgo medio, revisión nativa no
+  debida. Falta repetir la prueba en vivo.
