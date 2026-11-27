@@ -48,7 +48,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 
 | ID | Spec | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S4 | maquetas de la navegación por pantallas (gentle-design); elección del propietario | pendiente |
+| T1 | S1, S4 | maquetas de la navegación por pantallas (gentle-design); elección del propietario | 7728916 · elegida la 01 (L8) |
 | T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | pendiente |
 | T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | pendiente |
 | T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | pendiente |
@@ -134,3 +134,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   «Olvidar todo» con confirmación (RP-08 se precisa en REQUISITOS); ajuste de
   letra Normal / Grande / Muy grande (RU-06) como preferencia local. Dirección
   de navegación: pide opinión justificada antes de elegir.
+- **L8** Elección del propietario tras la opinión justificada del orquestador:
+  `design/navegacion-pantallas/01-cabecera-volver.html` («Cabecera con
+  «Volver»») es la elegida; `02-ruta-de-migas.html` y `03-barra-inferior.html`
+  quedan como alternativas. Reglas añadidas: cabecera fija al desplazar y
+  enlace «Inicio» solo si algún día hay más de dos niveles. Traspaso a T2.
