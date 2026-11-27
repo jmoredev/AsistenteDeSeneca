@@ -221,3 +221,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   (primeria, eso, bachillerato, gm, gs...)»; «No cuentan en la media»; «Dos
   decimales (7,45)». Falta la captura de la pantalla con las notas por materia
   y curso de esa enseñanza (detalle del expediente).
+- **L21** `DatPersAlum.js` (código de la ficha, sin datos personales; 3 cifras
+  largas = códigos de tipo de custodia). Foto: la escribe el servidor en
+  `img#B_FOTO` (src) con `HAY_FOTO` S/N; `subirFoto()`/`DetFotAlu` es para
+  CAMBIARLA (prohibido). Los campos de la ficha y la pestaña médica vienen en el
+  HTML de `DatPersAlum`; `NvDatPersAlum.jsp` y `LPaisProMunLoc.jsp` son
+  validaciones/modificación (prohibidos, RP-07). `imprimir()` → `NVDetInfFicAlu`
+  (versión imprimible, no necesaria). Ruta del src de la foto: a ver en vivo.
