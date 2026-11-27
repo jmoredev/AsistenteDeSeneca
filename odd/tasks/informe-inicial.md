@@ -239,3 +239,15 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   leer con POST: conflicto con RP-07 (solo GET). Plan: probar en vivo si
   `acciones/<código>` responde igual por GET (como ya hizo `menus/<token>` con
   los grupos) antes de plantear cambiar RP-07.
+- **L23** `RegExpEleTipExp.js` (sin datos personales). Recorrido completo por
+  alumno, cada paso = `acciones/<codPaginas[NOMBRE]>?parámetros` (Séneca usa POST,
+  L22): (1) `RegMisAlu` con `X_OFERTAMATRIG`=<valor de la opción del grupo> y
+  `C_ANNO` → lista con `OpEmergenteN` por alumno; (2) `DatPersAlum` con
+  `ALU_UNI`, `C_ANNO`, `NOMBRE_PARAMS_ADICIONALES_` + `OpEmergenteN` → ficha
+  (campos, pestaña médica, `img#B_FOTO`); (3) `RegExpEleTipExp` con
+  `OpEmergenteN` → filas Centro/Estudios/Estado con su `OpEmergente`
+  (`X_TIPOEXP`, `PRUACC`, `C_ANNO`…); (4) `RegDetExpEle` (o
+  `RegDetExpElePruAcc` si `PRUACC=1`) con `X_ALUMNO` + `OpEmergente` de la
+  fila de la última enseñanza anterior a la actual → notas para la media.
+  `notamedia()` → `RegNotaMediaExpAlu` (no da la media calculada, L19).
+  Falta: captura anonimizada de `RegDetExpEle` y diagnóstico GET en vivo.
