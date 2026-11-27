@@ -27,7 +27,9 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
   Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
-  Criterios de la nota media (L20): media completa de la última enseñanza
+  Nota media (L25): se lee de la pantalla «Notas medias» de Séneca
+  (`RegNotaMediaExpAlu`); si no la da, «—» (RF-17). Criterios de cálculo de
+  L20, ya no aplicables (historial): media completa de la última enseñanza
   cursada distinta de la actual (primaria, ESO, bachillerato, GM, GS…: todas
   las materias de todos sus cursos); las calificaciones no numéricas (Exento,
   Convalidada, No presentado…) no cuentan; se muestra con dos decimales
@@ -255,3 +257,6 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   media, no me había percatado, te paso el html y el js». Corrige L19: la
   pantalla `RegNotaMediaExpAlu` (`notamedia()`) muestra la nota media; pendiente
   de ver su HTML/JS y de que el propietario decida si se lee de ahí o se calcula.
+- **L25** Decisión del propietario: «La de Séneca (recomendado)»: la nota media se
+  lee de `RegNotaMediaExpAlu`; no se calcula. Ya no hace falta la captura de
+  `RegDetExpEle`; sí el HTML anonimizado y el JS de «Notas medias».
