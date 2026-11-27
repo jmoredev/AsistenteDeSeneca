@@ -44,6 +44,12 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   (RF-19), con progreso y opción de cancelar, y parada clara si caduca la
   sesión (RF-18).
 
+- **S8** (verbatim del propietario, L10): «Importante: La carpeta de tests con las fixtures en html yo no la subiría por si en algún momento se escapa ahí información confidencial». Ningún HTML de
+  pantallas de Séneca (ni anonimizado) se sube al repositorio: `tests/fixtures/`
+  queda ignorada y fuera del índice; los tests construyen sus tablas con un
+  generador en código y datos inventados; las capturas anonimizadas se usan
+  solo en local.
+
 ## Tasks
 
 | ID | Spec | Ruta | Commit |
@@ -54,6 +60,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | pendiente |
 | T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
+| T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | pendiente |
 | T7 | — | prueba en vivo del propietario | pendiente |
 
 ## Log
@@ -142,3 +149,4 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 - **L9** T2 en 660c6ce (109/109). «Olvidar todo» borra también la preferencia de tamaño
   de texto, porque RP-08 dice «cualquier dato»; si el propietario prefiere
   conservarla, hay que cambiar RP-04/RP-08 y el test.
+- **L10** (verbatim): «Importante: La carpeta de tests con las fixtures en html yo no la subiría por si en algún momento se escapa ahí información confidencial»
