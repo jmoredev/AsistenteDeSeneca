@@ -320,3 +320,14 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   mantiene: no hace falta POST. Abierto: el expediente del primer alumno (1SMR)
   trae 1 fila y «Notas medias» no muestra tabla para ella; falta saber si esa
   fila es la enseñanza actual (sin media) o si faltan parámetros.
+- **L34** (verbatim): «El primer alumno de SMR al cargar el expediente tiene 5
+  filas de datos, en la ultima fila se enuentra lo que está cursando ahora y,
+  por lo tanto, no tiene nota media (es el grado medio que está cursando) en la
+  fila superior se encuentra la ESO que sale como "Titula" por lo que sí se
+  podría acceder a su nota media». Causa (recuento sobre la captura 5, sin
+  valores): la `table.TableData` tiene cabecera + 5 filas `tr.menuContextual`
+  y los `OpEmergente1..5` están FUERA de la tabla, numerados por orden de fila
+  (como `OpEmergente" + registro` en `RegExpEleTipExp.js`), con `X_TIPOEXP`,
+  `PRUACC`, `C_ANNO`, `HEREDAR_ACC`, `NUM_FILA`. El diagnóstico los buscaba
+  dentro de cada `<tr>` y vio 1 fila. Se corrige emparejando fila N con
+  `OpEmergenteN` y excluyendo la cabecera en los recuentos.
