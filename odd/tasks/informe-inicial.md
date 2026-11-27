@@ -80,7 +80,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
-| T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | implementada, falta prueba en vivo |
+| T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | cerrada (L36) |
 | T7 | — | prueba en vivo del propietario | pendiente |
 
 ## Log
@@ -335,3 +335,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `OpEmergentek`; si ninguna fila es anterior al curso actual, se dice y no se
   pide «Notas medias»). 153/153. Evaluación: riesgo medio, revisión nativa no
   debida. Falta repetir la prueba en vivo.
+- **L36** Segunda prueba en vivo de T10 (propietario): recorrido completo
+  validado por GET. Lista 28/28, ficha 16/16, expediente 5 filas con 5 C_ANNO,
+  se elige la fila 4 (la anterior a la actual) y «Notas medias» trae la tabla
+  con 2 filas; la vista del profesor no cambia. T10 cerrada. Abierto: cuál de
+  las 2 filas de «Notas medias» va al informe.
