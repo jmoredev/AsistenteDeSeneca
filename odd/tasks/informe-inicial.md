@@ -27,14 +27,22 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
   Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
-  Nota media (L25, L27): se lee de «Notas medias» de Séneca
-  (`RegNotaMediaExpAlu`): «Valor final (indicado por el usuario)» y, si está
-  vacío, «Valor calculado (por el Sistema)»; si no hay ninguno, «—» (RF-17). Criterios de cálculo de
-  L20, ya no aplicables (historial): media completa de la última enseñanza
-  cursada distinta de la actual (primaria, ESO, bachillerato, GM, GS…: todas
-  las materias de todos sus cursos); las calificaciones no numéricas (Exento,
-  Convalidada, No presentado…) no cuentan; se muestra con dos decimales
-  (p. ej., 7,45).
+  Nota media (L25, L27, L29, L31):
+  - Curso actual = 1.º de su enseñanza (1ESO, 1BACH, 1.º GM…): se lee de
+    «Notas medias» de Séneca (`RegNotaMediaExpAlu`) de la enseñanza anterior
+    terminada: «Valor final (indicado por el usuario)» y, si está vacío,
+    «Valor calculado (por el Sistema)».
+  - Resto de cursos (2ESO, 4ESO, 2BACH…): se calcula con el detalle del
+    expediente (`RegDetExpEle`, L30) la media del curso anterior cursado,
+    que es el del año académico anterior aunque sea el mismo nivel (repetidor).
+    Por materia cuenta la calificación de la última convocatoria; las no
+    numéricas (Exento, Convalidada, No presentado…) no cuentan (L20); dos
+    decimales (p. ej., 7,45).
+  - Sin dato: «—» (RF-17).
+  - Repetidor (L31): si el curso actual es el mismo nivel que el del año
+    anterior, el informe lo resalta.
+  Historial: L20 (media de toda la enseñanza anterior) quedó sustituida por L25
+  y L29.
   Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
 - **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
   pantallas antes de implementarla; el propietario elige una.
@@ -290,3 +298,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   materia (cols 5-9). Cursos en orden ascendente de año; calificaciones
   enteras; el curso actual sale sin calificar; un curso puede tener dos
   matrículas en el mismo año (una sin notas) y varias convocatorias.
+- **L31** Decisiones del propietario: «Mixta (recomendado)» (1.º de enseñanza →
+  nota media de Séneca; resto → media calculada del curso anterior cursado);
+  repetidores (verbatim): «El año anterior y en el informe habrá que resaltar
+  que es repetidor»; convocatorias: «La última convocatoria (recomendado)».
