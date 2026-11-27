@@ -302,3 +302,12 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   nota media de Séneca; resto → media calculada del curso anterior cursado);
   repetidores (verbatim): «El año anterior y en el informe habrá que resaltar
   que es repetidor»; convocatorias: «La última convocatoria (recomendado)».
+- **L32** T10: verificador independiente (149/149, un bloqueo: la forma del src de
+  la foto dejaba ver nombres cortos; corregido con lista blanca en `adc571a`).
+  Revisión nativa `review-782c76fc83eec753` sobre `0dd69e2..b3c8b56`: una
+  corrección R3-001 (el valor de `OpEmergenteN` se añade tal cual, como Séneca,
+  sin `OpEmergenteN=` delante; `b3c8b56`), luego aprobada y cerrada.
+  Pendientes posteriores (no bloquean): R1 (`result.error` sin tapar en el
+  objeto devuelto, hoy no se muestra), R3-002 (caracteres no ASCII sueltos en
+  la forma del src), R3-003 (`fetch` sigue redirecciones: valorar
+  `redirect: "manual"` en `sondear`). Falta la prueba en vivo del propietario.
