@@ -61,6 +61,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
+| T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | pendiente |
 | T7 | — | prueba en vivo del propietario | pendiente |
 
 ## Log
@@ -160,3 +161,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   con ella abierta), R2-001 (clave `inicioTitulo` duplicada), R1-guard-solo-js
   (la guarda S8 no detecta un .html suelto), R1-fixture-historial (fixture
   sintético en el historial público).
+- **L12** (verbatim) «Si, arregla las sugerencias que comentas» → T9. Las capturas
+  `mis-alumnos-y-alumnas-1..5` aún tienen restos (usuario, tokens, posible DNI,
+  correo, teléfonos, campos con valor, imágenes): se pide al propietario que
+  los revise antes de leerlas (T3 sigue bloqueada).
