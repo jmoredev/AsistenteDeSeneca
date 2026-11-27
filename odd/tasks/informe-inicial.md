@@ -72,6 +72,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
+| T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | pendiente |
 | T7 | — | prueba en vivo del propietario | pendiente |
 
 ## Log
@@ -269,3 +270,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   qué valor usar.
 - **L27** Decisión del propietario: «El final; si está vacío, el calculado
   (recomendado)». T3 cerrada: mapa completo (L18, L21-L23, L26).
+- **L28** Siguiente paso técnico: diagnóstico en vivo (T10) del recorrido de L23
+  por GET para un alumno de un grupo cargado. Informa solo de estructura
+  (estado HTTP, campos y tablas encontrados, recuentos), nunca de valores, y
+  solo en el panel (S6). Si algún paso no responde por GET, se plantea al
+  propietario ampliar RP-07 a POST de solo lectura.
