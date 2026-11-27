@@ -228,3 +228,14 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   HTML de `DatPersAlum`; `NvDatPersAlum.jsp` y `LPaisProMunLoc.jsp` son
   validaciones/modificación (prohibidos, RP-07). `imprimir()` → `NVDetInfFicAlu`
   (versión imprimible, no necesaria). Ruta del src de la foto: a ver en vivo.
+- **L22** `menuEmergente.js`, `menuV2.js`, `navegacion2.js` (código común de Séneca; el
+  único correo es el autor de una librería y la cifra larga un aleatorio).
+  `llamada(pagina, params, false)` solo construye la URL:
+  `../acciones/<codPaginas[pagina]>?<params>&rndval=<aleatorio>` (no pide nada;
+  `codPaginas` viene de la página, `ID_COD_PAGINAS`). `cargarPagina` →
+  `_d_cargarPagina`: pasa los parámetros a `FormData`, añade
+  `TIPO_RECARGA_PAGINA_=P` y `CARGA_AJAX_=S` y hace **`$.ajax POST`** a la ruta
+  compuesta por `componerURLContexto`. Es decir, Séneca navega incluso para
+  leer con POST: conflicto con RP-07 (solo GET). Plan: probar en vivo si
+  `acciones/<código>` responde igual por GET (como ya hizo `menus/<token>` con
+  los grupos) antes de plantear cambiar RP-07.
