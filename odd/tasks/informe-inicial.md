@@ -282,3 +282,11 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   hay que entrar dentro del expediente y coger el curso anterior cursado (en
   este ejemplo sería 3ESO) y calcular su media». Reabre el cálculo (L20) y la
   captura de `RegDetExpEle`.
+- **L30** Captura 7 (`RegDetExpEle`, «Detalle del expediente electrónico»), solo
+  recuentos y cabeceras: `T_ALUMNO`, selects «Estado materias»/«Mostrar», una
+  `table.TableData` con columnas Tipo de expediente | Curso | Año académico |
+  Estado de matrícula | Centro | Grupo de materias | Materias | Convocatoria |
+  ACS | Calificaciones. Agrupación por `rowspan` (cols 0-4); una fila por
+  materia (cols 5-9). Cursos en orden ascendente de año; calificaciones
+  enteras; el curso actual sale sin calificar; un curso puede tener dos
+  matrículas en el mismo año (una sin notas) y varias convocatorias.
