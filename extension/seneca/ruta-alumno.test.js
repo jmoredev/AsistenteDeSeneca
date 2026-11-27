@@ -74,7 +74,7 @@ test("ALU_UNI es S si el valor de la oferta contiene «-» y N si no; los parám
       emergente: { nombre: "OpEmergente1", valor: "X_MATRICULA=900001&X_ALUMNO=420001" },
     }),
     "ALU_UNI=S&NOMBRE_PARAMS_ADICIONALES_=ALU_UNI&C_ANNO=2024&NOMBRE_PARAMS_ADICIONALES_=C_ANNO" +
-      "&OpEmergente1=X_MATRICULA=900001&X_ALUMNO=420001"
+      "&X_MATRICULA=900001&X_ALUMNO=420001"
   );
 
   // El curso sale del desplegable que ya viene marcado en la pantalla.
@@ -507,17 +507,17 @@ test("cada petición lleva los parámetros que documenta Séneca (L23, RP-07)", 
     pedidos[2].url,
     `${ORIGEN}/seneca/jsp/acciones/DatPersAlum?rndval=1` +
       "&ALU_UNI=S&NOMBRE_PARAMS_ADICIONALES_=ALU_UNI&C_ANNO=2024&NOMBRE_PARAMS_ADICIONALES_=C_ANNO" +
-      "&OpEmergente1=X_MATRICULA=900001&X_ALUMNO=420001&PROFESOR_TUTOR=N&X_GRUALUPROMAT=7001&HEREDAR_ACC=S&NUM_FILA=1&C_ANNO=2024"
+      "&X_MATRICULA=900001&X_ALUMNO=420001&PROFESOR_TUTOR=N&X_GRUALUPROMAT=7001&HEREDAR_ACC=S&NUM_FILA=1&C_ANNO=2024"
   );
   // Paso 5: el expediente con el OpEmergente del primer alumno.
   assert.equal(
     pedidos[3].url,
-    `${ORIGEN}/seneca/jsp/acciones/RegExpEleTipExp?rndval=1&OpEmergente1=X_MATRICULA=900001&X_ALUMNO=420001&PROFESOR_TUTOR=N&X_GRUALUPROMAT=7001&HEREDAR_ACC=S&NUM_FILA=1&C_ANNO=2024`
+    `${ORIGEN}/seneca/jsp/acciones/RegExpEleTipExp?rndval=1&X_MATRICULA=900001&X_ALUMNO=420001&PROFESOR_TUTOR=N&X_GRUALUPROMAT=7001&HEREDAR_ACC=S&NUM_FILA=1&C_ANNO=2024`
   );
   // Paso 6: las notas medias con el X_ALUMNO y el OpEmergente de esa fila.
   assert.equal(
     pedidos[4].url,
-    `${ORIGEN}/seneca/jsp/acciones/RegNotaMediaExpAlu?rndval=1&X_ALUMNO=420001&OpEmergente1=X_TIPOEXP=1&PRUACC=0&C_ANNO=2023&X_ALUMNO=420001`
+    `${ORIGEN}/seneca/jsp/acciones/RegNotaMediaExpAlu?rndval=1&X_ALUMNO=420001&X_TIPOEXP=1&PRUACC=0&C_ANNO=2023&X_ALUMNO=420001`
   );
 });
 

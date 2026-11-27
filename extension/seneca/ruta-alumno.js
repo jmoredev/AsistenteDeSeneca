@@ -331,7 +331,9 @@
   // --- Paso 4: la ficha (`DatPersAlum`) ---
 
   function parametrosDeFicha(datos) {
-    const emergente = datos.emergente ? `&${datos.emergente.nombre}=${datos.emergente.valor}` : "";
+    // Como hace Séneca (L23): el VALOR de `OpEmergenteN` ya es una lista de
+    // parámetros y se añade tal cual, sin el nombre del campo delante.
+    const emergente = datos.emergente ? `&${datos.emergente.valor}` : "";
     return (
       `ALU_UNI=${datos.aluUni}` +
       `&NOMBRE_PARAMS_ADICIONALES_=ALU_UNI` +
@@ -451,7 +453,7 @@
   }
 
   function parametrosDeNotas(datos) {
-    return `X_ALUMNO=${datos.alumno}&${datos.emergente.nombre}=${datos.emergente.valor}`;
+    return `X_ALUMNO=${datos.alumno}&${datos.emergente.valor}`;
   }
 
   // --- Paso 6: las notas medias (`RegNotaMediaExpAlu`) ---
@@ -643,7 +645,7 @@
       // Paso 5: el expediente, con el mismo OpEmergente del alumno.
       const urlExpediente = conParametros(
         resuelto.urls[PAGINAS.expediente],
-        `${primero.nombre}=${primero.valor}`
+        primero.valor
       );
       const expediente = await pedir(5, urlExpediente);
       const cursos = filasDeExpediente(expediente.html);
