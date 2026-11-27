@@ -193,3 +193,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   lista del grupo sale del select `X_OFERTAMATRIG` (texto con el formato de
   nuestras etiquetas). Esas funciones están en módulos JS externos y los
   formularios son `method="POST"`: posible conflicto con RP-07 (solo GET).
+- **L17** (verbatim): «Los grupos se seleccionan de la captura 1 en un desplegable
+  y al seleccionarlos pasa directamente a la captura 2. El formato que tiene un
+  grupo es el mismo que en el menu de "Grupos de alumnos/as" "Alumnado de"».
+  Consecuencia: el grupo guardado se casa con la opción de `X_OFERTAMATRIG`
+  por su texto (misma forma que «Alumnado de», `partirAlumnadoDe` reutilizable).
