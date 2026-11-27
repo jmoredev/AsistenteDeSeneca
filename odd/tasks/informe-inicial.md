@@ -275,3 +275,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   (estado HTTP, campos y tablas encontrados, recuentos), nunca de valores, y
   solo en el panel (S6). Si algún paso no responde por GET, se plantea al
   propietario ampliar RP-07 a POST de solo lectura.
+- **L29** (verbatim): «Una cosa ques e me ha olvidado comentar en el expediente es que
+  en el nivel en el que se encuetra el alumno, si no ha terminado, no da el
+  cálculo de nota media. Por ejemplo el alumnado de 4ESO no tiene nota media de
+  toda la ESO porque para ello debe de haber terminado y titulado. En ese caso sí
+  hay que entrar dentro del expediente y coger el curso anterior cursado (en
+  este ejemplo sería 3ESO) y calcular su media». Reabre el cálculo (L20) y la
+  captura de `RegDetExpEle`.
