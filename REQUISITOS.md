@@ -252,9 +252,11 @@ puede contradecirlos.
   exclusivamente peticiones GET de una lista blanca declarada por cada
   adaptador; cualquier URL o método fuera de esa lista se rechaza sin
   ejecutarse.
-- **RP-08 [S] Botón «Olvidar todo».** Un botón en el panel borra
-  instantáneamente cualquier dato que la extensión pudiera tener en memoria o
-  en su almacenamiento local, y lo confirma con un mensaje claro. También está
+- **RP-08 [S] Botón «Olvidar todo».** Un botón en el panel pide una
+  confirmación y, al aceptarla, borra al momento cualquier dato que la
+  extensión pudiera tener en memoria o en su almacenamiento local, y lo
+  confirma con un mensaje claro (la confirmación evita borrados por un clic
+  accidental; decisión del propietario). También está
   en «Preparar la extensión» siempre que haya algo guardado, aunque la carga
   esté incompleta o sea de otra versión del formato: el docente nunca se ve
   obligado a completar una carga para poder borrar.

@@ -127,3 +127,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   propietario: aprobar el sistema, elegir dirección, confirmar si «Olvidar
   todo» lleva confirmación (RP-08 pide borrado instantáneo) y confirmar que los
   grupos se listan en Inicio en lugar de en una pantalla «Alumnado».
+- **L7** Decisiones del propietario sobre la propuesta de diseño: grupos en Inicio
+  (verbatim: «Ahora mismo podemos mantener grupos pero hay que tener en cuenta
+  que si más adelante implementamos una funcionalidad que no depende de los
+  grupos de tu alumnado entonces habría que incuir una pantalla antes»);
+  «Olvidar todo» con confirmación (RP-08 se precisa en REQUISITOS); ajuste de
+  letra Normal / Grande / Muy grande (RU-06) como preferencia local. Dirección
+  de navegación: pide opinión justificada antes de elegir.
