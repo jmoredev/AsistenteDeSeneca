@@ -198,3 +198,14 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   grupo es el mismo que en el menu de "Grupos de alumnos/as" "Alumnado de"».
   Consecuencia: el grupo guardado se casa con la opción de `X_OFERTAMATRIG`
   por su texto (misma forma que «Alumnado de», `partirAlumnadoDe` reutilizable).
+- **L18** `RegMisAlu.js` (código de Séneca, sin datos personales, 6767 bytes) entregado por
+  el propietario en `fixtures-entrada/js/`. Navegación por código de pantalla:
+  `salto = top.inferior.menu.llamada(CODIGO, parametros, false)` y
+  `top.Navegacion.cargarPagina(salto)`. Códigos: lista `RegMisAlu`
+  (`X_OFERTAMATRIG`, `C_ANNO`); ficha `DatPersAlum` (`ALU_UNI`, `C_ANNO`,
+  `NOMBRE_PARAMS_ADICIONALES_` + `OpEmergenteN`: `X_MATRICULA`, `X_ALUMNO`,
+  `PROFESOR_TUTOR`, `X_GRUALUPROMAT`, `HEREDAR_ACC`, `NUM_FILA`); expediente
+  `RegExpEleTipExp` (`OpEmergenteN`). `ALU_UNI=S` si el valor de
+  `X_OFERTAMATRIG` contiene «-». Falta: cómo `llamada` convierte el código en
+  URL y si `cargarPagina` usa GET (librerías comunes de Séneca), y el módulo
+  del expediente con `notamedia()`.
