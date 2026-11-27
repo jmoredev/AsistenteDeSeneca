@@ -70,3 +70,60 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   «Sí, maquetas primero (recomendado)»; «PDF con Typst desde ya (RF-16)».
 - **L3** (verbatim): «Todo solo en memoria, nada va a viajar a Internet, cuando
   me solicites HTML de paginas me encargaré de anonimizarlos»
+- **L4** Maquetas de la navegación por pantallas (T1, S1, S4) en
+  `design/navegacion-pantallas/`. Las tres muestran el mismo flujo de 4
+  pantallas —Inicio, Alumnado, Grupo e «Informe inicial»— a tamaño real
+  (320 × 560 cada una) y con 8 grupos sintéticos (S6: `1ESOA - MATE1` …
+  `4ESOY - MUSI1`). Direcciones y compromiso de cada una:
+  `01-cabecera-volver.html`, cabecera con «← Volver» y título (lo más simple y
+  lo que menos alto gasta; a cambio la profundidad no se ve hasta recorrerla y
+  subir dos niveles pide dos pulsaciones); `02-ruta-de-migas.html`, ruta
+  completa donde cada miga vuelve a su nivel (salta dos niveles de una vez; a
+  cambio come alto y un nombre de grupo largo la envuelve a dos líneas);
+  `03-barra-inferior.html`, barra fija con «← Volver» e «Inicio»
+  (volver siempre en el mismo sitio; a cambio quita 61 px al contenido).
+  Incluye, dentro de la pantalla de «Informe inicial», su estado en curso
+  («Generando el PDF · Alumno 7 de 26…» y «Cancelar», S7), una explicación de
+  una frase de lo que incluye el informe (S3) y la nota de privacidad (S6).
+  Sistema de diseño sincronizado de `extension/popup.css`, en solo lectura, en
+  `design/system.md` y `design/system.html`. Queda pendiente la elección del
+  propietario (S4); hasta entonces ninguna de las tres es la definitiva.
+- **L5** (verbatim): «Es cierto que todavía no hay un diseño especificado, deberíamos
+  de definirlo siguendo las directrices que di al inicio de que sea fácil de
+  utilizar e intuitivo para todas las edades (menores no, hay que tener en
+  cuenta que son docentes, que están trabajando)»
+- **L6** Sistema de diseño **propuesto** (pendiente de aprobación) para
+  docentes adultos, trabajando y con prisa, en `design/system.md` (y dibujado
+  en `design/system.html`), y maquetas de `design/navegacion-pantallas/`
+  rehechas con él. Lo que fija la propuesta: cuerpo a 18 px y **nada por debajo
+  de 14 px** (escala 14/16/18/22/26, interlineado 1,55 en el cuerpo); contraste
+  **medido** (todos los textos a AAA 7:1 o más; `--linea` solo decorativo;
+  bordes de control ≥3:1); escala de espacio 4/8/12/16/24/32/48 con **8 px
+  mínimo entre objetivos**; objetivos 44 px mínimo, 48 secundarios, 56 la
+  acción principal, 68 la fila de grupo; **una acción principal por pantalla**
+  y cinco formas de control (principal, secundaria, terciaria, deshabilitada
+  con motivo en texto, destructiva con confirmación propuesta); «← Volver»
+  siempre con ese rótulo, ≥44 px, primero en el tabulador, ausente solo en
+  Inicio, y el título de la pantalla como ubicación; reglas de español llano y
+  errores que dicen qué pasó, qué hacer y qué no se ha perdido; los cuatro
+  estados de RU-04 (listo, trabajando con progreso y cancelar, resultado con
+  vista previa y descarga, error con reintento) más vacío y sesión caducada,
+  dibujados en `design/system.html`; foco de 3 px con hueco blanco de 2 px;
+  movimiento reducido a color y 120 ms; tamaño de texto Normal/Grande/Muy
+  grande por raíz (16/20/24 px) y panel de 320 px de ancho con alto natural
+  hasta 580 px.
+
+  **Decisión de RU-02 propuesta:** quitar la pantalla «Alumnado» y listar los
+  grupos en Inicio; la pantalla del grupo reúne la explicación (S3), la
+  privacidad (S6) y sus estados, así que «Informe inicial» se descarga en
+  **3 clics**: grupo (1) → «Informe inicial» (2) → «Descargar PDF» (3). Las tres
+  direcciones cumplen (3 clics cada una) y el flujo anterior de 4 pantallas
+  quedaba en 4: por eso se descarta. Con «Recientes» (RF-06) bajaría a 2.
+
+  Maquetas actualizadas: cada una muestra 1 pantalla y 3 estados (Inicio con
+  los 8 grupos sintéticos; Grupo listo, trabajando y resultado), con el mismo
+  contenido y solo distinto sitio de «Volver»: `01-cabecera-volver.html`,
+  `02-ruta-de-migas.html` y `03-barra-inferior.html`. Pendiente de decisión del
+  propietario: aprobar el sistema, elegir dirección, confirmar si «Olvidar
+  todo» lleva confirmación (RP-08 pide borrado instantáneo) y confirmar que los
+  grupos se listan en Inicio en lugar de en una pantalla «Alumnado».

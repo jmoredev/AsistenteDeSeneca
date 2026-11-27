@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dirección 2 — Ruta de migas · Navegación por pantallas</title>
+<style>
+  /* Aplica design/system.md (propuesta). `--escala` hace de raíz: en la
+     extensión será el font-size de :root en rem (RU-06). Dentro de cada marco,
+     `.titulo` es el título de pantalla y `.nombre-herramienta` el nombre de la
+     herramienta: la maqueta ya tiene un h1 de página, así que bajan un nivel. */
+  :root {
+    --fondo: #ffffff;
+    --texto: #1a1a1a;
+    --texto-suave: #444444;
+    --acento: #1d4e89;
+    --acento-hover: #173f6f;
+    --superficie: #f4f6f9;
+    --tenue: #eef2f8;
+    --linea: #c8d0dc;
+    --error: #8a1c1c;
+    --exito: #14563a;
+    --exito-fondo: #e6f2ea;
+    --deshabilitado-texto: #4a4a4a;
+    --deshabilitado-fondo: #ececec;
+    --deshabilitado-borde: #7a7a7a;
+    --foco: #0b3d6b;
+    --esp-4: 4px;
+    --esp-8: 8px;
+    --esp-12: 12px;
+    --esp-16: 16px;
+    --esp-24: 24px;
+    --esp-32: 32px;
+    --radio-control: 8px;
+    --radio-bloque: 6px;
+    --grosor-control: 2px;
+    --objetivo-min: 44px;
+    --objetivo-secundario: 48px;
+    --objetivo-primario: 56px;
+    --objetivo-fila: 68px;
+    --separacion-objetivos: 8px;
+    --movimiento: 120ms;
+    --ancho-panel: 320px;
+    --alto-panel-max: 580px;
+    --escala: 16px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  :focus-visible {
+    outline: 3px solid var(--foco); outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--fondo);
+  }
+
+  body {
+    width: 1440px; height: 720px; overflow: hidden;
+    padding: 16px 20px;
+    background: var(--superficie); color: var(--texto);
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    font-size: 14px; line-height: 1.5;
+  }
+  header.direccion h1 { font-size: 18px; margin: 0; }
+  header.direccion p {
+    margin: 2px 0 0; font-size: 13px; color: var(--texto-suave); max-width: 1380px;
+  }
+  header.direccion .clics { font-weight: 700; color: var(--texto); }
+
+  .filas { display: flex; gap: 24px; margin: 10px 0 0; }
+  figure.columna { flex: 0 0 320px; width: 320px; margin: 0; }
+  figure.columna figcaption {
+    font-size: 13px; font-weight: 600; color: var(--texto-suave); margin: 0 0 6px;
+    min-height: 18px;
+  }
+
+  /* ---------- Marco de pantalla: 320 x 580 (--ancho-panel / --alto-panel-max) ---------- */
+  .pantalla {
+    width: var(--ancho-panel); height: var(--alto-panel-max);
+    display: flex; flex-direction: column;
+    padding: var(--esp-12);
+    background: var(--fondo); color: var(--texto);
+    border: 1px solid var(--linea); border-radius: var(--radio-control);
+    font-size: calc(var(--escala) * 1.125); line-height: 1.55;
+    overflow: hidden;
+  }
+  .pantalla .cuerpo {
+    flex: 1 1 auto; display: flex; flex-direction: column;
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+  }
+  .pantalla .cuerpo > * { flex: 0 0 auto; }
+
+  .pantalla .nombre-herramienta {
+    font-size: calc(var(--escala) * 1.625); line-height: 1.25; font-weight: 700;
+    margin: 0 0 var(--esp-4);
+  }
+  .pantalla .titulo {
+    font-size: calc(var(--escala) * 1.375); line-height: 1.3; font-weight: 700;
+    margin: 0 0 var(--esp-4);
+  }
+  .pantalla .sub { font-size: calc(var(--escala) * 1); color: var(--texto-suave); margin: 0 0 var(--esp-8); }
+  .pantalla .seccion { font-size: calc(var(--escala) * 1.125); font-weight: 600; margin: var(--esp-16) 0 var(--esp-8); }
+  .pantalla .nota { font-size: calc(var(--escala) * 1); color: var(--texto-suave); margin: 0 0 var(--esp-8); }
+  .pantalla .fecha { font-size: calc(var(--escala) * 0.875); color: var(--texto-suave); margin: 0 0 var(--esp-4); }
+  .pantalla .pie { margin-top: auto; padding-top: var(--esp-8); border-top: 1px solid var(--linea); }
+  .pantalla .pie p { font-size: calc(var(--escala) * 0.875); line-height: 1.5; color: var(--texto-suave); margin: 0; }
+
+  .primario, .secundario, .terciario {
+    display: flex; flex-direction: column; justify-content: center;
+    width: 100%; font-family: inherit;
+    border-radius: var(--radio-control); cursor: pointer;
+    transition: background-color var(--movimiento) ease;
+  }
+  .pantalla .primario {
+    min-height: var(--objetivo-primario); padding: var(--esp-12) var(--esp-16);
+    margin-bottom: var(--separacion-objetivos);
+    background: var(--acento); color: var(--fondo);
+    border: var(--grosor-control) solid var(--acento);
+    font-size: calc(var(--escala) * 1.125); font-weight: 600; line-height: 1.4;
+  }
+  .pantalla .primario:hover { background: var(--acento-hover); border-color: var(--acento-hover); }
+  .pantalla .secundario {
+    min-height: var(--objetivo-secundario); padding: var(--esp-8) var(--esp-16);
+    margin-bottom: var(--separacion-objetivos);
+    background: var(--fondo); color: var(--acento);
+    border: var(--grosor-control) solid var(--acento);
+    font-size: calc(var(--escala) * 1.125); font-weight: 600; line-height: 1.4;
+  }
+  .pantalla .secundario:hover { background: var(--tenue); }
+  .pantalla .terciario {
+    min-height: var(--objetivo-min); padding: var(--esp-8) 0;
+    background: none; border: 0; color: var(--texto-suave);
+    font-size: calc(var(--escala) * 1); text-decoration: underline; text-align: left;
+  }
+  .pantalla .nota-boton {
+    display: block; font-size: calc(var(--escala) * 1); font-weight: 400;
+    margin-top: 2px; line-height: 1.5;
+  }
+  .pantalla .primario .nota-boton { color: var(--fondo); }
+  .pantalla button:disabled {
+    background: var(--deshabilitado-fondo); color: var(--deshabilitado-texto);
+    border-color: var(--deshabilitado-borde); cursor: not-allowed;
+  }
+
+  .pantalla .fila-grupo {
+    display: flex; flex-direction: column; justify-content: center;
+    width: 100%; min-height: var(--objetivo-fila);
+    padding: var(--esp-12) var(--esp-16); margin: 0 0 var(--separacion-objetivos);
+    background: var(--fondo); color: var(--texto);
+    border: var(--grosor-control) solid var(--acento); border-radius: var(--radio-control);
+    font-family: inherit; font-size: calc(var(--escala) * 1.125); text-align: left;
+    cursor: pointer; transition: background-color var(--movimiento) ease;
+  }
+  .pantalla .fila-grupo:hover { background: var(--tenue); }
+  .pantalla .fila-grupo .etiqueta { font-weight: 600; }
+  .pantalla .fila-grupo .dato { font-size: calc(var(--escala) * 1); color: var(--texto-suave); }
+
+  .pantalla .bloque {
+    border-radius: var(--radio-bloque); padding: var(--esp-16); margin: 0 0 var(--esp-16);
+  }
+  .pantalla .bloque-trabajando { background: var(--superficie); border: 1px solid var(--linea); }
+  .pantalla .bloque-resultado { background: var(--exito-fondo); border: 1px solid var(--exito); }
+  .pantalla .bloque p { margin: 0 0 var(--esp-4); font-size: calc(var(--escala) * 1); line-height: 1.5; }
+  .pantalla .bloque p:last-child { margin-bottom: 0; }
+  .pantalla .rotulo-estado {
+    margin: 0 0 var(--esp-4); font-weight: 700; font-size: calc(var(--escala) * 1.125);
+  }
+  .pantalla .bloque-resultado .rotulo-estado { color: var(--exito); }
+  .pantalla .barra-avance {
+    height: 8px; border-radius: var(--radio-bloque); background: var(--linea);
+    overflow: hidden; margin: var(--esp-8) 0;
+  }
+  .pantalla .barra-avance > span { display: block; height: 100%; width: 27%; background: var(--acento); }
+  .pantalla .mini-pdf {
+    width: 96px; height: 124px; background: var(--fondo); border: 1px solid var(--linea);
+    border-radius: 3px; padding: 10px 8px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .pantalla .mini-pdf .linea-pdf { height: 4px; background: var(--linea); border-radius: 2px; }
+  .pantalla .mini-pdf .linea-pdf.titulo-pdf { background: var(--acento); width: 70%; }
+  .pantalla .mini-pdf .linea-pdf.corta { width: 60%; }
+  .pantalla .resultado-cabecera { display: flex; gap: var(--esp-12); align-items: flex-start; }
+  .pantalla .nombre-archivo { font-size: calc(var(--escala) * 0.875); color: var(--texto-suave); word-break: break-all; margin: 0; }
+
+  /* ---------- NAV: ruta de migas ---------- */
+  .pantalla .migas { padding-bottom: var(--esp-8); }
+  .pantalla .migas ol {
+    list-style: none; display: flex; flex-wrap: wrap; align-items: center;
+    margin: 0; padding: 0; font-size: calc(var(--escala) * 1);
+  }
+  .pantalla .migas li { display: flex; align-items: center; }
+  .pantalla .migas li + li::before { content: "›"; margin: 0 6px; color: var(--texto-suave); }
+  .pantalla .migas button {
+    min-width: var(--objetivo-min); min-height: var(--objetivo-min); padding: var(--esp-8) 6px;
+    background: none; border: 0; border-radius: var(--radio-bloque);
+    color: var(--acento); font-family: inherit; font-size: inherit; font-weight: 600;
+    text-decoration: underline; cursor: pointer;
+    transition: background-color var(--movimiento) ease;
+  }
+  .pantalla .migas button:hover { background: var(--tenue); }
+  .pantalla .migas [aria-current="page"] { color: var(--texto); font-weight: 600; }
+  /* ---------- /NAV ---------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    .pantalla .primario, .pantalla .secundario, .pantalla .fila-grupo, .pantalla .migas button { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="direccion">
+  <h1>Dirección 2 — Ruta de migas</h1>
+  <p>
+    La cabecera dibuja la ruta y cada miga es un botón de 44 px que vuelve a su nivel; la última dice
+    dónde estás. <strong>Compromiso:</strong> permite volver a cualquier nivel de un clic y no hay que
+    fijar nada al desplazar; a cambio, con un solo nivel la miga repite en una fila lo que el título ya
+    dice y gasta el alto que ahorra la dirección 1. <span class="clics">RU-02: 3 clics</span>
+    (grupo → «Informe inicial» → «Descargar PDF»).
+  </p>
+</header>
+
+<div class="filas">
+
+  <!-- 1 · Inicio: los grupos, directamente -->
+  <figure class="columna">
+    <figcaption>1 · Inicio — la ruta empieza aquí</figcaption>
+    <div class="pantalla" role="group" aria-label="Inicio">
+      <nav class="migas" aria-label="Ruta de navegación">
+        <ol><li><span aria-current="page">Inicio</span></li></ol>
+      </nav>
+      <h2 class="nombre-herramienta">Ayudante de Séneca</h2>
+      <div class="cuerpo">
+        <p class="sub">Sesión de Séneca iniciada.</p>
+        <p class="fecha">Datos cargados el 27/11/2026 09:05</p>
+        <h3 class="seccion" style="margin-top:var(--esp-8)">Tus grupos</h3>
+        <p class="nota">Elige un grupo para empezar.</p>
+
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">1ESOA - MATE1</span>
+          <span class="dato">25 alumnos</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">1BACA - LENG1</span>
+          <span class="dato">20 alumnos</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">1BACA - INGL1</span>
+          <span class="dato">23 alumnos</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">1BACA - TECN1</span>
+          <span class="dato">26 alumnos</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">2ESOB - HIST1</span>
+          <span class="dato">12 alumnos</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">2BACB - FISQ1</span>
+          <span class="dato">7 alumnos</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">4ESOX - MUSI1</span>
+          <span class="dato">19 alumnos</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">4ESOY - MUSI1</span>
+          <span class="dato">28 alumnos</span>
+        </button>
+
+        <h3 class="seccion">Actualizar o borrar</h3>
+        <button class="secundario" type="button">
+          <span>Actualizar datos</span>
+          <span class="nota-boton">Vuelve a leerlos de Séneca.</span>
+        </button>
+        <button class="secundario" type="button" style="border-color:var(--error);color:var(--error)">
+          <span>Olvidar todo</span>
+          <span class="nota-boton">Borra del navegador los datos guardados.</span>
+        </button>
+        <button class="terciario" type="button">Probar conexión con Séneca</button>
+
+        <h3 class="seccion">Tamaño del texto</h3>
+        <div style="display:flex;gap:var(--esp-8);margin-bottom:var(--esp-16)">
+          <button class="secundario" type="button" aria-pressed="true" style="flex:1 1 0;align-items:center;text-align:center;min-height:var(--objetivo-min);padding:8px 4px;margin:0">Normal</button>
+          <button class="secundario" type="button" aria-pressed="false" style="flex:1 1 0;align-items:center;text-align:center;min-height:var(--objetivo-min);padding:8px 4px;margin:0">Grande</button>
+          <button class="secundario" type="button" aria-pressed="false" style="flex:1 1 0;align-items:center;text-align:center;min-height:var(--objetivo-min);padding:8px 4px;margin:0">Muy grande</button>
+        </div>
+
+        <div class="pie">
+          <p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2 · Grupo, listo para usar -->
+  <figure class="columna">
+    <figcaption>2 · Grupo — estado 1, listo para usar</figcaption>
+    <div class="pantalla" role="group" aria-label="Grupo 1BACA - TECN1">
+      <nav class="migas" aria-label="Ruta de navegación">
+        <ol>
+          <li><button type="button" aria-label="Volver a Inicio">Inicio</button></li>
+          <li><span aria-current="page">1BACA - TECN1</span></li>
+        </ol>
+      </nav>
+      <h2 class="titulo">1BACA - TECN1</h2>
+      <div class="cuerpo">
+        <p class="sub">26 alumnos</p>
+
+        <button class="primario" type="button">
+          Informe inicial
+          <span class="nota-boton">Datos de cada alumno en un PDF.</span>
+        </button>
+        <p class="nota">Desde dónde: Grupos de alumnos/as.</p>
+
+        <button class="secundario" type="button" disabled>
+          <span>Boletín de notas</span>
+          <span class="nota-boton">Próximamente.</span>
+        </button>
+        <button class="secundario" type="button" disabled>
+          <span>Listado de faltas</span>
+          <span class="nota-boton">Próximamente.</span>
+        </button>
+
+        <p class="nota" style="margin-top:var(--esp-8)">
+          Solo en memoria. No se guardan ni se envían, ni los de salud.
+        </p>
+
+        <div class="pie">
+          <p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3 · Grupo, trabajando -->
+  <figure class="columna">
+    <figcaption>3 · Grupo — estado 2, trabajando</figcaption>
+    <div class="pantalla" role="group" aria-label="Generando el informe">
+      <nav class="migas" aria-label="Ruta de navegación">
+        <ol>
+          <li><button type="button" aria-label="Volver a Inicio">Inicio</button></li>
+          <li><span aria-current="page">1BACA - TECN1</span></li>
+        </ol>
+      </nav>
+      <h2 class="titulo">1BACA - TECN1</h2>
+      <div class="cuerpo">
+        <p class="sub">26 alumnos</p>
+
+        <div class="bloque bloque-trabajando" aria-live="polite">
+          <p class="rotulo-estado">Generando el informe</p>
+          <p>Leyendo 7 de 26 alumnos…</p>
+          <div class="barra-avance" role="progressbar" aria-label="Alumnos leídos"
+               aria-valuemin="1" aria-valuemax="26" aria-valuenow="7" aria-valuetext="Alumno 7 de 26">
+            <span></span>
+          </div>
+          <p>No cierres el panel hasta que termine: la lectura se para si lo cierras.</p>
+        </div>
+        <button class="secundario" type="button">Cancelar</button>
+
+        <div class="pie">
+          <p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 4 · Grupo, resultado -->
+  <figure class="columna">
+    <figcaption>4 · Grupo — estado 3, resultado con vista previa</figcaption>
+    <div class="pantalla" role="group" aria-label="Informe listo">
+      <nav class="migas" aria-label="Ruta de navegación">
+        <ol>
+          <li><button type="button" aria-label="Volver a Inicio">Inicio</button></li>
+          <li><span aria-current="page">1BACA - TECN1</span></li>
+        </ol>
+      </nav>
+      <h2 class="titulo">1BACA - TECN1</h2>
+      <div class="cuerpo">
+        <p class="sub">26 alumnos</p>
+
+        <div class="bloque bloque-resultado">
+          <p class="rotulo-estado">Informe listo</p>
+          <div class="resultado-cabecera">
+            <div class="mini-pdf" aria-hidden="true">
+              <div class="linea-pdf titulo-pdf"></div>
+              <div class="linea-pdf"></div>
+              <div class="linea-pdf"></div>
+              <div class="linea-pdf corta"></div>
+              <div class="linea-pdf"></div>
+              <div class="linea-pdf"></div>
+              <div class="linea-pdf corta"></div>
+            </div>
+            <div>
+              <p>26 alumnos</p>
+              <p class="nombre-archivo">Informe_inicial_1BACA-TECN1_2026-11-27.pdf</p>
+            </div>
+          </div>
+        </div>
+
+        <button class="primario" type="button">Descargar PDF</button>
+        <button class="secundario" type="button">Cancelar</button>
+
+        <div class="pie">
+          <p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p>
+        </div>
+      </div>
+    </div>
+  </figure>
+
+</div>
+
+</body>
+</html>

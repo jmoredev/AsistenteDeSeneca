@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sistema de diseño propuesto — Ayudante de Séneca</title>
+<style>
+  /* Sistema de diseño PROPUESTO. Todos los valores son los de design/system.md;
+     nada de esta página está aún en extension/. `--escala` hace de raíz: en la
+     extensión será el font-size de :root en rem (RU-06). */
+  :root {
+    --fondo: #ffffff;
+    --texto: #1a1a1a;
+    --texto-suave: #444444;
+    --acento: #1d4e89;
+    --acento-hover: #173f6f;
+    --superficie: #f4f6f9;
+    --tenue: #eef2f8;
+    --linea: #c8d0dc;
+    --borde-control: #6b7a8d;
+    --error: #8a1c1c;
+    --error-fondo: #fdecec;
+    --exito: #14563a;
+    --exito-fondo: #e6f2ea;
+    --aviso-fondo: #fff3cd;
+    --aviso-borde: #8a6d00;
+    --deshabilitado-texto: #4a4a4a;
+    --deshabilitado-fondo: #ececec;
+    --deshabilitado-borde: #7a7a7a;
+    --foco: #0b3d6b;
+    --esp-4: 4px;
+    --esp-8: 8px;
+    --esp-12: 12px;
+    --esp-16: 16px;
+    --esp-24: 24px;
+    --esp-32: 32px;
+    --esp-48: 48px;
+    --radio-control: 8px;
+    --radio-bloque: 6px;
+    --grosor-control: 2px;
+    --objetivo-min: 44px;
+    --objetivo-secundario: 48px;
+    --objetivo-primario: 56px;
+    --objetivo-fila: 68px;
+    --separacion-objetivos: 8px;
+    --movimiento: 120ms;
+    --ancho-panel: 320px;
+    --alto-panel-max: 580px;
+    --escala: 16px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 1440px;
+    padding: var(--esp-24);
+    background: var(--superficie); color: var(--texto);
+    font-family: system-ui, "Segoe UI", Arial, sans-serif;
+    font-size: 15px; line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 3px solid var(--foco); outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--fondo);
+  }
+
+  h1.pagina { font-size: 24px; margin: 0 0 var(--esp-8); }
+  .propuesta {
+    background: var(--aviso-fondo); border: 1px solid var(--aviso-borde);
+    border-radius: var(--radio-bloque); padding: var(--esp-16);
+    font-size: 15px; margin: 0 0 var(--esp-8); max-width: 1100px;
+  }
+  .propuesta strong { font-weight: 700; }
+  p.entradilla { margin: 0 0 var(--esp-24); font-size: 15px; color: var(--texto-suave); max-width: 1100px; }
+
+  section { margin: 0 0 var(--esp-32); }
+  section > h2 {
+    font-size: 19px; margin: 0 0 var(--esp-12); color: var(--acento);
+  }
+  section > p.intro { margin: calc(-1 * var(--esp-8)) 0 var(--esp-12); font-size: 14px; color: var(--texto-suave); max-width: 1100px; }
+  .columnas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-24); align-items: start; }
+  .columnas-3 { display: grid; grid-template-columns: 430px 330px 1fr; gap: var(--esp-24); align-items: start; }
+  .tarjeta {
+    background: var(--fondo); border: 1px solid var(--linea);
+    border-radius: var(--radio-control); padding: var(--esp-16);
+  }
+  .tarjeta h3 { font-size: 16px; margin: 0 0 var(--esp-8); color: var(--texto); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { color: var(--texto-suave); font-size: 12.5px; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  code.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+  .ratio { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+  .sello {
+    display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 6px;
+    border-radius: var(--radio-bloque); border: 1px solid currentColor; white-space: nowrap;
+  }
+  .aaa { color: var(--exito); }
+  .aa { color: var(--aviso-borde); }
+  .no { color: var(--error); }
+  .chip { display: block; width: 24px; height: 24px; border-radius: var(--radio-bloque); border: 1px solid var(--linea); }
+
+  /* Maquetas de tipo a escala real del panel */
+  .muestra { border-bottom: 1px solid var(--linea); padding: 6px 0; }
+  .muestra:last-child { border-bottom: 0; }
+  .muestra p { margin: 0; }
+  .muestra .rotulo { font-size: 12px; color: var(--texto-suave); margin-top: 2px; }
+
+  /* Panel real de 320 px */
+  .pantalla {
+    width: var(--ancho-panel); height: var(--alto-panel-max);
+    display: flex; flex-direction: column; gap: 0;
+    padding: var(--esp-12);
+    background: var(--fondo); color: var(--texto);
+    border: 1px solid var(--linea); border-radius: var(--radio-control);
+    font-size: calc(var(--escala) * 1.125); line-height: 1.55;
+    overflow: hidden;
+  }
+  .pantalla .barra-nav { flex: 0 0 auto; display: flex; align-items: center; gap: var(--esp-8); padding-bottom: var(--esp-8); }
+  .pantalla .titulo { flex: 0 0 auto; font-size: calc(var(--escala) * 1.375); line-height: 1.3; font-weight: 700; margin: 0 0 var(--esp-4); }
+  .pantalla .cuerpo { flex: 1 1 auto; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+  .pantalla .cuerpo > * { flex: 0 0 auto; }
+  .pantalla .sub { font-size: calc(var(--escala) * 1); color: var(--texto-suave); margin: 0 0 var(--esp-8); }
+  .pantalla .nota { font-size: calc(var(--escala) * 1); color: var(--texto-suave); margin: 0 0 var(--esp-8); }
+  .pantalla .seccion { font-size: calc(var(--escala) * 1.125); font-weight: 600; margin: var(--esp-16) 0 var(--esp-8); }
+  .pantalla .pie { margin-top: auto; padding-top: var(--esp-8); border-top: 1px solid var(--linea); }
+  .pantalla .pie p { font-size: calc(var(--escala) * 0.875); line-height: 1.5; color: var(--texto-suave); margin: 0; }
+
+  .secundario, .primario, .terciario, .destructivo, .fila-grupo {
+    display: flex; flex-direction: column; justify-content: center;
+    width: 100%; font-family: inherit; text-align: left;
+    border-radius: var(--radio-control); cursor: pointer;
+    transition: background-color var(--movimiento) ease;
+  }
+  .primario {
+    min-height: var(--objetivo-primario); padding: var(--esp-12) var(--esp-16);
+    background: var(--acento); color: var(--fondo);
+    border: var(--grosor-control) solid var(--acento);
+    font-size: calc(var(--escala) * 1.125); font-weight: 600; line-height: 1.4;
+  }
+  .primario:hover { background: var(--acento-hover); border-color: var(--acento-hover); }
+  .secundario {
+    min-height: var(--objetivo-secundario); padding: var(--esp-8) var(--esp-16);
+    background: var(--fondo); color: var(--acento);
+    border: var(--grosor-control) solid var(--acento);
+    font-size: calc(var(--escala) * 1.125); font-weight: 600; line-height: 1.4;
+  }
+  .secundario:hover { background: var(--tenue); }
+  .terciario {
+    min-height: var(--objetivo-min); padding: var(--esp-8) 0;
+    background: none; border: 0; color: var(--texto-suave);
+    font-size: calc(var(--escala) * 1); text-decoration: underline;
+  }
+  .destructivo {
+    min-height: var(--objetivo-secundario); padding: var(--esp-8) var(--esp-16);
+    background: var(--fondo); color: var(--error);
+    border: var(--grosor-control) solid var(--error);
+    font-size: calc(var(--escala) * 1.125); font-weight: 600;
+  }
+  .fila-grupo {
+    min-height: var(--objetivo-fila); padding: var(--esp-12) var(--esp-16);
+    margin-bottom: var(--separacion-objetivos);
+    background: var(--fondo); color: var(--texto);
+    border: var(--grosor-control) solid var(--acento); text-align: left;
+  }
+  .fila-grupo:hover { background: var(--tenue); }
+  .fila-grupo .etiqueta { font-weight: 600; }
+  .fila-grupo .dato { font-size: calc(var(--escala) * 1); color: var(--texto-suave); }
+  button:disabled, .fila-grupo:disabled {
+    background: var(--deshabilitado-fondo); color: var(--deshabilitado-texto);
+    border-color: var(--deshabilitado-borde); cursor: not-allowed;
+  }
+  .boton-nota { display: block; font-size: calc(var(--escala) * 1); font-weight: 400; margin-top: 2px; }
+  .boton { margin-bottom: var(--separacion-objetivos); }
+
+  .bloque { border-radius: var(--radio-bloque); padding: var(--esp-16); margin-bottom: var(--esp-16); }
+  .bloque-trabajando { background: var(--superficie); border: 1px solid var(--linea); }
+  .bloque-resultado { background: var(--exito-fondo); border: 1px solid var(--exito); }
+  .bloque-error { background: var(--error-fondo); border: 1px solid var(--error); color: var(--error); }
+  .bloque-aviso { background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); }
+  .bloque .rotulo-estado { margin: 0 0 var(--esp-4); font-weight: 700; font-size: calc(var(--escala) * 1.125); }
+  .bloque-error .rotulo-estado { color: var(--error); }
+  .bloque-resultado .rotulo-estado { color: var(--exito); }
+  .bloque p { margin: 0 0 var(--esp-8); font-size: calc(var(--escala) * 1); line-height: 1.5; }
+  .bloque p:last-child { margin-bottom: 0; }
+  .barra-avance { height: 8px; border-radius: var(--radio-bloque); background: var(--linea); overflow: hidden; margin: var(--esp-8) 0; }
+  .barra-avance > span { display: block; height: 100%; width: 27%; background: var(--acento); }
+  .mini-pdf {
+    width: 96px; height: 124px; background: var(--fondo); border: 1px solid var(--linea);
+    border-radius: 3px; padding: 10px 8px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .mini-pdf .linea { height: 4px; background: var(--linea); border-radius: 2px; }
+  .mini-pdf .linea.titulo-pdf { background: var(--acento); width: 70%; }
+  .mini-pdf .linea.corta { width: 60%; }
+  .resultado-cabecera { display: flex; gap: var(--esp-12); align-items: flex-start; }
+
+  .fila-estados { display: flex; gap: var(--esp-24); align-items: flex-start; }
+  figure.estado { margin: 0; }
+  figure.estado figcaption {
+    font-size: 13px; font-weight: 600; color: var(--texto-suave);
+    margin-bottom: var(--esp-8); max-width: var(--ancho-panel);
+  }
+  .bloques-costado { flex: 1 1 auto; min-width: 0; background: var(--fondo); border: 1px solid var(--linea); border-radius: var(--radio-control); padding: var(--esp-16); }
+  .bloques-costado h3 { font-size: 15px; margin: 0 0 var(--esp-8); }
+  .bloques-costado .rotulo { font-size: 12.5px; color: var(--texto-suave); margin: var(--esp-16) 0 var(--esp-4); font-weight: 600; }
+
+  .dos-columnas-texto { columns: 2; column-gap: var(--esp-32); font-size: 14.5px; }
+  .dos-columnas-texto ul { margin: 0 0 var(--esp-12); padding-left: var(--esp-24); }
+  .dos-columnas-texto li { margin-bottom: var(--esp-4); }
+  .reglas li { margin-bottom: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="pagina">Sistema de diseño propuesto — Ayudante de Séneca</h1>
+<p class="propuesta">
+  <strong>Propuesta pendiente de aprobación del propietario.</strong> Nada de esta página está todavía
+  en <code class="mono">extension/</code>: las maquetas de
+  <code class="mono">design/navegacion-pantallas/</code> aplican este sistema y T2 lo implementaría si
+  se aprueba. Cada valor que no viene de <code class="mono">popup.css</code> lleva su motivo en
+  <code class="mono">design/system.md</code>.
+</p>
+<p class="entradilla">
+  Para docentes adultos, de todas las edades, trabajando y con prisa (L5): texto grande, contraste
+  triple A, objetivos de 44 px o más, una acción principal por pantalla, palabras llanas y estados
+  siempre nombrados.
+</p>
+
+<section aria-labelledby="tipografia">
+  <h2 id="tipografia">1 · Escala tipográfica</h2>
+  <p class="intro">Todo en <code class="mono">rem</code> sobre una raíz de 16 px, para que el ajuste de
+  tamaño (RU-06) lo escale entero. Nada por debajo de 14 px; el cuerpo va a 18 px.</p>
+  <div class="columnas">
+    <div class="tarjeta">
+      <h3>Escala a tamaño real del panel</h3>
+      <div class="muestra">
+        <p style="font-size:26px;line-height:1.25;font-weight:700">Ayudante de Séneca</p>
+        <p class="rotulo">--fuente-xl · 1.625rem = 26px · 1.25 · solo en Inicio</p>
+      </div>
+      <div class="muestra">
+        <p style="font-size:22px;line-height:1.3;font-weight:700">1BACA - TECN1</p>
+        <p class="rotulo">--fuente-lg · 1.375rem = 22px · 1.3 · título de pantalla (ubicación)</p>
+      </div>
+      <div class="muestra">
+        <p style="font-size:18px;line-height:1.55">Generar el informe inicial de este grupo.</p>
+        <p class="rotulo">--fuente-md · 1.125rem = 18px · 1.55 · cuerpo y etiquetas de botón</p>
+      </div>
+      <div class="muestra">
+        <p style="font-size:16px;line-height:1.5;color:#444444">Próximamente: aún no está disponible.</p>
+        <p class="rotulo">--fuente-sm · 1rem = 16px · 1.5 · notas y «Desde dónde»</p>
+      </div>
+      <div class="muestra">
+        <p style="font-size:14px;line-height:1.5;color:#444444">Datos cargados el 27/11/2026 09:05</p>
+        <p class="rotulo">--fuente-xs · 0.875rem = 14px · 1.5 · mínimo absoluto</p>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h3>Pesos y reglas</h3>
+      <table>
+        <thead><tr><th scope="col">Rol</th><th scope="col">Peso</th><th scope="col">Regla</th></tr></thead>
+        <tbody>
+          <tr><td>Cuerpo, notas</td><td><code class="mono">400</code></td><td>Sin mayúsculas mantenidas ni negrita de énfasis</td></tr>
+          <tr><td>Etiqueta de botón y de grupo</td><td><code class="mono">600</code></td><td>Se distingue de su nota interior</td></tr>
+          <tr><td>Encabezado de sección</td><td><code class="mono">600</code></td><td>18 px, mismo tamaño que el cuerpo pero en negrita</td></tr>
+          <tr><td>Título de pantalla</td><td><code class="mono">700</code></td><td>22 px; único 700 junto con el nombre en Inicio</td></tr>
+        </tbody>
+      </table>
+      <p class="nota" style="font-size:13.5px;color:#444444;margin-top:12px">
+        Un botón nunca baja de 18 px. Una nota nunca baja de 14 px. Si un texto no cabe, envuelve:
+        nunca se recorta ni se reduce el tamaño.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="color">
+  <h2 id="color">2 · Color y contraste medido</h2>
+  <p class="intro">Contraste calculado con la fórmula WCAG 2.1 sobre estos valores. Objetivo: 7:1
+  (AAA) para todo el texto; 3:1 solo para bordes que identifican un control. «Mantenido» = ya estaba
+  en <code class="mono">extension/popup.css</code>; «nuevo» = propuesto con motivo.</p>
+  <div class="columnas">
+    <div class="tarjeta">
+      <h3>Texto y acciones</h3>
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Token</th><th scope="col">Valor</th><th scope="col">Contraste</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip" style="background:#1a1a1a"></span></td><td><code class="mono">--texto</code></td><td class="ratio">#1a1a1a</td><td class="ratio">17,40:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#444444"></span></td><td><code class="mono">--texto-suave</code></td><td class="ratio">#444444</td><td class="ratio">9,74:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#1d4e89"></span></td><td><code class="mono">--acento</code></td><td class="ratio">#1d4e89</td><td class="ratio">8,39:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#173f6f"></span></td><td><code class="mono">--acento-hover</code></td><td class="ratio">#173f6f</td><td class="ratio">10,62:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#eef2f8"></span></td><td><code class="mono">--tenue</code></td><td class="ratio">#eef2f8</td><td class="ratio">7,47:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#f4f6f9"></span></td><td><code class="mono">--superficie</code></td><td class="ratio">#f4f6f9</td><td class="ratio">16,08:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#ffffff"></span></td><td><code class="mono">--fondo</code></td><td class="ratio">#ffffff</td><td class="ratio">—</td></tr>
+          <tr><td><span class="chip" style="background:#4a4a4a"></span></td><td><code class="mono">--deshabilitado-texto</code></td><td class="ratio">#4a4a4a</td><td class="ratio">7,50:1 <span class="sello aaa">AAA</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tarjeta">
+      <h3>Estados, bordes y foco</h3>
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Token</th><th scope="col">Valor</th><th scope="col">Contraste</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip" style="background:#8a1c1c"></span></td><td><code class="mono">--error</code></td><td class="ratio">#8a1c1c</td><td class="ratio">8,12:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#fdecec"></span></td><td><code class="mono">--error-fondo</code></td><td class="ratio">#fdecec</td><td class="ratio">—</td></tr>
+          <tr><td><span class="chip" style="background:#14563a"></span></td><td><code class="mono">--exito</code></td><td class="ratio">#14563a</td><td class="ratio">7,54:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#e6f2ea"></span></td><td><code class="mono">--exito-fondo</code></td><td class="ratio">#e6f2ea</td><td class="ratio">—</td></tr>
+          <tr><td><span class="chip" style="background:#fff3cd"></span></td><td><code class="mono">--aviso-fondo</code></td><td class="ratio">#fff3cd</td><td class="ratio">15,71:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#8a6d00"></span></td><td><code class="mono">--aviso-borde</code></td><td class="ratio">#8a6d00</td><td class="ratio">4,44:1 <span class="sello aa">borde 3:1</span></td></tr>
+          <tr><td><span class="chip" style="background:#6b7a8d"></span></td><td><code class="mono">--borde-control</code></td><td class="ratio">#6b7a8d</td><td class="ratio">4,29:1 <span class="sello aa">borde 3:1</span></td></tr>
+          <tr><td><span class="chip" style="background:#c8d0dc"></span></td><td><code class="mono">--linea</code></td><td class="ratio">#c8d0dc</td><td class="ratio">1,55:1 <span class="sello no">solo decorativo</span></td></tr>
+          <tr><td><span class="chip" style="background:#0b3d6b"></span></td><td><code class="mono">--foco</code></td><td class="ratio">#0b3d6b</td><td class="ratio">11,09:1 <span class="sello aaa">AAA</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="espacio">
+  <h2 id="espacio">3 · Espacio, objetivos y jerarquía de acciones</h2>
+  <div class="columnas-3">
+    <div class="tarjeta">
+      <h3>Escala de 4 px y objetivos</h3>
+      <table>
+        <thead><tr><th scope="col">Token</th><th scope="col">Valor</th><th scope="col">Uso</th></tr></thead>
+        <tbody>
+          <tr><td><code class="mono">--esp-4</code></td><td class="ratio">4px</td><td>Etiqueta y su nota</td></tr>
+          <tr><td><code class="mono">--esp-8</code></td><td class="ratio">8px</td><td>Separación mínima entre objetivos</td></tr>
+          <tr><td><code class="mono">--esp-12</code></td><td class="ratio">12px</td><td>Margen del panel, relleno horizontal</td></tr>
+          <tr><td><code class="mono">--esp-16</code></td><td class="ratio">16px</td><td>Entre grupos lógicos</td></tr>
+          <tr><td><code class="mono">--esp-24</code></td><td class="ratio">24px</td><td>Entre secciones</td></tr>
+          <tr><td><code class="mono">--esp-32</code></td><td class="ratio">32px</td><td>Antes del pie legal</td></tr>
+          <tr><td><code class="mono">--esp-48</code></td><td class="ratio">48px</td><td>Zona de título</td></tr>
+          <tr><td><code class="mono">--objetivo-min</code></td><td class="ratio">44px</td><td>Mínimo de cualquier control</td></tr>
+          <tr><td><code class="mono">--objetivo-secundario</code></td><td class="ratio">48px</td><td>Secundarios y terciarios</td></tr>
+          <tr><td><code class="mono">--objetivo-primario</code></td><td class="ratio">56px</td><td>Acción principal</td></tr>
+          <tr><td><code class="mono">--objetivo-fila</code></td><td class="ratio">68px</td><td>Fila «Grupo - Materia»</td></tr>
+          <tr><td><code class="mono">--radio-control</code> / <code class="mono">--radio-bloque</code></td><td class="ratio">8px / 6px</td><td>Botones y filas / bloques de estado</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tarjeta">
+      <h3>Las cinco formas de un control</h3>
+      <p class="nota" style="font-size:12.5px;color:#444444;margin:0 0 8px">Dibujadas a tamaño real del panel (320 px).</p>
+      <div style="--escala:16px">
+        <button class="primario boton" type="button">Informe inicial
+          <span class="boton-nota">Genera el PDF de los 26 alumnos.</span>
+        </button>
+        <button class="secundario boton" type="button">Actualizar datos</button>
+        <button class="terciario boton" type="button">Probar conexión con Séneca</button>
+        <button class="destructivo boton" type="button">Olvidar todo
+          <span class="boton-nota">Borra del navegador los datos guardados.</span>
+        </button>
+        <button class="secundario boton" type="button" disabled>Boletín de notas
+          <span class="boton-nota">Próximamente: aún no está disponible.</span>
+        </button>
+        <button class="fila-grupo" type="button">
+          <span class="etiqueta">1BACA - TECN1</span>
+          <span class="dato">26 alumnos</span>
+        </button>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h3>Reglas de la jerarquía</h3>
+      <ul class="reglas" style="margin:0;padding-left:18px;font-size:14.5px">
+        <li><strong>Una principal por pantalla</strong>: rellena, 56 px, ancho completo, siempre el siguiente paso del flujo.</li>
+        <li>La secundaria nunca hace lo mismo que la principal: son alternativas y salidas.</li>
+        <li>La terciaria es para lo poco frecuente («Diagnóstico») y no se usa para la tarea.</li>
+        <li>La deshabilitada siempre explica el motivo en texto, no solo en gris.</li>
+        <li>La destructiva («Olvidar todo») se propone con confirmación en la propia pantalla: «Sí, borrar todo» / «Cancelar». <em>Decisión pendiente</em>: RP-08 pide borrado instantáneo.</li>
+        <li>Ningún icono solo: siempre con su etiqueta (RU-03).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="estados">
+  <h2 id="estados">4 · Los cuatro estados (RU-04), más vacío y sesión caducada</h2>
+  <p class="intro">Cada estado tiene rótulo visible, texto propio y una salida. Nunca una pantalla en
+  blanco ni un error sin qué hacer.</p>
+  <div class="fila-estados">
+
+    <figure class="estado">
+      <figcaption>Estado 1 · Vacío: Inicio sin grupos cargados</figcaption>
+      <div class="pantalla" role="group" aria-label="Inicio sin grupos cargados">
+        <h3 class="titulo" style="font-size:calc(var(--escala) * 1.625);line-height:1.25">Ayudante de Séneca</h3>
+        <div class="cuerpo">
+          <p class="sub">Sesión de Séneca iniciada.</p>
+          <h4 class="seccion">Tus grupos</h4>
+          <div class="bloque bloque-aviso">
+            <p class="rotulo-estado" style="font-size:calc(var(--escala) * 1)">Todavía no hay grupos cargados.</p>
+            <p>Pulsa «Actualizar datos» para leerlos de Séneca. Solo se leen los tuyos y se quedan en este navegador.</p>
+          </div>
+          <button class="primario boton" type="button">Actualizar datos
+            <span class="boton-nota">Lee tus grupos de Séneca una vez.</span>
+          </button>
+          <button class="terciario boton" type="button">Diagnóstico</button>
+          <div class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="estado">
+      <figcaption>Estado 4 · Error: «Séneca no responde»</figcaption>
+      <div class="pantalla" role="group" aria-label="Error al generar el informe">
+        <div class="barra-nav"><button class="secundario" type="button" style="min-height:var(--objetivo-min);padding:8px 12px">← Volver</button></div>
+        <h3 class="titulo">1BACA - TECN1</h3>
+        <div class="cuerpo">
+          <p class="sub">26 alumnos</p>
+          <div class="bloque bloque-error" role="alert">
+            <p class="rotulo-estado">No se pudo generar el informe</p>
+            <p>Séneca no responde. No se ha generado nada y no se ha guardado nada.</p>
+            <p>Comprueba tu conexión y pulsa «Reintentar».</p>
+          </div>
+          <button class="primario boton" type="button">Reintentar</button>
+          <button class="secundario boton" type="button">Volver a Inicio</button>
+          <div class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="estado">
+      <figcaption>Estado 4 bis · Sesión caducada (RF-18), con resultado parcial</figcaption>
+      <div class="pantalla" role="group" aria-label="Sesión de Séneca caducada">
+        <div class="barra-nav"><button class="secundario" type="button" style="min-height:var(--objetivo-min);padding:8px 12px">← Volver</button></div>
+        <h3 class="titulo">1BACA - TECN1</h3>
+        <div class="cuerpo">
+          <p class="sub">26 alumnos</p>
+          <div class="bloque bloque-error" role="alert">
+            <p class="rotulo-estado">Tu sesión de Séneca ha caducado</p>
+            <p>La lectura se ha parado en el alumno 7 de 26. Vuelve a entrar en Séneca y pulsa «Informe inicial» otra vez.</p>
+          </div>
+          <button class="primario boton" type="button">Descargar lo obtenido (parcial)
+            <span class="boton-nota">El PDF dirá «resultado parcial: 6 de 26».</span>
+          </button>
+          <button class="secundario boton" type="button">Empezar de nuevo</button>
+          <div class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></div>
+        </div>
+      </div>
+    </figure>
+
+    <div class="bloques-costado">
+      <h3>Los otros tres estados, como bloques</h3>
+      <div style="--escala:16px">
+        <p class="rotulo">Estado 1 · Listo para usar</p>
+        <p class="nota" style="font-size:16px;color:#444444;margin:0 0 8px">Qué hace: genera un PDF con los datos de cada alumno y alumna del grupo. Desde dónde: Menús → Grupos de alumnos/as.</p>
+        <button class="primario boton" type="button">Informe inicial</button>
+
+        <p class="rotulo">Estado 2 · Trabajando</p>
+        <div class="bloque bloque-trabajando" aria-live="polite">
+          <p class="rotulo-estado">Generando el informe</p>
+          <p>Leyendo 7 de 26 alumnos…</p>
+          <div class="barra-avance" role="progressbar" aria-valuemin="1" aria-valuemax="26" aria-valuenow="7" aria-valuetext="Alumno 7 de 26" aria-label="Alumnos leídos"><span></span></div>
+          <p>Puedes cancelar cuando quieras: no se guarda nada a medias.</p>
+        </div>
+        <button class="secundario boton" type="button">Cancelar</button>
+
+        <p class="rotulo">Estado 3 · Resultado</p>
+        <div class="bloque bloque-resultado">
+          <p class="rotulo-estado">Informe listo</p>
+          <div class="resultado-cabecera">
+            <div class="mini-pdf" aria-hidden="true">
+              <div class="linea titulo-pdf"></div>
+              <div class="linea"></div><div class="linea"></div>
+              <div class="linea corta"></div><div class="linea"></div>
+              <div class="linea"></div><div class="linea corta"></div>
+            </div>
+            <div>
+              <p style="margin:0 0 8px">26 alumnos · generado ahora</p>
+              <p style="font-size:14px;color:#444444;margin:0">Informe_inicial_1BACA-TECN1_2026-11-27.pdf</p>
+            </div>
+          </div>
+        </div>
+        <button class="primario boton" type="button">Descargar PDF</button>
+        <button class="secundario boton" type="button">Cancelar</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section aria-labelledby="navegacion">
+  <h2 id="navegacion">5 · Navegación, «Volver» y RU-02</h2>
+  <div class="columnas">
+    <div class="tarjeta">
+      <h3>Lo que el sistema fija</h3>
+      <ul class="reglas" style="margin:0;padding-left:18px;font-size:14.5px">
+        <li>Rótulo siempre <strong>«← Volver»</strong>, nunca «Atrás» ni una flecha sola.</li>
+        <li>44 px de alto mínimo (propuesta 48), 44 de ancho, 8 px de separación.</li>
+        <li>Primer control del orden de tabulación; el foco vuelve al elemento que abrió la pantalla.</li>
+        <li>No existe en Inicio. En el resto nunca se esconde: con la tarea en curso equivale a «Cancelar».</li>
+        <li>La ubicación es el título (22 px, 700) con las mismas palabras que la opción pulsada.</li>
+        <li>Escoger un grupo es la acción principal de Inicio: la lista va primero y ocupa el alto.</li>
+        <li>Sin acordeones ni desplegables (S1): cada opción lleva a su pantalla.</li>
+      </ul>
+      <h3 style="margin-top:16px">Lo que decide el propietario: el sitio</h3>
+      <table>
+        <thead><tr><th scope="col">Dirección</th><th scope="col">Sitio de «Volver»</th><th scope="col">¿Primero en el tabulador?</th><th scope="col">Compromiso</th></tr></thead>
+        <tbody>
+          <tr><td>01</td><td>Fila de cabecera, arriba a la izquierda</td><td>Sí</td><td>Lo más simple y lo más barato en alto; hay que fijarla para que aguante el desplazamiento.</td></tr>
+          <tr><td>02</td><td>Miga «Inicio › 1BACA - TECN1»</td><td>Sí</td><td>Vuelve a cualquier nivel; con un solo nivel repite el título en una fila entera.</td></tr>
+          <tr><td>03</td><td>Barra inferior fija «Volver» / «Inicio»</td><td>No: va tras el contenido</td><td>Siempre a la vista; quita 61 px al contenido, duplica la salida y llega al final del recorrido de teclado.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tarjeta">
+      <h3>RU-02 · «Tres clics máximo»</h3>
+      <p class="nota" style="font-size:14px;color:#444444;margin:0 0 8px">
+        Con cuatro pantallas (Inicio → Alumnado → Grupo → Informe inicial) salen <strong>4 clics</strong>.
+        Propuesta: quitar la pantalla «Alumnado» y listar los grupos en Inicio; la pantalla del grupo
+        arranca la tarea y muestra después sus estados, sin cambiar de pantalla.
+      </p>
+      <table>
+        <thead><tr><th scope="col">Clic</th><th scope="col">Qué se pulsa</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>«1BACA - TECN1» en la lista de Inicio</td></tr>
+          <tr><td>2</td><td>«Informe inicial» en la pantalla del grupo (arranca la lectura)</td></tr>
+          <tr><td>3</td><td>«Descargar PDF» en el estado resultado</td></tr>
+        </tbody>
+      </table>
+      <table style="margin-top:12px">
+        <thead><tr><th scope="col">Flujo</th><th scope="col">Clics</th><th scope="col">RU-02</th></tr></thead>
+        <tbody>
+          <tr><td>Dirección 01 (cabecera con «Volver»)</td><td class="ratio">3</td><td><span class="sello aaa">cumple</span></td></tr>
+          <tr><td>Dirección 02 (migas)</td><td class="ratio">3</td><td><span class="sello aaa">cumple</span></td></tr>
+          <tr><td>Dirección 03 (barra inferior)</td><td class="ratio">3</td><td><span class="sello aaa">cumple</span></td></tr>
+          <tr><td>Flujo de 4 pantallas con «Alumnado»</td><td class="ratio">4</td><td><span class="sello no">no cumple</span></td></tr>
+          <tr><td>Con «Recientes» (RF-06): «Repetir informe de 1BACA - TECN1»</td><td class="ratio">2</td><td><span class="sello aaa">cumple</span></td></tr>
+        </tbody>
+      </table>
+      <p class="nota" style="font-size:14px;color:#444444;margin:8px 0 0">
+        Volver del grupo a Inicio: 1 clic en las tres direcciones.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="ajustes">
+  <h2 id="ajustes">6 · Tamaño ajustable (RU-06) y límites del panel</h2>
+  <div class="columnas">
+    <div class="tarjeta">
+      <h3>Normal · Grande · Muy grande</h3>
+      <p class="nota" style="font-size:12.5px;color:#444444;margin:0 0 8px">La misma pantalla con la raíz a 16, 20 y 24 px. El ancho no cambia: solo crece el alto y se desplaza.</p>
+      <div style="display:flex;gap:16px;align-items:flex-start">
+        <div>
+          <div style="--escala:12px;width:200px;border:1px solid #c8d0dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(12px * 1.125);line-height:1.5">
+            <p style="margin:0 0 4px;font-size:14px;font-weight:700">1BACA - TECN1</p>
+            <p style="margin:0 0 8px;font-size:11px;color:#444444">26 alumnos</p>
+            <p style="margin:0;font-size:13px;font-weight:600;color:#1d4e89">Informe inicial</p>
+          </div>
+          <p class="rotulo" style="font-size:12px;color:#444444;margin:4px 0 0">Normal · raíz 16 px</p>
+        </div>
+        <div>
+          <div style="--escala:15px;width:200px;border:1px solid #c8d0dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(15px * 1.125);line-height:1.5">
+            <p style="margin:0 0 4px;font-size:18px;font-weight:700">1BACA - TECN1</p>
+            <p style="margin:0 0 8px;font-size:14px;color:#444444">26 alumnos</p>
+            <p style="margin:0;font-size:17px;font-weight:600;color:#1d4e89">Informe inicial</p>
+          </div>
+          <p class="rotulo" style="font-size:12px;color:#444444;margin:4px 0 0">Grande · raíz 20 px (125 %)</p>
+        </div>
+        <div>
+          <div style="--escala:18px;width:200px;border:1px solid #c8d0dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(18px * 1.125);line-height:1.5">
+            <p style="margin:0 0 4px;font-size:22px;font-weight:700">1BACA - TECN1</p>
+            <p style="margin:0 0 8px;font-size:17px;color:#444444">26 alumnos</p>
+            <p style="margin:0;font-size:20px;font-weight:600;color:#1d4e89">Informe inicial</p>
+          </div>
+          <p class="rotulo" style="font-size:12px;color:#444444;margin:4px 0 0">Muy grande · raíz 24 px (150 %)</p>
+        </div>
+      </div>
+    </div>
+    <div class="tarjeta">
+      <h3>El control y los límites</h3>
+      <div style="--escala:16px;margin-bottom:12px">
+        <p class="nota" style="font-size:16px;color:#444444;margin:0 0 8px">Tamaño del texto</p>
+        <div style="display:flex;gap:8px">
+          <button class="secundario" type="button" aria-pressed="true" style="flex:1 1 0;text-align:center;align-items:center;min-height:44px;padding:8px 4px">Normal</button>
+          <button class="secundario" type="button" aria-pressed="false" style="flex:1 1 0;text-align:center;align-items:center;min-height:44px;padding:8px 4px">Grande</button>
+          <button class="secundario" type="button" aria-pressed="false" style="flex:1 1 0;text-align:center;align-items:center;min-height:44px;padding:8px 4px">Muy grande</button>
+        </div>
+        <p class="nota" style="font-size:14px;color:#444444;margin:8px 0 0">Elegido por borde, peso 600 y <code class="mono">aria-pressed</code>: no solo por color. Se guarda como preferencia, sin datos del alumnado.</p>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Límite</th><th scope="col">Valor</th></tr></thead>
+        <tbody>
+          <tr><td>Ancho del panel</td><td class="ratio">320px fijos</td></tr>
+          <tr><td>Alto con contenido natural</td><td class="ratio">hasta 580px</td></tr>
+          <tr><td>Por encima de 580px</td><td>Se desplaza solo el cuerpo; cabecera y pie fijos</td></tr>
+          <tr><td>Scroll horizontal</td><td>Nunca</td></tr>
+          <tr><td>Zonas con scroll por pantalla</td><td>Una como máximo</td></tr>
+          <tr><td>Vista previa del PDF</td><td>Miniatura al ancho del panel</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="palabras">
+  <h2 id="palabras">7 · Palabras (RU-01, RF-05, RF-24)</h2>
+  <div class="columnas">
+    <div class="tarjeta">
+      <h3>Reglas</h3>
+      <ul class="reglas" style="margin:0;padding-left:18px;font-size:14.5px">
+        <li>Español de España, frases cortas, verbo primero: «Generar informe», «Descargar PDF».</li>
+        <li>Sin jerga informática. Los menús de Séneca se citan tal cual: «Grupos de alumnos/as».</li>
+        <li>Nada de «Aceptar», «Continuar» u «OK»: cada botón dice qué va a pasar.</li>
+        <li>Un error dice qué pasó, qué hacer y qué no se ha perdido.</li>
+        <li>Cifras concretas: «26 alumnos», no «varios alumnos».</li>
+        <li>Cada utilidad lleva «Qué hace» (una frase) y «Desde dónde: Menús → …» (RF-05).</li>
+      </ul>
+    </div>
+    <div class="tarjeta">
+      <h3>En vez de → escribir</h3>
+      <table>
+        <thead><tr><th scope="col">En vez de</th><th scope="col">Escribir</th></tr></thead>
+        <tbody>
+          <tr><td>Aceptar</td><td>Descargar PDF</td></tr>
+          <tr><td>Continuar</td><td>Ver los grupos</td></tr>
+          <tr><td>Error inesperado</td><td>Séneca no responde. No se ha generado nada. Comprueba tu conexión y pulsa «Reintentar».</td></tr>
+          <tr><td>Sesión expirada</td><td>Tu sesión de Séneca ha caducado. Vuelve a entrar y repite la tarea.</td></tr>
+          <tr><td>Sin datos</td><td>Todavía no hay grupos cargados. Pulsa «Actualizar datos» para leerlos de Séneca.</td></tr>
+          <tr><td>Próximamente</td><td>Próximamente: aún no está disponible.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tarjeta" style="margin-top:16px">
+    <h3>Foco, teclado y movimiento</h3>
+    <ul class="reglas" style="margin:0;padding-left:18px;font-size:14.5px">
+      <li>Anillo de foco <code class="mono">outline: 3px solid #0b3d6b; outline-offset: 2px</code> con el hueco de 2 px relleno de blanco: así el anillo nunca toca un relleno azul (allí solo daría 1,32:1).</li>
+      <li>Nunca <code class="mono">outline: none</code>. El foco y el estado «seleccionado» se distinguen: uno es anillo, el otro borde grueso y peso 600.</li>
+      <li>El orden de tabulación sigue el orden de lectura; el primer tabulador entra en «← Volver» o en la primera fila.</li>
+      <li>Al cambiar de pantalla el foco va al título (<code class="mono">tabindex="-1"</code>); al volver, regresa al elemento de origen.</li>
+      <li>Solo se animan color, opacidad y el ancho de la barra de avance, a 120 ms. Nada se mueve. Con <code class="mono">prefers-reduced-motion</code> se quita toda transición.</li>
+    </ul>
+  </div>
+</section>
+
+</body>
+</html>
