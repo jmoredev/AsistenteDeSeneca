@@ -26,13 +26,14 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   cursada que no sea la actual obtener su nota media para presentarla en el
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
+  Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
 - **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
   pantallas antes de implementarla; el propietario elige una.
 - **S5** Decisión del propietario (L2): PDF con Typst desde ya, compilado
   dentro de la extensión (RF-16), con una plantilla empaquetada y versionada;
   solo datos extraídos, lo ausente se muestra «—» (RF-17).
 - **S6** Privacidad (RP-04, RP-05, S6 y L23 de la funcionalidad anterior):
-  los datos del alumnado, y en especial los de salud (categoría especial,
+  los datos del alumnado, y en especial los de salud y la foto (categoría especial,
   RGPD art. 9), viven solo en memoria durante la tarea, nunca se guardan en
   el almacenamiento de la extensión, nunca se registran ni se envían a ningún
   sitio; solo salen en el PDF cuando el docente lo descarga. El repositorio
@@ -61,7 +62,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
-| T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | pendiente |
+| T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
 | T7 | — | prueba en vivo del propietario | pendiente |
 
 ## Log
@@ -165,3 +166,5 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `mis-alumnos-y-alumnas-1..5` aún tienen restos (usuario, tokens, posible DNI,
   correo, teléfonos, campos con valor, imágenes): se pide al propietario que
   los revise antes de leerlas (T3 sigue bloqueada).
+- **L13** (verbatim): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha». La foto es dato personal de un menor:
+  mismas reglas que los datos de salud (S6). T9 cerrada en 7efad14 (127/127).
