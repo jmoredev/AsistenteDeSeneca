@@ -223,8 +223,25 @@ function oculto(nombre, valor) {
   return '<input type="hidden" name="' + nombre + '" id="' + nombre + '" value="' + escapar(valor) + '">';
 }
 
-function campoTexto(nombre, tipo) {
-  return '<input type="' + (tipo || "text") + '" name="' + nombre + '" id="' + nombre + '" value="" class="form-control">';
+function campoTexto(nombre, tipo, valor, extra) {
+  return (
+    '<input type="' +
+    (tipo || "text") +
+    '" name="' +
+    nombre +
+    '" id="' +
+    nombre +
+    '" value="' +
+    escapar(valor === undefined ? "" : valor) +
+    '"' +
+    (extra ? " " + extra : "") +
+    ' class="form-control">'
+  );
+}
+
+// Opciones de un desplegable; la que coincide con `elegida` sale marcada.
+function opcionesDeSelect(lista, elegida) {
+  return (lista || []).map((cada) => opcion(cada.valor, cada.texto, cada.valor === elegida)).join("\n");
 }
 
 function pagina(titulo, cuerpo) {
@@ -308,32 +325,104 @@ function listaDeAlumnos(opciones = {}) {
   return pagina("Alumnado sintético", cuerpo);
 }
 
+// Las cuatro preguntas de la pestaña médica, en el orden de S3. Es el respaldo
+// cuando la página no trae el texto de la pregunta junto a sus radios (L16).
+const ETIQUETAS_MEDICAS = [
+  "Padece alguna enfermedad",
+  "Sigue algún tratamiento periódico",
+  "Presenta alergia a medicamentos",
+  "Presenta intolerancias alimenticias",
+];
+
+// Una fila de la pestaña médica: la pregunta, los dos radios de la respuesta
+// (Sí / No) y el texto libre. `sinEtiquetas` deja la fila sin la pregunta, para
+// probar el respaldo por orden de S3.
+function filaMedica(numero, respuesta, opciones) {
+  const celdas = [];
+  if (!opciones.sinEtiquetas) {
+    celdas.push(
+      '<td class="text-left"><div class="d-block"><span class="texto-SNC">' +
+        escapar(respuesta.etiqueta || "") +
+        "</span></div></td>"
+    );
+  }
+  if (!opciones.sinRadios) {
+    const radio = (valor) =>
+      '<input type="radio" name="L_RESPUESTA_' +
+      numero +
+      '" id="L_RESPUESTA_' +
+      numero +
+      "_" +
+      valor +
+      '" value="' +
+      valor +
+      '"' +
+      (respuesta.si === (valor === "S") ? " checked" : "") +
+      ">";
+    celdas.push('<td class="text-left">' + radio("S") + radio("N") + "</td>");
+  }
+  if (!opciones.sinTexto) {
+    celdas.push(
+      '<td class="text-left"><textarea name="T_RESPUESTA_' +
+        numero +
+        '" id="T_RESPUESTA_' +
+        numero +
+        '" rows="2">' +
+        escapar(respuesta.texto || "") +
+        "</textarea></td>"
+    );
+  }
+  return '<tr class="menuContextual">' + celdas.join("") + "</tr>";
+}
+
 // Pantalla «DatPersAlum»: todos los campos de la ficha y la pestaña médica, y
-// la foto que escribe el servidor (L16, L21).
+// la foto que escribe el servidor (L16, L21), siempre con datos inventados.
 //
-// Opciones: `faltan` (nombres de campo que no se pintan) y `foto` (valor de
-// `src`; con `null` la imagen no aparece).
+// Opciones:
+//   `faltan`       nombres de campo que no se pintan.
+//   `foto`         valor de `src`; con `null` la imagen no aparece.
+//   `hayFoto`      valor del campo oculto `HAY_FOTO` («S» por defecto).
+//   `valores`      valor de cada campo de texto, por nombre.
+//   `emancipado`   marca la casilla `L_EMANCIPADO`.
+//   `municipios` / `localidades`  opciones del desplegable: [{ valor, texto }].
+//   `municipio` / `localidad`     valor de la opción marcada.
+//   `respuestas`   una por pregunta médica: [{ etiqueta, si, texto }].
+//   `sinEtiquetas` la pregunta médica no se pinta (respaldo de S3).
 function fichaDeAlumno(opciones = {}) {
   const faltan = opciones.faltan || [];
+  const valores = opciones.valores || {};
+  const valor = (nombre) => (valores[nombre] === undefined ? "" : valores[nombre]);
   const foto = opciones.foto === undefined ? "../fotos/2024/900123/foto.jpg" : opciones.foto;
+  const hayFoto = opciones.hayFoto === undefined ? "S" : opciones.hayFoto;
   const partes = [];
   const anadir = (nombre, html) => {
     if (!faltan.includes(nombre)) partes.push(html);
   };
 
-  anadir("NOMBRE_ALUM", campoTexto("NOMBRE_ALUM"));
-  anadir("APELLIDO1_ALUM", campoTexto("APELLIDO1_ALUM"));
-  anadir("FECHA_NACIMIENTO", campoTexto("FECHA_NACIMIENTO"));
-  anadir("EDAD", campoTexto("EDAD"));
-  anadir("L_EMANCIPADO", campoTexto("L_EMANCIPADO", "checkbox"));
-  anadir("MUNICIPIO_ALUM", select("MUNICIPIO_ALUM", ""));
-  anadir("LOCALIDAD_ALUM", select("LOCALIDAD_ALUM", ""));
-  for (let i = 1; i <= 4; i += 1) {
-    anadir("L_RESPUESTA_" + i, campoTexto("L_RESPUESTA_" + i, "radio"));
-    anadir("T_RESPUESTA_" + i, '<textarea name="T_RESPUESTA_' + i + '" id="T_RESPUESTA_' + i + '"></textarea>');
+  anadir("NOMBRE_ALUM", campoTexto("NOMBRE_ALUM", "text", valor("NOMBRE_ALUM")));
+  anadir("APELLIDO1_ALUM", campoTexto("APELLIDO1_ALUM", "text", valor("APELLIDO1_ALUM")));
+  anadir("APELLIDO2_ALUM", campoTexto("APELLIDO2_ALUM", "text", valor("APELLIDO2_ALUM")));
+  anadir("FECHA_NACIMIENTO", campoTexto("FECHA_NACIMIENTO", "text", valor("FECHA_NACIMIENTO")));
+  anadir("EDAD", campoTexto("EDAD", "text", valor("EDAD")));
+  anadir("L_EMANCIPADO", campoTexto("L_EMANCIPADO", "checkbox", "S", opciones.emancipado ? "checked" : ""));
+  anadir("MUNICIPIO_ALUM", select("MUNICIPIO_ALUM", opcionesDeSelect(opciones.municipios, opciones.municipio)));
+  anadir("LOCALIDAD_ALUM", select("LOCALIDAD_ALUM", opcionesDeSelect(opciones.localidades, opciones.localidad)));
+
+  // Pestaña médica: una fila por pregunta con sus radios y su texto libre.
+  const respuestas = opciones.respuestas || ETIQUETAS_MEDICAS.map((etiqueta) => ({ etiqueta, si: false, texto: "" }));
+  const filasMedicas = respuestas.map((respuesta, indice) =>
+    filaMedica(indice + 1, respuesta, {
+      sinEtiquetas: opciones.sinEtiquetas === true,
+      sinRadios: faltan.includes("L_RESPUESTA_" + (indice + 1)),
+      sinTexto: faltan.includes("T_RESPUESTA_" + (indice + 1)),
+    })
+  );
+  if (filasMedicas.length > 0) {
+    partes.push('<table class="table tabla-SNC">\n<tbody>\n' + filasMedicas.join("\n") + "\n</tbody>\n</table>");
   }
+
   anadir("B_FOTO", foto === null ? "" : '<img id="B_FOTO" class="foto-ficha" src="' + escapar(foto) + '" alt="">');
-  anadir("HAY_FOTO", oculto("HAY_FOTO", "S"));
+  anadir("HAY_FOTO", oculto("HAY_FOTO", hayFoto));
 
   return pagina(
     "Ficha sintética",
@@ -365,10 +454,12 @@ function expedienteDeAlumno(opciones = {}) {
 
   const filas = cursos.map((curso, i) => {
     const numero = i + 1;
+    const centro = curso.centro || "Centro inventado " + numero;
+    const estudios = curso.estudios || "Estudios inventados " + numero;
     return [
       '<tr class="menuContextual">',
-      '<td class="text-left cuerpo1"><span class="texto-SNC">Centro inventado ' + numero + "</span></td>",
-      '<td class="text-left cuerpo2"><span class="texto-SNC">Estudios inventados ' + numero + "</span></td>",
+      '<td class="text-left cuerpo1"><span class="texto-SNC">' + escapar(centro) + "</span></td>",
+      '<td class="text-left cuerpo2"><span class="texto-SNC">' + escapar(estudios) + "</span></td>",
       '<td class="text-left cuerpo3"><span class="texto-SNC">' + escapar(curso.estado || "Titula") + "</span></td>",
       '<td class="text-left cuerpo4"></td>',
       "</tr>",
@@ -411,19 +502,32 @@ function expedienteDeAlumno(opciones = {}) {
   return pagina("Expediente sintético", cuerpo);
 }
 
-// Pantalla «RegNotaMediaExpAlu»: la tabla de «Notas medias» (L26), con los
-// valores vacíos porque el diagnóstico no lee ninguno.
+// Pantalla «RegNotaMediaExpAlu»: la tabla de «Notas medias» (L26), con una fila
+// por media («con religión», «sin religión»…). Por defecto los valores van
+// vacíos, como los deja el diagnóstico en vivo, que no lee ninguno.
 //
-// Opciones: `cabeceras` y `filas`.
+// Opciones: `cabeceras`, `filas` (número de filas vacías) y `datos` (filas con
+// contenido: [{ etiqueta, calculado, final }], todas inventadas).
 function notasMediasDeAlumno(opciones = {}) {
   const cabeceras = opciones.cabeceras || CABECERAS_NOTAS;
-  const filas = opciones.filas === undefined ? 1 : opciones.filas;
-
   const cuerpoFilas = [];
-  for (let i = 0; i < filas; i += 1) {
-    cuerpoFilas.push(
-      '<tr class="cuerpo' + ((i % 2) + 1) + '">' + cabeceras.map(() => '<td class="text-left"></td>').join("") + "</tr>"
-    );
+
+  if (Array.isArray(opciones.datos)) {
+    opciones.datos.forEach((fila, i) => {
+      const valores = [fila.etiqueta, fila.calculado, fila.final].map((valor) =>
+        '<td class="text-left"><div class="d-block"><span class="texto-SNC">' +
+        escapar(valor === undefined ? "" : valor) +
+        "</span></div></td>"
+      );
+      cuerpoFilas.push('<tr class="cuerpo' + ((i % 2) + 1) + '">' + valores.join("") + "</tr>");
+    });
+  } else {
+    const filas = opciones.filas === undefined ? 1 : opciones.filas;
+    for (let i = 0; i < filas; i += 1) {
+      cuerpoFilas.push(
+        '<tr class="cuerpo' + ((i % 2) + 1) + '">' + cabeceras.map(() => '<td class="text-left"></td>').join("") + "</tr>"
+      );
+    }
   }
 
   const cuerpo = [
@@ -444,15 +548,145 @@ function notasMediasDeAlumno(opciones = {}) {
   return pagina("Notas medias sintéticas", cuerpo);
 }
 
+// --- T4: el detalle del expediente (`RegDetExpEle`, L30) ---
+//
+// La tabla real trae diez columnas: «Tipo de expediente | Curso | Año académico
+// | Estado de matrícula | Centro» agrupadas con `rowspan` para toda la
+// matrícula y, después, una fila por materia («Grupo de materias | Materias |
+// Convocatoria | ACS | Calificaciones»). Los cursos van en orden ascendente de
+// año, la enseñanza que se cursa sale sin calificar, un mismo curso puede
+// traer dos matrículas del mismo año (una de ellas sin notas) y una materia
+// puede llevar varias convocatorias. Todo inventado.
+
+const CABECERAS_DETALLE = [
+  "Tipo de expediente",
+  "Curso",
+  "Año académico",
+  "Estado de matrícula",
+  "Centro",
+  "Grupo de materias",
+  "Materias",
+  "Convocatoria",
+  "ACS",
+  "Calificaciones",
+];
+
+const CURSOS_DETALLE = [
+  {
+    tipo: "1",
+    curso: "1ESO",
+    anno: "2022",
+    estado: "Matriculado",
+    centro: "Centro Inventado Uno",
+    materias: [
+      { grupo: "Grupo A", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "7" },
+      { grupo: "Grupo A", materia: "Lengua", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "8" },
+      { grupo: "Grupo A", materia: "Historia", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "4" },
+      { grupo: "Grupo A", materia: "Historia", convocatoria: "2ª Ordinaria", acs: "N", calificacion: "6" },
+    ],
+  },
+  {
+    tipo: "2",
+    curso: "2ESO",
+    anno: "2023",
+    estado: "Matriculado",
+    centro: "Centro Inventado Uno",
+    materias: [
+      { grupo: "Grupo B", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "Exento" },
+      { grupo: "Grupo B", materia: "Lengua", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "5" },
+    ],
+  },
+  {
+    // Segunda matrícula del mismo curso y año, todavía sin calificar.
+    tipo: "3",
+    curso: "2ESO",
+    anno: "2023",
+    estado: "Matriculado",
+    centro: "Centro Inventado Uno",
+    materias: [{ grupo: "Grupo C", materia: "Lengua", convocatoria: "", acs: "N", calificacion: "" }],
+  },
+  {
+    // La enseñanza que se cursa: sin calificar.
+    tipo: "4",
+    curso: "3ESO",
+    anno: "2024",
+    estado: "Matriculado",
+    centro: "Centro Inventado Uno",
+    materias: [
+      { grupo: "Grupo D", materia: "Matemáticas", convocatoria: "", acs: "N", calificacion: "" },
+      { grupo: "Grupo D", materia: "Lengua", convocatoria: "", acs: "N", calificacion: "" },
+    ],
+  },
+];
+
+function celdaDetalle(texto, extra) {
+  return (
+    '<td class="text-left"' +
+    (extra ? " " + extra : "") +
+    '><div class="d-block"><span class="texto-SNC">' +
+    escapar(texto === undefined || texto === null ? "" : texto) +
+    "</span></div></td>"
+  );
+}
+
+// Pantalla «RegDetExpEle»: una `table.TableData` con las diez cabeceras y una
+// fila por materia; las cinco primeras columnas de cada matrícula llevan
+// `rowspan`. Opciones: `cursos` ([{ tipo, curso, anno, estado, centro,
+// materias: [{ grupo, materia, convocatoria, acs, calificacion }] }]).
+function detalleDeExpediente(opciones = {}) {
+  const cursos = opciones.cursos === undefined ? CURSOS_DETALLE : opciones.cursos;
+  const filas = [];
+
+  for (const curso of cursos) {
+    const materias = curso.materias || [];
+    const agrupadas = [curso.tipo, curso.curso, curso.anno, curso.estado, curso.centro];
+    materias.forEach((materia, indice) => {
+      const celdas = [];
+      if (indice === 0) {
+        for (const valor of agrupadas) {
+          celdas.push(celdaDetalle(valor, 'rowspan="' + materias.length + '"'));
+        }
+      }
+      celdas.push(
+        celdaDetalle(materia.grupo),
+        celdaDetalle(materia.materia),
+        celdaDetalle(materia.convocatoria),
+        celdaDetalle(materia.acs),
+        celdaDetalle(materia.calificacion)
+      );
+      filas.push('<tr class="menuContextual">' + celdas.join("") + "</tr>");
+    });
+  }
+
+  const cuerpo = [
+    '<table id="Gen_Id_000040" class="table tabla-SNC TableData">',
+    "<thead>",
+    '<tr class="menuContextual">' +
+      CABECERAS_DETALLE.map((cabecera) => '<th class="text-left cabecera">' + cabecera + "</th>").join("") +
+      "</tr>",
+    "</thead>",
+    "<tbody>",
+    filas.join("\n"),
+    "</tbody>",
+    "</table>",
+  ].join("\n");
+
+  return pagina("Detalle del expediente sintético", cuerpo);
+}
+
 module.exports = {
   CABECERAS,
+  CABECERAS_DETALLE,
   CABECERAS_NOTAS,
   CAMPOS_FICHA,
   CURSOS,
+  CURSOS_DETALLE,
   CURSOS_EXPEDIENTE,
+  ETIQUETAS_MEDICAS,
   GRUPOS,
   OFERTAS,
   alumnadoDe,
+  detalleDeExpediente,
   escapar,
   expedienteDeAlumno,
   fichaDeAlumno,

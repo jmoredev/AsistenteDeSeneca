@@ -78,7 +78,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T1 | S1, S4 | maquetas de la navegación por pantallas (gentle-design); elección del propietario | 7728916 · elegida la 01 (L8) |
 | T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | 660c6ce · falta prueba en vivo |
 | T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | cerrada (L27) |
-| T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | pendiente |
+| T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | hecha (L38) |
 | T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
@@ -350,3 +350,11 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   fila 1 con religión y fila 2 sin religión; «Valor calculado» con punto y dos
   decimales; «Valor final» vacío. Regla: fila cuya etiqueta contiene «sin» y
   «religión»; si no hay, la única fila; con coma en el informe.
+- **L38** T4 (adaptadores puros, `extension/seneca/informe-datos.js`, 164/164).
+  Mapa médico comprobado en la captura 4 (solo etiquetas de pregunta):
+  `L_RESPUESTA_1` ¿Padece alguna enfermedad?, `_2` ¿Sigue algún tratamiento
+  periódico?, `_3` ¿Presenta alergia a medicamentos?, `_4` ¿Presenta
+  intolerancias alimenticias?; `T_RESPUESTA_n` = «Especificar en caso
+  afirmativo». Cada pregunta tiene dos `label for` (pregunta y «Sí»): vale la
+  primera. `T_RESPUESTA_5` «Observaciones médicas» no se pidió en S3 y no se
+  usa (minimización).
