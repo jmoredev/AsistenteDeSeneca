@@ -49,7 +49,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | ID | Spec | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 | S1, S4 | maquetas de la navegación por pantallas (gentle-design); elección del propietario | 7728916 · elegida la 01 (L8) |
-| T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | pendiente |
+| T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | 660c6ce · falta prueba en vivo |
 | T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | pendiente |
 | T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | pendiente |
 | T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
@@ -139,3 +139,6 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   «Volver»») es la elegida; `02-ruta-de-migas.html` y `03-barra-inferior.html`
   quedan como alternativas. Reglas añadidas: cabecera fija al desplazar y
   enlace «Inicio» solo si algún día hay más de dos niveles. Traspaso a T2.
+- **L9** T2 en 660c6ce (109/109). «Olvidar todo» borra también la preferencia de tamaño
+  de texto, porque RP-08 dice «cualquier dato»; si el propietario prefiere
+  conservarla, hay que cambiar RP-04/RP-08 y el test.
