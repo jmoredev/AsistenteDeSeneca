@@ -46,6 +46,7 @@
   // Columnas del detalle del expediente (L30), en el orden de la tabla.
   const COL_CURSO = 1;
   const COL_ANNO = 2;
+  const COL_CENTRO = 4;
   const COL_MATERIA = 6;
   const COL_CONVOCATORIA = 7;
   const COL_CALIFICACION = 9;
@@ -375,6 +376,32 @@
     return Number.isFinite(numero) ? numero : 0;
   }
 
+  // Los mismos cursos, con el centro donde se cursaron (col. 4 del detalle):
+  // el informe lo imprime en el «último curso realizado» (L40). Se mantiene
+  // aparte para no cambiar la forma de `cursosDelDetalle`, que ya se publicó.
+  function cursosConCentro(html) {
+    const cursos = cursosDelDetalle(html);
+    const centros = new Map();
+    for (const fila of rejillaDelDetalle(html)) {
+      const clave = celda(fila, COL_CURSO) + "\u0000" + celda(fila, COL_ANNO);
+      const centro = celda(fila, COL_CENTRO);
+      if (centro === "") continue;
+      if (!centros.has(clave)) centros.set(clave, centro);
+    }
+    return cursos.map((curso) => ({
+      ...curso,
+      centro: centros.get(curso.curso + "\u0000" + curso.anno) || "",
+    }));
+  }
+
+  // Solo se busca la especialidad (la etiqueta «Curso» del detalle, L42) en
+  // las enseñanzas que la tienen: ciclos y bachillerato. «Bachillerato» y
+  // «Ciclo Formativo de Grado Medio/Superior» son las palabras de Séneca.
+  function esCicloOBachillerato(estudios) {
+    const texto = normalizar(estudios);
+    return texto.includes("ciclo") || texto.includes("bachillerato");
+  }
+
   // --- Media de un curso (L20, L29, L31) ---
 
   // Una calificación numérica; null para todo lo demás (Exento, Convalidada,
@@ -499,6 +526,8 @@
     datosDeFicha,
     filasDeExpedienteInforme,
     cursosDelDetalle,
+    cursosConCentro,
+    esCicloOBachillerato,
     mediaDeCurso,
     notaMediaDeSeneca,
     resolverNotaMedia,

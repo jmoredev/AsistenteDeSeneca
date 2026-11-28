@@ -33,7 +33,14 @@
   // disponible» y, en la nota de un botón de 320 px, «Próximamente.».
   const MOTIVO_PROXIMAMENTE = "aún no está disponible.";
   const NOTA_PROXIMAMENTE = "Próximamente.";
-  const MOTIVO_EN_DESARROLLO = "En desarrollo: todavía no genera el PDF.";
+
+  // «Generar PDF» (T6) necesita el grupo elegido y la pestaña de Séneca desde
+  // la que se lee: sin uno de los dos no se ofrece y se dice por qué.
+  const MOTIVO_SIN_GRUPO = "Elige un grupo en Inicio para generar su informe.";
+  const MOTIVO_SIN_SENECA = "Abre Séneca en una pestaña y vuelve a intentarlo.";
+
+  // La página propia donde se genera y se descarga el informe (T6, S6).
+  const PAGINA_INFORME = "informe.html";
 
   const OPCIONES_FUTURAS = [
     { id: "boletin-notas", etiqueta: "Boletín de notas" },
@@ -106,9 +113,13 @@
     };
   }
 
-  // Pantalla «Informe inicial»: qué incluye (S3), privacidad (S6) y la acción,
-  // que hoy está en desarrollo y lo dice (T5 y T6 aún no existen).
-  function vistaInformeInicial() {
+  // Pantalla «Informe inicial»: qué incluye (S3), privacidad (S6) y la acción
+  // que lo genera en su propia pestaña (T6). Sin grupo elegido —o sin la
+  // pestaña de Séneca— se ve deshabilitada con el motivo en texto (§4).
+  function vistaInformeInicial(grupo, opciones) {
+    const enSeneca = !opciones || opciones.enSeneca !== false;
+    const elegido = Boolean(grupo && grupo.grupo && grupo.materia);
+    const disponible = enSeneca && elegido;
     return {
       titulo: navegacion.TITULO_INFORME,
       explicacion: EXPLICACION_INFORME,
@@ -116,10 +127,30 @@
       accion: {
         id: "generar-pdf",
         etiqueta: "Generar PDF",
-        disponible: false,
-        motivo: MOTIVO_EN_DESARROLLO,
+        disponible,
+        motivo: disponible ? "" : enSeneca ? MOTIVO_SIN_GRUPO : MOTIVO_SIN_SENECA,
       },
+      // Lo único que viaja a la pestaña del informe: la clave del grupo y la
+      // pestaña de Séneca (nunca a la inversa).
+      grupo: elegido ? { grupo: String(grupo.grupo), materia: String(grupo.materia) } : null,
     };
+  }
+
+  // La dirección de la pestaña del informe, con la clave del grupo y la
+  // pestaña de Séneca desde la que se lee (T6). Sin grupo o sin pestaña no hay
+  // dirección: no se inventa.
+  function urlInforme(datos) {
+    const ajustes = datos || {};
+    const grupo = String(ajustes.grupo === undefined || ajustes.grupo === null ? "" : ajustes.grupo).trim();
+    const materia = String(ajustes.materia === undefined || ajustes.materia === null ? "" : ajustes.materia).trim();
+    const pestana = Number(ajustes.pestana);
+    if (grupo === "" || materia === "") return "";
+    if (!Number.isInteger(pestana) || pestana <= 0) return "";
+    return (
+      `${PAGINA_INFORME}?grupo=${encodeURIComponent(grupo)}` +
+      `&materia=${encodeURIComponent(materia)}` +
+      `&pestana=${pestana}`
+    );
   }
 
   const api = {
@@ -131,13 +162,16 @@
     TITULO_INFORME: navegacion.TITULO_INFORME,
     MOTIVO_PROXIMAMENTE,
     NOTA_PROXIMAMENTE,
-    MOTIVO_EN_DESARROLLO,
+    MOTIVO_SIN_GRUPO,
+    MOTIVO_SIN_SENECA,
+    PAGINA_INFORME,
     EXPLICACION_INFORME,
     PRIVACIDAD_INFORME,
     opcionesGrupo,
     vistaInicio,
     vistaGrupo,
     vistaInformeInicial,
+    urlInforme,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else raiz.Pantallas = api;

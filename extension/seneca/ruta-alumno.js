@@ -51,6 +51,11 @@
   };
   const NOMBRES = [PAGINAS.lista, PAGINAS.ficha, PAGINAS.expediente, PAGINAS.notas];
 
+  // El detalle del expediente (L23, L30): `RegDetExpEle` o, para un expediente
+  // de pruebas de acceso, `RegDetExpElePruAcc` (cuando la fila trae
+  // `PRUACC=1`). Lo usa el informe (T6) con la misma construcción de Séneca.
+  const PAGINAS_DETALLE = { detalle: "RegDetExpEle", detallePruAcc: "RegDetExpElePruAcc" };
+
   // RF-19: en serie y con una pausa breve entre peticiones.
   const ESPERA_ENTRE_PASOS_MS = 400;
 
@@ -261,13 +266,14 @@
   }
 
   // De los marcos inyectados, el que puede construir las direcciones: de
-  // Séneca (S8.1) y con las cuatro; si ninguno las trae todas, el primero.
-  function elegirMarcoDeMenu(resultados) {
+  // Séneca (S8.1) y con las pedidas; si ninguno las trae todas, el primero.
+  function elegirMarcoDeMenu(resultados, nombres) {
+    const pedidas = nombres || NOMBRES;
     const conMenu = (resultados || []).filter((marco) => marco && marco.result && marco.result.menu);
     const propios = conMenu.filter((marco) => urlPermitida(marco.result.origen));
     const ajenos = conMenu.filter((marco) => !urlPermitida(marco.result.origen));
     const completo = propios.find((marco) =>
-      NOMBRES.every((nombre) => typeof marco.result.urls[nombre] === "string" && marco.result.urls[nombre] !== "")
+      pedidas.every((nombre) => typeof marco.result.urls[nombre] === "string" && marco.result.urls[nombre] !== "")
     );
     return { propios, ajenos, utilizable: completo || propios[0] || null };
   }
@@ -286,12 +292,13 @@
     return { ok: true, url: url.href };
   }
 
-  function urlsResueltas(marco) {
+  function urlsResueltas(marco, nombres) {
+    const pedidas = nombres || NOMBRES;
     const base = marco.result.base;
     const urls = {};
     const bloqueadas = [];
     const faltan = [];
-    for (const nombre of NOMBRES) {
+    for (const nombre of pedidas) {
       const resuelta = urlDe(marco.result.urls[nombre], base);
       if (resuelta.ok) urls[nombre] = resuelta.url;
       else if (resuelta.motivo === "fuera-de-seneca") bloqueadas.push({ nombre, url: resuelta.url || "" });
@@ -709,6 +716,7 @@
 
   const api = {
     PAGINAS,
+    PAGINAS_DETALLE,
     NOMBRES,
     CAMPOS_FICHA,
     CABECERAS_NOTAS,

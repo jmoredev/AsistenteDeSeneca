@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Informe inicial</title>
+  <link rel="stylesheet" href="informe.css">
+</head>
+<body>
+  <!-- Pestaña propia del «Informe inicial» (T6, decisión de L39: el panel se
+       cierra al perder el foco, así que el informe se genera aquí, con progreso
+       y «Cancelar»). Todo ocurre en memoria: los datos del alumnado, los de
+       salud y la foto solo viven mientras dura la tarea y solo salen en el PDF
+       cuando el docente lo descarga (S6, RP-04, RP-05). -->
+  <main id="informe" class="informe">
+    <header class="cabecera">
+      <h1 id="titulo" class="titulo" tabindex="-1">Informe inicial</h1>
+      <p id="subtitulo" class="sub"></p>
+    </header>
+
+    <!-- Estado 2 de RU-04: trabajando, con progreso y cancelar. -->
+    <section id="trabajando" class="estado estado-trabajando" aria-live="polite">
+      <h2 class="estado-titulo">Generando el informe</h2>
+      <p id="progreso" class="progreso">Preparando el informe…</p>
+      <progress id="barra" class="barra" max="1" value="0"></progress>
+      <p id="aviso-incidencias" class="aviso" role="status" hidden></p>
+      <button id="cancelar" class="secundario" type="button">Cancelar</button>
+    </section>
+
+    <!-- Estado 3 de RU-04: resultado, con el nombre del archivo y la descarga. -->
+    <section id="resultado" class="estado estado-resultado" aria-live="polite" hidden>
+      <h2 class="estado-titulo">Informe listo</h2>
+      <p id="nombre-archivo" class="nombre-archivo"></p>
+      <p id="aviso-parcial" class="aviso" hidden></p>
+      <button id="descargar" class="primario" type="button">Descargar de nuevo</button>
+      <button id="cerrar-resultado" class="secundario" type="button">Cerrar</button>
+    </section>
+
+    <!-- Estado 4 de RU-04: error, con qué pasó y qué hacer. -->
+    <section id="error" class="estado estado-error" role="alert" hidden>
+      <h2 class="estado-titulo">No se pudo generar el informe</h2>
+      <p id="mensaje-error" class="mensaje"></p>
+      <button id="cerrar-error" class="secundario" type="button">Cerrar</button>
+    </section>
+
+    <!-- RU-04: cancelado no es un error; se nombra y se explica qué no se ha
+         generado. -->
+    <section id="cancelado" class="estado estado-cancelado" aria-live="polite" hidden>
+      <h2 class="estado-titulo">Has cancelado el informe</h2>
+      <p id="mensaje-cancelado" class="mensaje"></p>
+      <button id="cerrar-cancelado" class="secundario" type="button">Cerrar</button>
+    </section>
+  </main>
+
+  <footer>
+    <p>Herramienta independiente, sin relación oficial con la Consejería de
+    Educación de la Junta de Andalucía. Nada sale de tu navegador.</p>
+  </footer>
+
+  <!-- Módulos clásicos compartidos con el panel (mismos adaptadores y mismas
+       salvaguardas de la petición); la página, al final, como módulo. -->
+  <script src="diagnostico-analisis.js"></script>
+  <script src="preferencia-texto.js"></script>
+  <script src="seneca/peticion.js"></script>
+  <script src="seneca/grupos-alumnos.js"></script>
+  <script src="seneca/ruta-alumno.js"></script>
+  <script src="seneca/informe-datos.js"></script>
+  <script src="informe/datos-plantilla.js"></script>
+  <script src="informe/generar-informe.js"></script>
+  <script type="module" src="informe/informe-pagina.js"></script>
+</body>
+</html>

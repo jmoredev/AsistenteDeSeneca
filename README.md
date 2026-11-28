@@ -146,12 +146,12 @@ grupo estás y **← Volver** te devuelve justo a donde estabas. Dentro,
 (**Boletín de notas**, **Listado de faltas**) se ven deshabilitadas con la
 nota «Próximamente»: todavía no existen.
 3. **Informe inicial**: explica en una frase qué incluirá el informe, recuerda
-que esos datos —también los de salud— solo están en memoria y, de momento,
-**Generar PDF** aparece **en desarrollo**: no genera ningún archivo.
+que esos datos —también los de salud— solo están en memoria y ofrece
+**Generar PDF**, que abre el informe en su propia pestaña (ver más abajo).
 
 El flujo está pensado para **tres clics** desde que abres el panel hasta la
-descarga de un informe: grupo → **Informe inicial** → **Descargar PDF**
-(RU-02); hoy el último paso aún no genera el archivo. **← Volver** es
+descarga de un informe: grupo → **Informe inicial** → el PDF, que se descarga
+solo al terminar (RU-02). **← Volver** es
 siempre el primer control del tabulador, mide 44 px de alto y está en el
 mismo sitio de todas las pantallas; también puedes volver con la tecla
 **Esc**. Al cambiar de pantalla, el foco se coloca en el título para que el
@@ -163,6 +163,38 @@ Al final de **Inicio** tienes **Tamaño del texto** (**Normal**, **Grande**,
 **Muy grande**): cambia el tamaño de todo el panel sin tocar el ancho. Es una
 preferencia de uso sin datos del alumnado, se guarda solo en este navegador y
 **Olvidar todo** la borra como todo lo demás.
+
+### Generar el «Informe inicial» de un grupo
+
+En la pantalla del grupo, **Informe inicial** → **Generar PDF** abre una
+**pestaña nueva de la extensión** con el informe del grupo. El panel se cierra
+mientras tanto (es lo normal: pierde el foco), así que el trabajo continúa en
+esa pestaña: verás «Generando el informe», la línea **«Alumno 7 de 26…»**, una
+barra de avance y **Cancelar**, que detiene la lectura en cuanto termina la
+petición que esté en curso.
+
+Al terminar, el PDF se descarga solo con un nombre como
+`Informe inicial - 1ESOA - MATE1 - 2026-11-27.pdf` y la pestaña queda con
+**Descargar de nuevo** y **Cerrar**. Lo que pide, por cada alumno y siempre
+con **GET** a Séneca en segundo plano (tu vista de Séneca no cambia):
+
+1. Su **ficha**: nombre completo, edad, localidad y municipio, emancipación y
+   datos médicos, y la **foto** (solo si la hay, solo desde Séneca y solo si la
+   respuesta es una imagen).
+2. Su **expediente electrónico**: centro, estudios y si ha titulado, con la
+   especialidad de los ciclos y bachilleratos.
+3. El **detalle de su curso actual** para calcular la nota media del curso
+   anterior, o la pantalla de **notas medias** de Séneca cuando está en el
+   primer curso de la enseñanza (se usa la fila «sin religión»).
+
+Las peticiones van una detrás de otra, con una pausa breve entre ellas y como
+mucho dos reintentos por petición. Si tu **sesión ha caducado**, el informe se
+detiene y te lo dice; si un alumno no se puede leer tras los reintentos, se
+avisa con su **posición** (nunca con su nombre) y en el informe aparece con
+«—», sin inventar nada. Los datos del alumnado —y las fotos— solo están en
+memoria mientras dura la tarea: no se guardan en el navegador, no se registran
+y no se envían a ningún sitio; solo salen en el PDF cuando lo descargas, y al
+cerrar la pestaña se libera todo.
 
 ### El motor de PDF (Typst) que viaja en la extensión
 
@@ -212,8 +244,9 @@ Para actualizar el compilador o la tipografía, sigue el apartado «How to
 update» de `VENDOR.md`: los tests fallan hasta que los hashes del expediente
 cuadren con los ficheros nuevos.
 
-El motor ya está empaquetado y probado; la pantalla que lo usa para generar y
-descargar el informe de un grupo llega en la siguiente tarea.
+El motor ya está empaquetado y probado, y lo usa la pestaña del **Informe
+inicial** (ver más arriba): al terminar de leer el grupo, compila la plantilla
+con los datos que ya están en memoria y descarga el PDF.
 
 ### Diagnóstico de conexión (prueba en vivo)
 

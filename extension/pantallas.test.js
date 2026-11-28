@@ -9,9 +9,10 @@ const assert = require("node:assert/strict");
 const {
   AYUDA_GRUPOS,
   SECCION_GRUPOS,
-  MOTIVO_EN_DESARROLLO,
+  MOTIVO_SIN_GRUPO,
   NOTA_FUTURAS,
   TITULO_INFORME,
+  urlInforme,
   vistaInicio,
   vistaGrupo,
   vistaInformeInicial,
@@ -95,7 +96,7 @@ test("la pantalla del grupo reúne sus opciones: «Informe inicial» disponible 
   assert.match(vista.privacidad, /no se envían/i);
 });
 
-test("la pantalla «Informe inicial» explica en una frase qué incluye y avisa de que «Generar PDF» está en desarrollo (S3, S6)", () => {
+test("la pantalla «Informe inicial» explica en una frase qué incluye y avisa de que aún no hay grupo elegido (S3, S6)", () => {
   const vista = vistaInformeInicial();
 
   assert.equal(vista.titulo, TITULO_INFORME);
@@ -122,11 +123,41 @@ test("la pantalla «Informe inicial» explica en una frase qué incluye y avisa 
   assert.match(vista.privacidad, /no se guardan/);
   assert.match(vista.privacidad, /no se envían/);
 
-  // «Generar PDF» existe pero no finge un resultado (T5/T6 no está hecho).
+  // «Generar PDF» existe, pero sin grupo no se ofrece y dice por qué.
   assert.equal(vista.accion.etiqueta, "Generar PDF");
   assert.equal(vista.accion.disponible, false);
-  assert.equal(vista.accion.motivo, MOTIVO_EN_DESARROLLO);
-  assert.match(vista.accion.motivo, /^En desarrollo/);
+  assert.equal(vista.accion.motivo, MOTIVO_SIN_GRUPO);
+  assert.match(vista.accion.motivo, /grupo/i);
+});
+
+// --- T6: «Generar PDF» abre el informe en su propia pestaña (S2, S7, RU-02) ---
+
+test("«Generar PDF» se habilita con un grupo elegido en Séneca y lleva su clave y la pestaña al informe (S2, T6)", () => {
+  const sinGrupo = vistaInformeInicial(null);
+  assert.equal(sinGrupo.accion.disponible, false);
+  assert.match(sinGrupo.accion.motivo, /grupo/i);
+
+  // Sin la pestaña de Séneca no se ofrece: no habría de dónde leer.
+  const sinSeneca = vistaInformeInicial({ grupo: "1ESOA", materia: "MATE1" }, { enSeneca: false });
+  assert.equal(sinSeneca.accion.disponible, false);
+  assert.match(sinSeneca.accion.motivo, /Séneca/);
+
+  const listo = vistaInformeInicial({ grupo: "1ESOA", materia: "MATE1", etiqueta: "1ESOA - MATE1" });
+  assert.equal(listo.accion.disponible, true);
+  assert.equal(listo.accion.motivo, "");
+
+  // La dirección del informe: la clave del grupo y la pestaña de Séneca.
+  assert.equal(
+    urlInforme({ grupo: "1ESOA", materia: "MATE1", pestana: 42 }),
+    "informe.html?grupo=1ESOA&materia=MATE1&pestana=42"
+  );
+  // Los valores que lleva la clave se escapan, no se cuelan en la dirección.
+  assert.equal(
+    urlInforme({ grupo: "1 ES&O", materia: "M/A", pestana: 7 }),
+    "informe.html?grupo=1%20ES%26O&materia=M%2FA&pestana=7"
+  );
+  // Sin pestaña no hay dirección: no se inventa.
+  assert.equal(urlInforme({ grupo: "1ESOA", materia: "MATE1", pestana: 0 }), "");
 });
 
 // Revisión R3-001: la pantalla del grupo recibe la misma fila que pinta Inicio

@@ -77,3 +77,18 @@ test("los módulos que carga popup.html existen y las pantallas están todas (S1
     assert.ok(ids.has(pantalla), `falta el elemento ${pantalla}`);
   }
 });
+
+// --- T6: el panel abre el informe en su propia pestaña (S2, S7, RU-02) ---
+
+test("«Generar PDF» abre el informe en una pestaña nueva de la extensión con la clave del grupo y la pestaña de Séneca (T6, RU-02)", () => {
+  // Una pestaña nueva de la extensión, sin permiso `tabs` ni `downloads`: basta
+  // `chrome.tabs.create` con una dirección propia del paquete.
+  assert.match(popup, /chrome\.tabs\.create\(/);
+  assert.match(popup, /chrome\.runtime\.getURL\(\s*Pantallas\.urlInforme\(/);
+  // La dirección lleva la pestaña de Séneca desde la que se lee (tab.id).
+  assert.match(popup, /Pantallas\.urlInforme\(\{\s*[\s\S]{0,120}pestana:\s*tab\.id/);
+  // Y el botón de la pantalla del informe es el que la abre.
+  assert.match(popup, /dom\.generarPdf\.addEventListener\("click"/);
+  // El grupo elegido en Inicio es el que viaja al informe.
+  assert.match(popup, /grupoElegido/);
+});

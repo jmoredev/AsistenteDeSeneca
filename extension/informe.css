@@ -1,0 +1,236 @@
+/* Hoja de la pestaña del «Informe inicial» (T6, design/system.md).
+   Los mismos tokens que el panel (design/system.md §2 y §3), en una página más
+   ancha porque aquí cabe el informe, no el panel de 320 px. Todo en rem para
+   que el tamaño de texto elegido (RU-06) escale la página entera. */
+
+:root {
+  --fondo: #ffffff;
+  --texto: #1a1a1a;
+  --texto-suave: #444444;
+  --acento: #1d4e89;
+  --acento-hover: #173f6f;
+  --superficie: #f4f6f9;
+  --tenue: #eef2f8;
+  --linea: #c8d0dc;
+  --borde-control: #6b7a8d;
+  --error: #8a1c1c;
+  --error-fondo: #fdecec;
+  --exito: #14563a;
+  --exito-fondo: #e6f2ea;
+  --aviso-fondo: #fff3cd;
+  --aviso-borde: #8a6d00;
+  --deshabilitado-texto: #4a4a4a;
+  --deshabilitado-fondo: #ececec;
+  --deshabilitado-borde: #7a7a7a;
+  --foco: #0b3d6b;
+
+  --fuente-xs: 0.875rem;
+  --fuente-sm: 1rem;
+  --fuente-md: 1.125rem;
+  --fuente-lg: 1.375rem;
+  --fuente-xl: 1.625rem;
+
+  --esp-4: 4px;
+  --esp-8: 8px;
+  --esp-12: 12px;
+  --esp-16: 16px;
+  --esp-24: 24px;
+  --esp-32: 32px;
+  --esp-48: 48px;
+
+  --radio-control: 8px;
+  --radio-bloque: 6px;
+  --grosor-control: 2px;
+  --objetivo-min: 44px;
+  --objetivo-secundario: 48px;
+  --objetivo-primario: 56px;
+  --movimiento: 120ms;
+  --ancho-informe: 640px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--superficie);
+}
+
+body {
+  margin: 0;
+  padding: var(--esp-32) var(--esp-16) var(--esp-48);
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  font-size: var(--fuente-md);
+  line-height: 1.55;
+  color: var(--texto);
+  background: var(--superficie);
+}
+
+.informe {
+  max-width: var(--ancho-informe);
+  margin: 0 auto;
+  padding: var(--esp-32);
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-bloque);
+}
+
+.cabecera {
+  margin-bottom: var(--esp-24);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--fuente-xl);
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.sub,
+.nota,
+.nombre-archivo {
+  margin: var(--esp-8) 0 0;
+  font-size: var(--fuente-sm);
+  color: var(--texto-suave);
+}
+
+.estado {
+  margin-top: var(--esp-24);
+  padding: var(--esp-16);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+}
+
+.estado-titulo {
+  margin: 0 0 var(--esp-8);
+  font-size: var(--fuente-lg);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--acento);
+}
+
+.progreso {
+  margin: 0 0 var(--esp-12);
+  font-size: var(--fuente-md);
+}
+
+.barra {
+  display: block;
+  width: 100%;
+  height: var(--esp-16);
+  margin: 0 0 var(--esp-16);
+  accent-color: var(--acento);
+}
+
+.estado-resultado {
+  background: var(--exito-fondo);
+  border-color: var(--exito);
+}
+
+.estado-resultado .estado-titulo {
+  color: var(--exito);
+}
+
+.estado-error {
+  background: var(--error-fondo);
+  border-color: var(--error);
+}
+
+.estado-error .estado-titulo {
+  color: var(--error);
+}
+
+.mensaje {
+  margin: 0 0 var(--esp-16);
+  font-size: var(--fuente-md);
+}
+
+.aviso {
+  margin: var(--esp-8) 0 var(--esp-16);
+  padding: var(--esp-12);
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--radio-bloque);
+  background: var(--aviso-fondo);
+  color: var(--texto);
+  font-size: var(--fuente-sm);
+}
+
+button {
+  display: block;
+  width: 100%;
+  min-height: var(--objetivo-min);
+  margin-top: var(--esp-8);
+  padding: var(--esp-8) var(--esp-12);
+  font-family: inherit;
+  font-size: var(--fuente-md);
+  font-weight: 600;
+  line-height: 1.3;
+  border-radius: var(--radio-control);
+  border: var(--grosor-control) solid transparent;
+  cursor: pointer;
+  transition: background-color var(--movimiento) linear, color var(--movimiento) linear;
+}
+
+/* Una sola acción principal por pantalla (design/system.md §4). */
+.primario {
+  min-height: var(--objetivo-primario);
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--fondo);
+}
+
+.primario:hover,
+.primario:active {
+  background: var(--acento-hover);
+  border-color: var(--acento-hover);
+}
+
+.secundario {
+  min-height: var(--objetivo-secundario);
+  background: var(--fondo);
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.secundario:hover,
+.secundario:active {
+  background: var(--tenue);
+}
+
+button:disabled {
+  background: var(--deshabilitado-fondo);
+  border-color: var(--deshabilitado-borde);
+  color: var(--deshabilitado-texto);
+  cursor: default;
+}
+
+/* Anillo de foco con hueco blanco (design/system.md §9). */
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--fondo);
+}
+
+footer {
+  max-width: var(--ancho-informe);
+  margin: var(--esp-24) auto 0;
+  font-size: var(--fuente-xs);
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+footer p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}

@@ -447,7 +447,9 @@ const CURSOS_EXPEDIENTE = [
 // orden de fila (L34), cada uno con su `C_ANNO`. También el `X_ALUMNO` oculto
 // de la pantalla (L23).
 //
-// Opciones: `cursos` (`[{ anno, tipo, estado }]`) y `alumno`.
+// Opciones: `cursos` (`[{ anno, tipo, estado, estudios, centro, pruAcc }]`),
+// `alumno` y `pruAcc` (números de fila, desde 1, que llevan `PRUACC=1`; L23:
+// ese expediente se detalla con `RegDetExpElePruAcc`).
 function expedienteDeAlumno(opciones = {}) {
   const cursos = opciones.cursos === undefined ? CURSOS_EXPEDIENTE : opciones.cursos;
   const alumno = opciones.alumno || "420001";
@@ -467,14 +469,17 @@ function expedienteDeAlumno(opciones = {}) {
   });
 
   // Como en la pantalla real, los parámetros de cada fila van en un campo
-  // oculto fuera de la tabla: `OpEmergenteN` para la fila N.
+  // oculto fuera de la tabla: `OpEmergenteN` para la fila N. `PRUACC=1` marca
+  // los expedientes de pruebas de acceso (L23).
+  const filasPruAcc = opciones.pruAcc || [];
   const parametrosDeFila = cursos.map((curso, i) => {
     const numero = i + 1;
+    const pruAcc = curso.pruAcc === true || filasPruAcc.includes(numero) ? "1" : "0";
     return oculto(
       "OpEmergente" + numero,
       [
         "X_TIPOEXP=" + curso.tipo,
-        "PRUACC=0",
+        "PRUACC=" + pruAcc,
         "C_ANNO=" + curso.anno,
         "HEREDAR_ACC=S",
         "NUM_FILA=" + numero,
