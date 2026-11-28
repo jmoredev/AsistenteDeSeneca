@@ -104,7 +104,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
 | T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | cerrada (L36) |
-| T7 | — | prueba en vivo del propietario | pendiente |
+| T7 | — | prueba en vivo del propietario | superada (L57) |
 
 ## Log
 
@@ -505,3 +505,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   usa. Se añade «Nacionalidad» a Datos personales con el texto de la opción
   elegida de `PAIS_ALUM`; una segunda nacionalidad, pendiente de saber dónde
   la muestra Séneca.
+- **L57** Prueba en vivo del propietario: «Funciona perfectamente» (T7 superada:
+  colores, filas en curso/EOI, media, nacionalidad). Pregunta: por qué la
+  pestaña nueva y si puede usar Séneca mientras se genera. Respuesta: L39 (el
+  panel se cierra al perder el foco) y RF-15 (peticiones en segundo plano sin
+  tocar la vista); usar Séneca a la vez no está probado en vivo.
