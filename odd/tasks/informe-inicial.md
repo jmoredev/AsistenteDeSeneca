@@ -393,3 +393,5 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `edfc18c..dbd2f16`, código de T5 sin el motor de terceros, que no cabía)
   pide R3-001: aplicar L40 en la plantilla. Se aplica con el campo
   `especialidad` en datos y plantilla («—» hasta localizar su origen).
+- **L42** (verbatim): «Viene dentro del detalle del expediente en un campo que
+  pone Curso». La especialidad es la etiqueta «Curso» de `RegDetExpEle` (L30).
