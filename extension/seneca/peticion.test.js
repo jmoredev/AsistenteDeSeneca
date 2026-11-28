@@ -467,3 +467,146 @@ test("PRESERVE: obtenerPantalla mantiene su informe y su petición tras T10 (S3,
       "     → https://seneca.juntadeandalucia.es/seneca/nav/<token>",
   ]);
 });
+
+// --- T6: un GET que devuelve bytes (la foto), con las mismas salvaguardas ---
+
+const { pedirBytes, leerBytes, bytesDeBase64, MENSAJE_PESTANA } = require("./peticion.js");
+
+// Un PNG inventado: solo la firma del formato.
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+
+function respuestaDeBytes(extra) {
+  return {
+    type: "basic",
+    status: 200,
+    ok: true,
+    url: `${ORIGEN_SENECA}/seneca/jsp/fotos/f.jpg`,
+    headers: { get: (nombre) => (nombre === "content-type" ? "image/png" : null) },
+    async arrayBuffer() {
+      return PNG.buffer.slice(0);
+    },
+    ...(extra || {}),
+  };
+}
+
+async function conFetchSimulado(respuestas, hacer) {
+  const llamadas = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, opciones) => {
+    llamadas.push({ url, opciones });
+    const siguiente = respuestas[llamadas.length - 1];
+    if (siguiente instanceof Error) throw siguiente;
+    return siguiente;
+  };
+  try {
+    return { resultado: await hacer(), llamadas };
+  } finally {
+    if (original === undefined) delete globalThis.fetch;
+    else globalThis.fetch = original;
+  }
+}
+
+test("bytesDeBase64 devuelve los mismos bytes que se codificaron (RP-07)", () => {
+  assert.deepEqual(bytesDeBase64(""), new Uint8Array(0));
+  assert.deepEqual(bytesDeBase64(Buffer.from(PNG).toString("base64")), PNG);
+  assert.deepEqual(bytesDeBase64(null), new Uint8Array(0));
+});
+
+test("la foto se pide con un GET sin POST, sin seguir saltos a ciegas y con la respuesta en base64 (RF-15, RP-07, R3-003)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/jsp/fotos/f.jpg`;
+  const { resultado, llamadas } = await conFetchSimulado([respuestaDeBytes()], () => leerBytes(url, ESPERA_MS));
+
+  // Un único GET desde el marco de Séneca: sin método, con la cookie de sesión
+  // y sin caché. Primero con `redirect: "manual"` (R3-003): un salto no se
+  // sigue sin comprobar antes el origen.
+  assert.equal(llamadas.length, 1);
+  assert.equal(llamadas[0].url, url);
+  assert.equal(llamadas[0].opciones.method, undefined);
+  assert.equal(llamadas[0].opciones.redirect, "manual");
+  assert.equal(llamadas[0].opciones.credentials, "include");
+  assert.equal(llamadas[0].opciones.cache, "no-store");
+
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.tipo, "image/png");
+  assert.deepEqual(bytesDeBase64(resultado.base64), PNG);
+});
+
+test("si Séneca redirige la foto se sigue una vez y el origen final se comprueba fuera (R3-003)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/jsp/fotos/f.jpg`;
+  const opaca = { type: "opaqueredirect", status: 0, ok: false, url: "", headers: { get: () => null } };
+  const { resultado, llamadas } = await conFetchSimulado([opaca, respuestaDeBytes()], () => leerBytes(url, ESPERA_MS));
+
+  assert.deepEqual(
+    llamadas.map((llamada) => llamada.opciones.redirect),
+    ["manual", "follow"]
+  );
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.final, `${ORIGEN_SENECA}/seneca/jsp/fotos/f.jpg`);
+});
+
+test("pedirBytes solo pide direcciones de Séneca, descarta respuestas de fuera y no toca el POST (RP-07)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/acciones/Foto?rndval=1`;
+  // La función inyectada devuelve ya el salto leído (sin la vista: una foto no
+  // cambia la pantalla del docente).
+  const sonda = (extra) => ({
+    final: url,
+    estado: 200,
+    ok: true,
+    tipo: "image/png",
+    base64: Buffer.from(PNG).toString("base64"),
+    ...(extra || {}),
+  });
+
+  const sano = await conSondaSimulada(
+    () => sonda(),
+    () => pedirBytes(42, 7, url)
+  );
+  assert.equal(sano.resultado.ok, true);
+  assert.equal(sano.resultado.tipo, "image/png");
+  assert.deepEqual(sano.resultado.bytes, PNG);
+  // El mismo camino de siempre: un GET de 20 s desde el marco de Séneca.
+  assert.deepEqual(sano.pedidos, [{ frameId: 7, url, espera: ESPERA_MS, metodo: undefined }]);
+
+  // Una dirección de otra web no se pide nunca.
+  const ajena = await conSondaSimulada(
+    () => {
+      throw new Error("no se debe pedir");
+    },
+    () => pedirBytes(42, 7, "https://ejemplo.com/foto.jpg")
+  );
+  assert.equal(ajena.resultado.ok, false);
+  assert.equal(ajena.resultado.motivo, "bloqueado");
+  assert.deepEqual(ajena.pedidos, []);
+
+  // Una respuesta que acaba fuera de Séneca se descarta sin leer sus bytes.
+  const fuera = await conSondaSimulada(
+    () => sonda({ final: "https://ejemplo.com/foto.jpg" }),
+    () => pedirBytes(42, 7, url)
+  );
+  assert.equal(fuera.resultado.ok, false);
+  assert.equal(fuera.resultado.motivo, "fuera-de-seneca");
+  assert.equal(fuera.resultado.bytes.length, 0);
+  assert.equal(fuera.resultado.error, AVISO_RESPUESTA_AJENA);
+});
+
+test("si la pestaña de Séneca ya no está, pedirBytes lo dice sin inventar nada (RF-18, RU-01)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/acciones/Foto?rndval=1`;
+  const original = globalThis.chrome;
+  globalThis.chrome = {
+    scripting: {
+      async executeScript() {
+        throw new Error("No tab with id: 42.");
+      },
+    },
+  };
+  try {
+    const resultado = await pedirBytes(42, 7, url);
+    assert.equal(resultado.ok, false);
+    assert.equal(resultado.motivo, "pestana");
+    assert.equal(resultado.error, MENSAJE_PESTANA);
+    assert.match(resultado.error, /pestaña de Séneca/);
+  } finally {
+    if (original === undefined) delete globalThis.chrome;
+    else globalThis.chrome = original;
+  }
+});
