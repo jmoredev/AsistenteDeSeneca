@@ -587,12 +587,25 @@ const CABECERAS_DETALLE = [
   "Calificaciones",
 ];
 
+// Estados de matrícula de cada año académico (L49, L50): «Repite» no supera el
+// curso, «Promociona» sí y «Obtiene Título» cierra la enseñanza. El año que se
+// cursa llega con el estado vacío y sin calificar (L30).
+const ESTADOS_MATRICULA = {
+  repite: "Repite",
+  promociona: "Promociona",
+  titulo: "Obtiene Título",
+  enCurso: "",
+};
+
+// Un año de FP «Promociona» solo trae reevaluadas las materias suspensas: las
+// demás llegan con la calificación vacía y conservan la del año anterior
+// (L49, L50). Un año de ESO o Bachillerato se repite entero.
 const CURSOS_DETALLE = [
   {
     tipo: "1",
     curso: "1ESO",
     anno: "2022",
-    estado: "Matriculado",
+    estado: ESTADOS_MATRICULA.promociona,
     centro: "Centro Inventado Uno",
     materias: [
       { grupo: "Grupo A", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "7" },
@@ -605,7 +618,7 @@ const CURSOS_DETALLE = [
     tipo: "2",
     curso: "2ESO",
     anno: "2023",
-    estado: "Matriculado",
+    estado: ESTADOS_MATRICULA.promociona,
     centro: "Centro Inventado Uno",
     materias: [
       { grupo: "Grupo B", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "Exento" },
@@ -613,11 +626,12 @@ const CURSOS_DETALLE = [
     ],
   },
   {
-    // Segunda matrícula del mismo curso y año, todavía sin calificar.
+    // Segunda matrícula del mismo curso y año, sin calificar y sin estado: no
+    // es un curso superado (L30).
     tipo: "3",
     curso: "2ESO",
     anno: "2023",
-    estado: "Matriculado",
+    estado: ESTADOS_MATRICULA.enCurso,
     centro: "Centro Inventado Uno",
     materias: [{ grupo: "Grupo C", materia: "Lengua", convocatoria: "", acs: "N", calificacion: "" }],
   },
@@ -626,12 +640,63 @@ const CURSOS_DETALLE = [
     tipo: "4",
     curso: "3ESO",
     anno: "2024",
-    estado: "Matriculado",
+    estado: ESTADOS_MATRICULA.enCurso,
     centro: "Centro Inventado Uno",
     materias: [
       { grupo: "Grupo D", materia: "Matemáticas", convocatoria: "", acs: "N", calificacion: "" },
       { grupo: "Grupo D", materia: "Lengua", convocatoria: "", acs: "N", calificacion: "" },
     ],
+  },
+];
+
+// El caso de FP de L50, con datos inventados: un curso «Repite» con las ocho
+// materias calificadas (algunas suspensas) y el año siguiente «Promociona» con
+// esas ocho más una nueva, de las que solo dos están reevaluadas, seis llegan
+// vacías (conservan la nota anterior) y una es no numérica. Después, el curso
+// que se está cursando, sin estado y sin notas.
+const CURSOS_DETALLE_FP = [
+  {
+    tipo: "1",
+    curso: "1.º GM - Informática",
+    anno: "2022",
+    estado: ESTADOS_MATRICULA.repite,
+    centro: "Centro Inventado FP",
+    materias: [
+      { grupo: "Grupo A", materia: "Sistemas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "4" },
+      { grupo: "Grupo A", materia: "Redes", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "5" },
+      { grupo: "Grupo A", materia: "Bases de datos", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "6" },
+      { grupo: "Grupo A", materia: "Programación", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "7" },
+      { grupo: "Grupo A", materia: "Entornos de desarrollo", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "8" },
+      { grupo: "Grupo A", materia: "Formación y orientación laboral", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "9" },
+      { grupo: "Grupo A", materia: "Hardware", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "3" },
+      { grupo: "Grupo A", materia: "Ofimática", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "6" },
+    ],
+  },
+  {
+    tipo: "2",
+    curso: "1.º GM - Informática",
+    anno: "2023",
+    estado: ESTADOS_MATRICULA.promociona,
+    centro: "Centro Inventado FP",
+    materias: [
+      { grupo: "Grupo A", materia: "Sistemas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "10" },
+      { grupo: "Grupo A", materia: "Redes", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "7" },
+      { grupo: "Grupo A", materia: "Bases de datos", convocatoria: "", acs: "N", calificacion: "" },
+      { grupo: "Grupo A", materia: "Programación", convocatoria: "", acs: "N", calificacion: "" },
+      { grupo: "Grupo A", materia: "Entornos de desarrollo", convocatoria: "", acs: "N", calificacion: "" },
+      { grupo: "Grupo A", materia: "Formación y orientación laboral", convocatoria: "", acs: "N", calificacion: "" },
+      { grupo: "Grupo A", materia: "Hardware", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "Convalidada" },
+      { grupo: "Grupo A", materia: "Ofimática", convocatoria: "", acs: "N", calificacion: "" },
+      { grupo: "Grupo A", materia: "Módulo nuevo", convocatoria: "", acs: "N", calificacion: "" },
+    ],
+  },
+  {
+    tipo: "3",
+    curso: "2.º GM - Informática",
+    anno: "2024",
+    estado: ESTADOS_MATRICULA.enCurso,
+    centro: "Centro Inventado FP",
+    materias: [{ grupo: "Grupo B", materia: "Proyecto", convocatoria: "", acs: "N", calificacion: "" }],
   },
 ];
 
@@ -647,8 +712,12 @@ function celdaDetalle(texto, extra) {
 
 // Pantalla «RegDetExpEle»: una `table.TableData` con las diez cabeceras y una
 // fila por materia; las cinco primeras columnas de cada matrícula llevan
-// `rowspan`. Opciones: `cursos` ([{ tipo, curso, anno, estado, centro,
-// materias: [{ grupo, materia, convocatoria, acs, calificacion }] }]).
+// `rowspan`. Cada matrícula trae su «Estado de matrícula» (`estado`: «Repite»,
+// «Promociona», «Obtiene Título» o vacío; ver ESTADOS_MATRICULA) y sus materias
+// pueden llegar sin calificar (`calificacion: ""`, como el año «Promociona» de
+// FP de L50 y el curso que se cursa).
+// Opciones: `cursos` ([{ tipo, curso, anno, estado, centro, materias: [{
+// grupo, materia, convocatoria, acs, calificacion }] }]).
 function detalleDeExpediente(opciones = {}) {
   const cursos = opciones.cursos === undefined ? CURSOS_DETALLE : opciones.cursos;
   const filas = [];
@@ -698,7 +767,9 @@ module.exports = {
   CAMPOS_FICHA,
   CURSOS,
   CURSOS_DETALLE,
+  CURSOS_DETALLE_FP,
   CURSOS_EXPEDIENTE,
+  ESTADOS_MATRICULA,
   ETIQUETAS_MEDICAS,
   GRUPOS,
   OFERTAS,

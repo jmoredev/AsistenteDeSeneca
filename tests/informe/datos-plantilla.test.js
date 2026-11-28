@@ -30,7 +30,7 @@ function alumno(extra) {
       medicos: [],
       foto: { hay: false, src: "" },
     },
-    expediente: [{ centro: "IES Sintético", estudios: "ESO", estado: "Titula" }],
+    expediente: [{ centro: "IES Sintético", estudios: "ESO", estado: "Titula", finalizacion: "2022/2023" }],
     nota: { valor: "7,45", origen: "seneca", repetidor: false },
     foto: null,
     ...extra,
@@ -54,7 +54,16 @@ test("datosParaPlantilla arma el documento de la plantilla con el grupo, la fech
       municipio: "Municipio Inventado",
       emancipado: "No",
       medicos: [],
-      expediente: [{ centro: "IES Sintético", estudios: "ESO", especialidad: SIN_DATO, estado: "Titula", noTitula: false }],
+      expediente: [
+        {
+          centro: "IES Sintético",
+          estudios: "ESO",
+          especialidad: SIN_DATO,
+          estado: "Titula",
+          finalizacion: "2022/2023",
+          noTitula: false,
+        },
+      ],
       ultimoCurso: { curso: SIN_DATO, anno: SIN_DATO, centro: SIN_DATO },
       notaMedia: "7,45",
       notaMediaOrigen: "Séneca",
@@ -90,7 +99,9 @@ test("datosParaPlantilla cambia por «—» todo lo que el adaptador no ha extra
   assert.equal(datos.notaMedia, SIN_DATO);
   assert.equal(datos.notaMediaOrigen, "");
   // Sin expediente no se inventa una fila: se imprime una fila de «—».
-  assert.deepEqual(datos.expediente, [{ centro: SIN_DATO, estudios: SIN_DATO, especialidad: SIN_DATO, estado: SIN_DATO, noTitula: false }]);
+  assert.deepEqual(datos.expediente, [
+    { centro: SIN_DATO, estudios: SIN_DATO, especialidad: SIN_DATO, estado: SIN_DATO, finalizacion: SIN_DATO, noTitula: false },
+  ]);
   // Sin último curso, sus tres datos se señalan (L40).
   assert.deepEqual(datos.ultimoCurso, { curso: SIN_DATO, anno: SIN_DATO, centro: SIN_DATO });
 
@@ -109,16 +120,16 @@ test("datosParaPlantilla cambia por «—» todo lo que el adaptador no ha extra
 test("datosParaPlantilla lleva el último curso, la especialidad de cada fila y marca solo las no tituladas (L40, L42)", () => {
   const conDatos = alumno({
     expediente: [
-      { centro: "IES Sintético", estudios: "ESO", estado: "Titula" },
-      { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: " No Titula " },
+      { centro: "IES Sintético", estudios: "ESO", estado: "Titula", finalizacion: "2021/2022" },
+      { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: " No Titula ", finalizacion: "En curso" },
     ],
     ultimoCurso: { curso: "1.º GM - Informática Inventada", anno: "2024/2025", centro: "IES Sintético" },
   });
   const [datos] = plantilla.datosParaPlantilla(GRUPO, [conDatos], { fecha: "2026-11-27" }).datos.alumnos;
   assert.deepEqual(datos.ultimoCurso, { curso: "1.º GM - Informática Inventada", anno: "2024/2025", centro: "IES Sintético" });
   assert.deepEqual(datos.expediente, [
-    { centro: "IES Sintético", estudios: "ESO", especialidad: SIN_DATO, estado: "Titula", noTitula: false },
-    { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: "No Titula", noTitula: true },
+    { centro: "IES Sintético", estudios: "ESO", especialidad: SIN_DATO, estado: "Titula", finalizacion: "2021/2022", noTitula: false },
+    { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: "No Titula", finalizacion: "En curso", noTitula: true },
   ]);
   // Solo «No titula» se resalta: ni su contrario ni otros estados se marcan.
   for (const estado of ["Titula", "No matriculado", "Matriculado", ""]) {
@@ -126,6 +137,20 @@ test("datosParaPlantilla lleva el último curso, la especialidad de cada fila y 
     const [fila] = plantilla.datosParaPlantilla(GRUPO, [otra], { fecha: "2026-11-27" }).datos.alumnos[0].expediente;
     assert.equal(fila.noTitula, false, `estado ${JSON.stringify(estado)}`);
   }
+});
+
+// --- Regla: el año académico de finalización de cada enseñanza (L48) ---
+
+test("datosParaPlantilla lleva el año de finalización de cada fila y señala su hueco con «—» (L48, RF-17)", () => {
+  const conAnno = alumno({
+    expediente: [
+      { centro: "IES Sintético", estudios: "ESO", estado: "Titula", finalizacion: "2022/2023" },
+      { centro: "IES Sintético", estudios: "Ciclo", estado: "*", finalizacion: "En curso" },
+      { centro: "IES Sintético", estudios: "Bachillerato", estado: "Titula" },
+    ],
+  });
+  const [datos] = plantilla.datosParaPlantilla(GRUPO, [conAnno], { fecha: "2026-11-27" }).datos.alumnos;
+  assert.deepEqual(datos.expediente.map((fila) => fila.finalizacion), ["2022/2023", "En curso", SIN_DATO]);
 });
 
 // --- Regla: la fecha de nacimiento no viaja al informe (S3, RP-05) ---

@@ -22,8 +22,13 @@
 //             Estudios, Estado) leídas por el TEXTO de la cabecera, que lleva
 //             delante la casilla de selección (L47).
 //   L30       detalle (`RegDetExpEle`): cols. 0-4 agrupadas con `rowspan`,
-//             cols. 5-9 una fila por materia.
+//             cols. 5-9 una fila por materia y, en la col. 3, el «Estado de
+//             matrícula» de cada año (L49). Las columnas se leen por el TEXTO
+//             de su cabecera, igual que las del expediente (L47).
 //   L26, L37  «Notas medias» (`RegNotaMediaExpAlu`): una fila por media.
+//   L49, L50  último curso realizado y media: curso superado («Promociona» u
+//             «Obtiene Título»), media del año en ESO/Bachillerato/Primaria y
+//             de todos los años del curso en FP (L50).
 
 (function (raiz) {
   const enNode = typeof module === "object" && module.exports && typeof require === "function";
@@ -45,13 +50,21 @@
     "Presenta intolerancias alimenticias",
   ];
 
-  // Columnas del detalle del expediente (L30), en el orden de la tabla.
-  const COL_CURSO = 1;
-  const COL_ANNO = 2;
-  const COL_CENTRO = 4;
-  const COL_MATERIA = 6;
-  const COL_CONVOCATORIA = 7;
-  const COL_CALIFICACION = 9;
+  // Columnas del detalle del expediente (L30), por el TEXTO de su cabecera y
+  // con la posición de la tabla como respaldo si la cabecera no aparece. La
+  // tabla real lleva las diez; el adaptador necesita estas.
+  const COLUMNAS_DETALLE = [
+    ["tipo", "tipo de expediente", 0],
+    ["curso", "curso", 1],
+    ["anno", "ano academico", 2],
+    ["estadoMatricula", "estado de matricula", 3],
+    ["centro", "centro", 4],
+    ["grupo", "grupo de materias", 5],
+    ["materia", "materias", 6],
+    ["convocatoria", "convocatoria", 7],
+    ["acs", "acs", 8],
+    ["calificacion", "calificaciones", 9],
+  ];
 
   // --- Ayudantes de marcado ---
 
@@ -63,6 +76,7 @@
   const RE_TEXTAREA = new RegExp("<textarea\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/textarea>", "gi");
   const RE_FILA = new RegExp("<tr\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/tr>", "gi");
   const RE_CELDA = new RegExp("<t[dh]\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/t[dh]>", "gi");
+  const RE_CABECERA = new RegExp("<th\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/th>", "gi");
   const RE_TABLA = new RegExp("<table\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/table>", "gi");
   // Una celda con controles dentro no es la pregunta: es la respuesta.
   const RE_CONTROL = /<(?:input|textarea|select|button)\b/i;
@@ -360,9 +374,22 @@
     for (const tabla of String(html).matchAll(RE_TABLA)) {
       if (!tieneClase(atributo(tabla[1], "class"), "TableData")) continue;
       const filas = expandirFilas(tabla[2]);
-      if (filas.length > 0) return filas;
+      if (filas.length === 0) continue;
+      const cabeceras = Array.from(tabla[2].matchAll(RE_CABECERA), (m) => limpiar(textoVisible(m[2])));
+      return { cabeceras, filas };
     }
-    return [];
+    return { cabeceras: [], filas: [] };
+  }
+
+  // Índice de cada columna del detalle: por el texto de su cabecera y, si no
+  // está, por la posición documentada en L30 (nunca por la de al lado).
+  function columnasDelDetalle(cabeceras) {
+    const indices = {};
+    for (const [campo, esperada, porDefecto] of COLUMNAS_DETALLE) {
+      const encontrada = (cabeceras || []).findIndex((cabecera) => normalizar(cabecera) === esperada);
+      indices[campo] = encontrada === -1 ? porDefecto : encontrada;
+    }
+    return indices;
   }
 
   function celda(fila, columna) {
@@ -370,25 +397,33 @@
   }
 
   // Un curso por curso+año (L30: una misma enseñanza puede traer dos
-  // matrículas del mismo año, una de ellas sin notas), con sus materias en el
-  // orden de la tabla y los cursos en orden ascendente de año.
+  // matrículas del mismo año, una de ellas sin notas), con su «Estado de
+  // matrícula» (L49) y sus materias en el orden de la tabla, y los cursos en
+  // orden ascendente de año. Del estado de una matrícula repetida en el mismo
+  // año manda el primero que no esté vacío.
   function cursosDelDetalle(html) {
+    const tabla = rejillaDelDetalle(html);
+    const columnas = columnasDelDetalle(tabla.cabeceras);
     const cursos = [];
     const porClave = new Map();
-    for (const fila of rejillaDelDetalle(html)) {
-      const curso = celda(fila, COL_CURSO);
-      const anno = celda(fila, COL_ANNO);
-      const materia = celda(fila, COL_MATERIA);
-      const convocatoria = celda(fila, COL_CONVOCATORIA);
-      const calificacion = celda(fila, COL_CALIFICACION);
+    for (const fila of tabla.filas) {
+      const curso = celda(fila, columnas.curso);
+      const anno = celda(fila, columnas.anno);
+      const materia = celda(fila, columnas.materia);
+      const convocatoria = celda(fila, columnas.convocatoria);
+      const calificacion = celda(fila, columnas.calificacion);
+      const estado = celda(fila, columnas.estadoMatricula);
+      const tipo = celda(fila, columnas.tipo);
       if (curso === "" && anno === "" && materia === "") continue;
 
       const clave = curso + "\u0000" + anno;
       let entrada = porClave.get(clave);
       if (!entrada) {
-        entrada = { curso, anno, materias: [] };
+        entrada = { tipo, curso, anno, estado, materias: [] };
         porClave.set(clave, entrada);
         cursos.push(entrada);
+      } else if (entrada.estado === "" && estado !== "") {
+        entrada.estado = estado;
       }
       if (materia !== "" || convocatoria !== "" || calificacion !== "") {
         entrada.materias.push({ materia, convocatoria, calificacion });
@@ -418,10 +453,12 @@
   // aparte para no cambiar la forma de `cursosDelDetalle`, que ya se publicó.
   function cursosConCentro(html) {
     const cursos = cursosDelDetalle(html);
+    const tabla = rejillaDelDetalle(html);
+    const columnas = columnasDelDetalle(tabla.cabeceras);
     const centros = new Map();
-    for (const fila of rejillaDelDetalle(html)) {
-      const clave = celda(fila, COL_CURSO) + "\u0000" + celda(fila, COL_ANNO);
-      const centro = celda(fila, COL_CENTRO);
+    for (const fila of tabla.filas) {
+      const clave = celda(fila, columnas.curso) + "\u0000" + celda(fila, columnas.anno);
+      const centro = celda(fila, columnas.centro);
       if (centro === "") continue;
       if (!centros.has(clave)) centros.set(clave, centro);
     }
@@ -439,7 +476,111 @@
     return texto.includes("ciclo") || texto.includes("bachillerato");
   }
 
-  // --- Media de un curso (L20, L29, L31) ---
+  // --- Estado de matrícula, último curso realizado y media (L49, L50) ---
+
+  // El «Estado de matrícula» de cada año, sin mayúsculas ni tildes: «Repite»
+  // no supera el curso, «Promociona» sí y «Obtiene Título» cierra la
+  // enseñanza (L49). Cualquier otra cosa —«Matriculado», vacío— no dice nada.
+  function clasificarEstado(texto) {
+    const estado = normalizar(texto);
+    if (estado === "") return "";
+    if (estado.includes("repite")) return "repite";
+    if (estado.includes("promociona")) return "promociona";
+    if (estado.includes("titulo")) return "titulo";
+    return "otro";
+  }
+
+  function esCursoSuperado(curso) {
+    const estado = clasificarEstado(curso && curso.estado);
+    return estado === "promociona" || estado === "titulo";
+  }
+
+  // El curso superado MÁS RECIENTE del detalle (L49). Los cursos llegan en
+  // orden ascendente de año, así que se busca desde el final.
+  function cursoSuperadoDe(cursos) {
+    const lista = Array.isArray(cursos) ? cursos : [];
+    for (let indice = lista.length - 1; indice >= 0; indice -= 1) {
+      if (esCursoSuperado(lista[indice])) return lista[indice];
+    }
+    return null;
+  }
+
+  // Repetidor: el curso que se está cursando ya aparece en un año anterior con
+  // «Repite» (L49). El curso actual es la última entrada del detalle.
+  function esRepetidor(cursos) {
+    const lista = Array.isArray(cursos) ? cursos : [];
+    const actual = lista[lista.length - 1];
+    if (!actual || actual.curso === "") return false;
+    const annoActual = annoDe(actual);
+    return lista.some(
+      (cada) =>
+        cada !== actual &&
+        cada.curso === actual.curso &&
+        annoDe(cada) < annoActual &&
+        clasificarEstado(cada.estado) === "repite"
+    );
+  }
+
+  // Marcas de la formación profesional en los textos de la enseñanza (L49):
+  // el «Tipo de expediente», el «Curso» y los «Estudios» del expediente. Se
+  // reconocen sin mayúsculas ni tildes. «GM» y «GS» a secas no valen: son
+  // siglas que también aparecen en otros nombres, así que la FP se reconoce
+  // por las palabras de S3 y por «técnico», que es como empiezan los títulos.
+  const MARCAS_FP = ["ciclo", "formacion profesional", "grado medio", "grado superior"];
+  const RE_FP_ABREVIADA = /(?:^|[^a-z])(?:c\.?\s*f\.?|f\.?\s*p\.?)(?:[^a-z]|$)/;
+  const RE_FP_TECNICO = /(?:^|[^a-z])tecnico(?:[^a-z]|$)/;
+
+  function esFormacionProfesional(textos) {
+    const lista = Array.isArray(textos) ? textos : [textos];
+    for (const texto of lista) {
+      const limpio = normalizar(texto);
+      if (limpio === "") continue;
+      if (MARCAS_FP.some((marca) => limpio.includes(marca))) return true;
+      if (RE_FP_ABREVIADA.test(limpio)) return true;
+      if (RE_FP_TECNICO.test(limpio)) return true;
+    }
+    return false;
+  }
+
+  // Los textos de una enseñanza con los que se decide si es FP: sus estudios,
+  // el nombre de cada curso (lleva la especialidad, L42) y el tipo de
+  // expediente de cada matrícula (L30).
+  function textosDeEnsenanza(cursos, estudios) {
+    const textos = [estudios];
+    for (const curso of Array.isArray(cursos) ? cursos : []) {
+      textos.push(curso.curso, curso.tipo);
+    }
+    return textos;
+  }
+
+  // La media del curso superado (L49): en ESO, Bachillerato y Primaria, solo
+  // el año que promociona; en FP, todos los años de ese curso hasta el que
+  // promociona, con la nota numérica más reciente de cada materia.
+  function mediaDeCursoSuperado(datos) {
+    const opciones = datos || {};
+    const cursos = Array.isArray(opciones.cursos) ? opciones.cursos : [];
+    const superado = cursoSuperadoDe(cursos);
+    if (!superado) return null;
+    if (!esFormacionProfesional(textosDeEnsenanza(cursos, opciones.estudios))) return mediaDeCurso(superado);
+
+    // Los años del mismo curso hasta el superado, en orden ascendente: al
+    // recorrerlos así, la última nota numérica de cada materia es la más
+    // reciente (L50: el año «Promociona» solo repite las reevaluadas).
+    const hasta = annoDe(superado);
+    const delMismoCurso = cursos
+      .map((curso, orden) => ({ curso, orden }))
+      .filter((cada) => cada.curso.curso === superado.curso && annoDe(cada.curso) <= hasta)
+      .sort((a, b) => annoDe(a.curso) - annoDe(b.curso) || a.orden - b.orden)
+      .map((cada) => cada.curso);
+
+    const materias = [];
+    for (const curso of delMismoCurso) {
+      for (const materia of curso.materias || []) materias.push(materia);
+    }
+    return mediaDeMaterias(materias);
+  }
+
+  // --- Media de un curso (L20, L30, L49) ---
 
   // Una calificación numérica; null para todo lo demás (Exento, Convalidada,
   // No presentado, vacía…), que no cuenta en la media.
@@ -451,10 +592,9 @@
 
   // Por materia cuenta la calificación de su última convocatoria (en el orden
   // de la tabla) que sea numérica; la media es la de las materias.
-  function mediaDeCurso(curso) {
-    const materias = curso && Array.isArray(curso.materias) ? curso.materias : [];
+  function mediaDeMaterias(materias) {
     const porMateria = new Map();
-    for (const fila of materias) {
+    for (const fila of Array.isArray(materias) ? materias : []) {
       const nota = notaNumerica(fila && fila.calificacion);
       if (nota === null) continue;
       porMateria.set(limpiar(fila.materia), nota);
@@ -463,6 +603,11 @@
     let suma = 0;
     for (const nota of porMateria.values()) suma += nota;
     return suma / porMateria.size;
+  }
+
+  function mediaDeCurso(curso) {
+    const materias = curso && Array.isArray(curso.materias) ? curso.materias : [];
+    return mediaDeMaterias(materias);
   }
 
   // --- Formato de la nota (L20, L31) ---
@@ -520,7 +665,7 @@
     return valor === "" ? null : valor;
   }
 
-  // --- Nota media del informe (S3, L25, L29, L31) ---
+  // --- Nota media del informe (S3, L25, L37, L49) ---
 
   // Acepta la pantalla de «Notas medias» o el valor suelto que da Séneca.
   function valorDeNotasMedias(anterior) {
@@ -534,27 +679,26 @@
     return { valor: SIN_DATO, origen: "ninguna", repetidor: repetidor === true };
   }
 
-  // Curso actual = el último del detalle. Con un curso del año académico
-  // anterior se calcula su media (y se avisa si es el mismo nivel: repetidor);
-  // si el actual es el primero de la enseñanza, se usa la nota media de Séneca
-  // de la enseñanza anterior; sin datos, «—».
+  // Curso actual = la última entrada del detalle. Con un curso superado se
+  // calcula su media con las reglas de L49 (ESO/Bachillerato/Primaria: solo el
+  // año que promociona; FP: todos los años de ese curso); si no hay ninguno
+  // —está en el primer curso de la enseñanza—, se usa la nota media de Séneca
+  // de la enseñanza anterior (L25, L29, L37). Sin datos, «—» (RF-17).
   function resolverNotaMedia(datos) {
     const opciones = datos || {};
     const cursos = cursosDelDetalle(opciones.detalleActual === undefined ? "" : opciones.detalleActual);
     if (cursos.length === 0) return sinNota(false);
 
-    const actual = cursos[cursos.length - 1];
-    const anterior = cursos.find((curso) => annoDe(curso) === annoDe(actual) - 1);
-    if (anterior) {
-      const repetidor = anterior.curso === actual.curso;
-      const media = mediaDeCurso(anterior);
+    const repetidor = esRepetidor(cursos);
+    if (cursoSuperadoDe(cursos)) {
+      const media = mediaDeCursoSuperado({ cursos, estudios: opciones.estudios });
       if (media === null) return sinNota(repetidor);
       return { valor: formatearNota(media), origen: "calculada", repetidor };
     }
 
     const deSeneca = valorDeNotasMedias(opciones.notasMediasAnterior);
-    if (deSeneca === null) return sinNota(false);
-    return { valor: normalizarNotaSeneca(deSeneca), origen: "seneca", repetidor: false };
+    if (deSeneca === null) return sinNota(repetidor);
+    return { valor: normalizarNotaSeneca(deSeneca), origen: "seneca", repetidor };
   }
 
   const api = {
@@ -564,6 +708,12 @@
     filasDeExpedienteInforme,
     cursosDelDetalle,
     cursosConCentro,
+    clasificarEstado,
+    esCursoSuperado,
+    cursoSuperadoDe,
+    esRepetidor,
+    esFormacionProfesional,
+    mediaDeCursoSuperado,
     esCicloOBachillerato,
     mediaDeCurso,
     notaMediaDeSeneca,

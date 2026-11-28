@@ -182,13 +182,30 @@ con **GET** a Séneca en segundo plano (tu vista de Séneca no cambia):
    datos médicos, y la **foto** (solo si la hay, solo desde Séneca y solo si la
    respuesta es una imagen: vale que Séneca diga `image/*` o que los bytes sean
    un JPEG, PNG, GIF o WebP, que es lo que de verdad manda; el tope son 5 MB).
-2. Su **expediente electrónico**: centro, estudios y si ha titulado, con la
-   especialidad de los ciclos y bachilleratos. Las columnas se leen por el
-   **texto de su cabecera** (Centro, Estudios, Estado), no por su posición: la
-   tabla lleva delante la casilla de selección de la fila.
-3. El **detalle de su curso actual** para calcular la nota media del curso
-   anterior, o la pantalla de **notas medias** de Séneca cuando está en el
-   primer curso de la enseñanza (se usa la fila «sin religión»).
+2. Su **expediente electrónico**: centro, estudios, si ha titulado y el año
+   académico de **finalización** de cada enseñanza (el de la última entrada de
+   su detalle; la que cursa, «En curso»), con la especialidad de los ciclos y
+   bachilleratos. Las columnas se leen por el **texto de su cabecera** (Centro,
+   Estudios, Estado), no por su posición: la tabla lleva delante la casilla de
+   selección de la fila.
+3. El **detalle del expediente de cada una de sus enseñanzas** (no solo el del
+   curso actual) y, solo si la enseñanza actual no tiene ningún curso
+   superado, la pantalla de **notas medias** de Séneca de la enseñanza anterior
+   (se usa la fila «sin religión»).
+
+**Cómo se eligen la nota media y el último curso.** Manda el «Estado de
+matrícula» de cada año del detalle: un curso se da por superado cuando ese año
+dice «Promociona» u «Obtiene Título» («Repite» no lo supera), y el **último
+curso realizado** es el superado más reciente, con su centro. En ESO,
+Bachillerato y Primaria la media es solo la de ese año; en FP (ciclos) el año
+«Promociona» trae únicamente las materias reevaluadas, así que la media junta
+todos los años de ese curso y, por materia, cuenta la nota más reciente. Por
+materia vale la última convocatoria, las notas no numéricas no cuentan y la
+media se escribe con dos decimales y coma. Si la enseñanza actual todavía no
+tiene ningún curso superado, la media es la de Séneca de la enseñanza anterior
+y el último curso realizado, el último superado de esa enseñanza. Se marca
+como **repetidor** a quien cursa un nivel que ya aparece en un año anterior
+con «Repite», y lo que no consta se imprime «—».
 
 Las peticiones van una detrás de otra, con una pausa breve entre ellas y como
 mucho dos reintentos por petición. Si tu **sesión ha caducado**, el informe se

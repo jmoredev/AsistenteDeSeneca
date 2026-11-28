@@ -53,36 +53,42 @@ const NOTAS = [
   { etiqueta: "Nota media sin religión", calculado: "7.45", final: "" },
 ];
 
-// El mismo curso que el año anterior: el alumnado repetidor (L31).
+// Los estados de matrícula de cada año académico (L49, L50): «Repite» no
+// supera el curso, «Promociona» sí y «Obtiene Título» cierra la enseñanza.
+const ESTADOS = sintetico.ESTADOS_MATRICULA;
+
+// El alumnado que repite el curso que está cursando: un año anterior del mismo
+// curso con «Repite» (L49).
 const CURSOS_REPETIDOR = [
   {
     tipo: "1",
     curso: "4ESO",
     anno: "2023",
-    estado: "Matriculado",
+    estado: ESTADOS.repite,
     centro: "Centro Inventado Uno",
     materias: [
-      { grupo: "Grupo A", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "6" },
-      { grupo: "Grupo A", materia: "Lengua", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "7" },
+      { grupo: "Grupo A", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "3" },
+      { grupo: "Grupo A", materia: "Lengua", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "4" },
     ],
   },
   {
     tipo: "2",
     curso: "4ESO",
     anno: "2024",
-    estado: "Matriculado",
+    estado: ESTADOS.enCurso,
     centro: "Centro Inventado Uno",
     materias: [{ grupo: "Grupo A", materia: "Matemáticas", convocatoria: "", acs: "N", calificacion: "" }],
   },
 ];
 
-// El primer curso de una enseñanza: no hay año anterior cursado en ella.
-const CURSOS_PRIMERO = [
+// Ningún curso superado todavía (el primero de la enseñanza): la media sale de
+// Séneca, de la enseñanza anterior (L25, L27, L37).
+const CURSOS_SIN_SUPERAR = [
   {
     tipo: "1",
     curso: "1ESO",
     anno: "2024",
-    estado: "Matriculado",
+    estado: ESTADOS.enCurso,
     centro: "Centro Inventado Uno",
     materias: [{ grupo: "Grupo A", materia: "Matemáticas", convocatoria: "", acs: "N", calificacion: "" }],
   },
@@ -248,13 +254,15 @@ test("las columnas del expediente se mapean por el texto de su cabecera, no por 
 
 // --- Regla: los cursos del detalle del expediente ---
 
-test("el detalle del expediente expande los rowspan y deja un curso por curso+año, en orden ascendente (L30)", () => {
+test("el detalle del expediente expande los rowspan y deja un curso por curso+año, con su estado de matrícula, en orden ascendente (L30, L49)", () => {
   const cursos = informe.cursosDelDetalle(sintetico.detalleDeExpediente());
 
   assert.deepEqual(cursos, [
     {
+      tipo: "1",
       curso: "1ESO",
       anno: "2022",
+      estado: ESTADOS.promociona,
       materias: [
         { materia: "Matemáticas", convocatoria: "1ª Ordinaria", calificacion: "7" },
         { materia: "Lengua", convocatoria: "1ª Ordinaria", calificacion: "8" },
@@ -263,8 +271,10 @@ test("el detalle del expediente expande los rowspan y deja un curso por curso+a�
       ],
     },
     {
+      tipo: "2",
       curso: "2ESO",
       anno: "2023",
+      estado: ESTADOS.promociona,
       materias: [
         { materia: "Matemáticas", convocatoria: "1ª Ordinaria", calificacion: "Exento" },
         { materia: "Lengua", convocatoria: "1ª Ordinaria", calificacion: "5" },
@@ -272,8 +282,10 @@ test("el detalle del expediente expande los rowspan y deja un curso por curso+a�
       ],
     },
     {
+      tipo: "4",
       curso: "3ESO",
       anno: "2024",
+      estado: ESTADOS.enCurso,
       materias: [
         { materia: "Matemáticas", convocatoria: "", calificacion: "" },
         { materia: "Lengua", convocatoria: "", calificacion: "" },
@@ -291,9 +303,76 @@ test("el detalle del expediente expande los rowspan y deja un curso por curso+a�
   assert.deepEqual(informe.cursosDelDetalle(""), []);
 });
 
+// --- Regla: las columnas del detalle se leen por su CABECERA (L30, L47) ---
+
+test("las columnas del detalle se mapean por el texto de su cabecera, no por su posición (L30, L47)", () => {
+  // Una tabla con «Centro» delante y «Tipo de expediente» al final: leer por
+  // posición daría el centro como tipo y el estado como centro.
+  const html = [
+    '<table id="Gen_Id_000099" class="table tabla-SNC TableData">',
+    "<thead><tr class=\"menuContextual\">",
+    [
+      "Centro",
+      "Tipo de expediente",
+      "Curso",
+      "Año académico",
+      "Estado de matrícula",
+      "Grupo de materias",
+      "Materias",
+      "Convocatoria",
+      "ACS",
+      "Calificaciones",
+    ]
+      .map((cabecera) => "<th>" + cabecera + "</th>")
+      .join(""),
+    "</tr></thead>",
+    "<tbody><tr class=\"menuContextual\">",
+    [
+      "Centro Inventado",
+      "9",
+      "1ESO",
+      "2022",
+      "Promociona",
+      "Grupo A",
+      "Matemáticas",
+      "1ª Ordinaria",
+      "N",
+      "7",
+    ]
+      .map((celda) => "<td>" + celda + "</td>")
+      .join(""),
+    "</tr></tbody></table>",
+  ].join("");
+
+  assert.deepEqual(informe.cursosConCentro(html), [
+    {
+      tipo: "9",
+      curso: "1ESO",
+      anno: "2022",
+      estado: "Promociona",
+      centro: "Centro Inventado",
+      materias: [{ materia: "Matemáticas", convocatoria: "1ª Ordinaria", calificacion: "7" }],
+    },
+  ]);
+
+  // El texto de la cabecera se reconoce sin mayúsculas ni tildes de más.
+  const otraCaja = html
+    .replace("Año académico", "AÑO ACADEMICO")
+    .replace("Estado de matrícula", " estado de MATRICULA ");
+  const [curso] = informe.cursosDelDetalle(otraCaja);
+  assert.deepEqual([curso.curso, curso.anno, curso.estado], ["1ESO", "2022", "Promociona"]);
+
+  // Sin cabeceras se sigue leyendo por las posiciones documentadas de L30, que
+  // es como se leía antes: el mismo resultado.
+  const detalle = sintetico.detalleDeExpediente();
+  const sinCabeceras = detalle.replace(/<thead>[\s\S]*?<\/thead>/, "");
+  assert.deepEqual(informe.cursosDelDetalle(sinCabeceras), informe.cursosDelDetalle(detalle));
+  assert.deepEqual(informe.cursosConCentro(sinCabeceras), informe.cursosConCentro(detalle));
+});
+
 // --- Regla: la media de un curso ---
 
-test("la media del curso cuenta la última convocatoria de cada materia y descarta las notas no numéricas (L20, L30, L31)", () => {
+test("la media del curso cuenta la última convocatoria de cada materia y descarta las notas no numéricas (L20, L30, L49)", () => {
   const cursos = informe.cursosDelDetalle(sintetico.detalleDeExpediente());
 
   // Historia va dos veces (4 y 6): cuenta la última, 6. Media: (7 + 8 + 6) / 3.
@@ -314,6 +393,179 @@ test("la media del curso cuenta la última convocatoria de cada materia y descar
       ],
     }),
     null
+  );
+});
+
+// --- Regla: qué curso está superado y cuál es el último curso realizado (L49) ---
+
+test("un curso está superado con «Promociona» u «Obtiene Título», y el último curso realizado es el superado más reciente (L49)", () => {
+  // El estado se reconoce sin mayúsculas, sin tildes y sin espacios de más.
+  assert.equal(informe.clasificarEstado("Repite"), "repite");
+  assert.equal(informe.clasificarEstado(" repite "), "repite");
+  assert.equal(informe.clasificarEstado("PROMOCIONA"), "promociona");
+  assert.equal(informe.clasificarEstado("Obtiene Título"), "titulo");
+  assert.equal(informe.clasificarEstado("obtiene titulo"), "titulo");
+  assert.equal(informe.clasificarEstado("Matriculado"), "otro");
+  assert.equal(informe.clasificarEstado(""), "");
+  assert.equal(informe.clasificarEstado(undefined), "");
+
+  assert.equal(informe.esCursoSuperado({ estado: ESTADOS.repite }), false);
+  assert.equal(informe.esCursoSuperado({ estado: ESTADOS.promociona }), true);
+  assert.equal(informe.esCursoSuperado({ estado: ESTADOS.titulo }), true);
+  assert.equal(informe.esCursoSuperado({ estado: ESTADOS.enCurso }), false);
+
+  const cursos = informe.cursosConCentro(sintetico.detalleDeExpediente());
+  const superado = informe.cursoSuperadoDe(cursos);
+  assert.deepEqual([superado.curso, superado.anno, superado.centro], ["2ESO", "2023", "Centro Inventado Uno"]);
+
+  // Sin ningún curso superado no se devuelve nada inventado.
+  assert.equal(informe.cursoSuperadoDe([]), null);
+  assert.equal(
+    informe.cursoSuperadoDe([
+      { curso: "1ESO", anno: "2024", estado: ESTADOS.repite, materias: [] },
+      { curso: "1ESO", anno: "2025", estado: ESTADOS.enCurso, materias: [] },
+    ]),
+    null
+  );
+});
+
+// --- Regla: la media del curso superado en ESO, Bachillerato y Primaria (L49) ---
+
+test("en ESO, Bachillerato y Primaria la media es solo la del año que promociona: los años «Repite» no cuentan (L49)", () => {
+  const detalle = sintetico.detalleDeExpediente({
+    cursos: [
+      {
+        tipo: "1",
+        curso: "4ESO",
+        anno: "2022",
+        estado: ESTADOS.repite,
+        centro: "Centro Inventado Uno",
+        materias: [
+          { grupo: "Grupo A", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "2" },
+          { grupo: "Grupo A", materia: "Lengua", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "3" },
+          { grupo: "Grupo A", materia: "Optativa", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "10" },
+        ],
+      },
+      {
+        tipo: "2",
+        curso: "4ESO",
+        anno: "2023",
+        estado: ESTADOS.titulo,
+        centro: "Centro Inventado Uno",
+        materias: [
+          { grupo: "Grupo A", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "7" },
+          { grupo: "Grupo A", materia: "Lengua", convocatoria: "2ª Ordinaria", acs: "N", calificacion: "8" },
+        ],
+      },
+    ],
+  });
+  const cursos = informe.cursosDelDetalle(detalle);
+
+  // (7 + 8) / 2: ni el 2, ni el 3, ni el 10 del año «Repite».
+  assert.equal(informe.mediaDeCursoSuperado({ cursos, estudios: "4ESO" }), 7.5);
+  assert.equal(informe.formatearNota(informe.mediaDeCursoSuperado({ cursos, estudios: "4ESO" })), "7,50");
+
+  // Sin curso superado no hay media que calcular: null, nunca una estimación.
+  assert.equal(
+    informe.mediaDeCursoSuperado({
+      cursos: informe.cursosDelDetalle(sintetico.detalleDeExpediente({ cursos: CURSOS_SIN_SUPERAR })),
+      estudios: "1ESO",
+    }),
+    null
+  );
+  assert.equal(informe.mediaDeCursoSuperado({}), null);
+});
+
+// --- Regla: la media del curso superado en FP (L49, L50) ---
+
+test("en FP la media del curso superado junta los años de ese curso y, por materia, cuenta la nota numérica más reciente (L49, L50)", () => {
+  // El caso de L50: un año «Repite» con las ocho materias calificadas y el año
+  // «Promociona» con esas ocho más una nueva, de las que solo dos están
+  // reevaluadas, seis llegan vacías y una es no numérica. Datos inventados.
+  const cursos = informe.cursosDelDetalle(sintetico.detalleDeExpediente({ cursos: sintetico.CURSOS_DETALLE_FP }));
+  const estudios = "Ciclo Formativo de Grado Medio";
+
+  // Sistemas 10 y Redes 7 del año «Promociona»; el resto conserva la nota del
+  // año «Repite» (6, 7, 8, 9, 3 y 6); «Hardware» es no numérica y el módulo
+  // nuevo llega vacío, así que ninguno de los dos cuenta.
+  // (10 + 7 + 6 + 7 + 8 + 9 + 3 + 6) / 8 = 7.
+  assert.equal(informe.mediaDeCursoSuperado({ cursos, estudios }), 7);
+  assert.equal(informe.formatearNota(informe.mediaDeCursoSuperado({ cursos, estudios })), "7,00");
+
+  // El mismo detalle leído como ESO: solo cuenta el año que promociona.
+  assert.equal(informe.mediaDeCursoSuperado({ cursos, estudios: "ESO" }), 8.5);
+
+  // Si el módulo nuevo tiene nota numérica, sí cuenta.
+  const conNuevo = sintetico.CURSOS_DETALLE_FP.map((curso) =>
+    curso.anno === "2023"
+      ? {
+          ...curso,
+          materias: curso.materias.map((materia) =>
+            materia.materia === "Módulo nuevo" ? { ...materia, calificacion: "5" } : materia
+          ),
+        }
+      : curso
+  );
+  const cursosNuevo = informe.cursosDelDetalle(sintetico.detalleDeExpediente({ cursos: conNuevo }));
+  // (10 + 7 + 6 + 7 + 8 + 9 + 3 + 6 + 5) / 9.
+  assert.equal(informe.formatearNota(informe.mediaDeCursoSuperado({ cursos: cursosNuevo, estudios })), "6,78");
+});
+
+// --- Regla: cómo se reconoce la FP (L49) ---
+
+test("la FP se reconoce por los textos de la enseñanza (ciclo, C.F., F.P., formación profesional, grado medio/superior, técnico) y no por ESO o Bachillerato (L49)", () => {
+  const sonFP = [
+    "Ciclo Formativo de Grado Medio",
+    "Ciclos Formativos de Grado Superior",
+    "C.F. Grado Medio",
+    "C. F. de Grado Superior",
+    "F.P. Básica",
+    "F. P. de Grado Medio",
+    "Formación Profesional Básica",
+    "Grado Medio",
+    "Grado Superior",
+    "Técnico Superior en Desarrollo de Aplicaciones",
+  ];
+  for (const texto of sonFP) {
+    assert.equal(informe.esFormacionProfesional([texto]), true, `«${texto}» tiene que reconocerse como FP`);
+  }
+
+  const noSonFP = ["ESO", "4ESO", "1ESO", "Bachillerato", "1BACH", "", "  ", "Tecnología", "Primaria"];
+  for (const texto of noSonFP) {
+    assert.equal(informe.esFormacionProfesional([texto]), false, `«${texto}» no es FP`);
+  }
+
+  // Se mira cualquiera de los textos de la enseñanza (estudios, curso, tipo).
+  assert.equal(informe.esFormacionProfesional(["4ESO", "Ciclo Formativo de Grado Medio"]), true);
+  assert.equal(informe.esFormacionProfesional("Ciclo Formativo de Grado Medio"), true);
+  assert.equal(informe.esFormacionProfesional([]), false);
+});
+
+// --- Regla: quién es repetidor (L49) ---
+
+test("el alumnado es repetidor cuando el curso que cursa ya aparece en un año anterior con «Repite» (L49)", () => {
+  const cursos = informe.cursosDelDetalle(sintetico.detalleDeExpediente({ cursos: CURSOS_REPETIDOR }));
+  assert.equal(informe.esRepetidor(cursos), true);
+
+  const promociona = informe.cursosDelDetalle(
+    sintetico.detalleDeExpediente({
+      cursos: [
+        { ...CURSOS_REPETIDOR[0], estado: ESTADOS.promociona },
+        { ...CURSOS_REPETIDOR[1], curso: "1BACH" },
+      ],
+    })
+  );
+  // Otro curso y un año anterior que promociona: no es repetidor.
+  assert.equal(informe.esRepetidor(promociona), false);
+  assert.equal(informe.esRepetidor([]), false);
+
+  // Sin «Repite», un año anterior del mismo curso no basta.
+  assert.equal(
+    informe.esRepetidor([
+      { curso: "4ESO", anno: "2023", estado: ESTADOS.promociona, materias: [] },
+      { curso: "4ESO", anno: "2024", estado: ESTADOS.enCurso, materias: [] },
+    ]),
+    false
   );
 });
 
@@ -381,17 +633,8 @@ test("la nota se muestra con dos decimales, con coma y redondeando hacia arriba 
 
 // --- Regla: de dónde sale la nota media del informe ---
 
-test("la nota media sale del curso del año académico anterior y avisa si el alumnado repite (L29, L31)", () => {
-  // Repetidor: el año anterior cursó el mismo nivel.
-  assert.deepEqual(
-    informe.resolverNotaMedia({
-      detalleActual: sintetico.detalleDeExpediente({ cursos: CURSOS_REPETIDOR }),
-      notasMediasAnterior: sintetico.notasMediasDeAlumno({ datos: NOTAS }),
-    }),
-    { valor: "6,50", origen: "calculada", repetidor: true }
-  );
-
-  // No repetidor: la media del curso del año anterior, y no la de Séneca.
+test("la media es la del último curso superado; si no hay ninguno, la de Séneca de la enseñanza anterior (L49, L25, L27, L37)", () => {
+  // Con un curso superado manda la media calculada: la de Séneca no se usa.
   assert.deepEqual(
     informe.resolverNotaMedia({
       detalleActual: sintetico.detalleDeExpediente(),
@@ -399,16 +642,40 @@ test("la nota media sale del curso del año académico anterior y avisa si el al
     }),
     { valor: "5,00", origen: "calculada", repetidor: false }
   );
+
+  // Repetidor: el curso que cursa ya apareció en un año anterior con «Repite»
+  // (L49) y, sin ningún curso superado, la media es la de Séneca.
+  assert.deepEqual(
+    informe.resolverNotaMedia({
+      detalleActual: sintetico.detalleDeExpediente({ cursos: CURSOS_REPETIDOR }),
+      notasMediasAnterior: sintetico.notasMediasDeAlumno({ datos: NOTAS }),
+    }),
+    { valor: "7,45", origen: "seneca", repetidor: true }
+  );
+
+  // Un año del mismo curso que se cursa con «Promociona» sí está superado: se
+  // calcula su media; no es repetidor porque ningún año dice «Repite» (L49).
+  const superadoYRepite = sintetico.detalleDeExpediente({
+    cursos: [
+      { ...CURSOS_REPETIDOR[0], estado: ESTADOS.promociona },
+      CURSOS_REPETIDOR[1],
+    ],
+  });
+  assert.deepEqual(informe.resolverNotaMedia({ detalleActual: superadoYRepite }), {
+    valor: "3,50",
+    origen: "calculada",
+    repetidor: false,
+  });
 });
 
-test("en el primer curso de la enseñanza se usa la nota media de Séneca de la anterior, normalizada a coma (S3, L25, L27, L37)", () => {
-  const enPrimero = (notas) =>
+test("sin ningún curso superado se usa la nota media de Séneca de la enseñanza anterior, normalizada a coma (S3, L25, L27, L37)", () => {
+  const sinSuperar = (notas) =>
     informe.resolverNotaMedia({
-      detalleActual: sintetico.detalleDeExpediente({ cursos: CURSOS_PRIMERO }),
+      detalleActual: sintetico.detalleDeExpediente({ cursos: CURSOS_SIN_SUPERAR }),
       notasMediasAnterior: notas,
     });
 
-  assert.deepEqual(enPrimero(sintetico.notasMediasDeAlumno({ datos: NOTAS })), {
+  assert.deepEqual(sinSuperar(sintetico.notasMediasDeAlumno({ datos: NOTAS })), {
     valor: "7,45",
     origen: "seneca",
     repetidor: false,
@@ -416,14 +683,14 @@ test("en el primer curso de la enseñanza se usa la nota media de Séneca de la 
 
   // El valor final de Séneca también se normaliza.
   const conFinal = NOTAS.map((fila, i) => (i === 1 ? { etiqueta: fila.etiqueta, calculado: fila.calculado, final: "8.25" } : fila));
-  assert.deepEqual(enPrimero(sintetico.notasMediasDeAlumno({ datos: conFinal })), {
+  assert.deepEqual(sinSuperar(sintetico.notasMediasDeAlumno({ datos: conFinal })), {
     valor: "8,25",
     origen: "seneca",
     repetidor: false,
   });
 
   // Un valor suelto con punto, como lo da Séneca, se muestra con coma.
-  assert.deepEqual(enPrimero("7.45"), { valor: "7,45", origen: "seneca", repetidor: false });
+  assert.deepEqual(sinSuperar("7.45"), { valor: "7,45", origen: "seneca", repetidor: false });
 });
 
 test("sin expediente, sin notas del año anterior y sin notas medias la nota es «—», nunca inventada (RF-17)", () => {
@@ -441,14 +708,15 @@ test("sin expediente, sin notas del año anterior y sin notas medias la nota es 
     { valor: SIN_DATO, origen: "ninguna", repetidor: false }
   );
 
-  // Año anterior cursado sin ninguna nota numérica: tampoco hay media.
+  // Un curso superado sin ninguna nota numérica: no hay media y NO se cae a la
+  // de Séneca, porque la enseñanza sí tiene un curso superado (L49).
   const sinNumeros = sintetico.detalleDeExpediente({
     cursos: [
       {
         tipo: "1",
         curso: "2ESO",
         anno: "2023",
-        estado: "Matriculado",
+        estado: ESTADOS.promociona,
         centro: "Centro Inventado Uno",
         materias: [{ grupo: "Grupo A", materia: "Matemáticas", convocatoria: "1ª Ordinaria", acs: "N", calificacion: "Exento" }],
       },
@@ -456,7 +724,7 @@ test("sin expediente, sin notas del año anterior y sin notas medias la nota es 
         tipo: "2",
         curso: "3ESO",
         anno: "2024",
-        estado: "Matriculado",
+        estado: ESTADOS.enCurso,
         centro: "Centro Inventado Uno",
         materias: [{ grupo: "Grupo A", materia: "Matemáticas", convocatoria: "", acs: "N", calificacion: "" }],
       },

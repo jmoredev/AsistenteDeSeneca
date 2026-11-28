@@ -52,11 +52,17 @@ function materia(nombre, calificacion, convocatoria) {
 }
 
 // Tres alumnos inventados (nombres, cursos, centros, notas y fotos ficticios).
-//   A: repetidor; la media se calcula con el curso del año anterior.
-//   B: primer curso de la enseñanza; la media es la de Séneca (sin religión) y
-//      su expediente es de pruebas de acceso (`PRUACC=1`, L23).
-//   C: una fila de ciclo y otra de bachillerato (especialidad, L42) y una fila
-//      «No titula» (L40).
+// El «Estado de matrícula» de cada año es el de Séneca (L49): «Repite» no
+// supera el curso, «Promociona» y «Obtiene Título» sí, y el año que se cursa
+// llega vacío y sin calificar.
+//   A: repite el curso que cursa y no tiene ninguno superado en su enseñanza:
+//      la media es la de Séneca de la enseñanza anterior y el último curso, el
+//      último superado de esa enseñanza (L49).
+//   B: con un curso superado en su enseñanza (es de pruebas de acceso,
+//      `PRUACC=1`, L23): la media se calcula con su año «Promociona».
+//   C: una fila de ciclo y otra de bachillerato (especialidad, L42), una fila
+//      «No titula» (L40) y sin curso superado en la enseñanza actual: la media
+//      es la de Séneca, que no trae tabla (L37).
 const ALUMNOS = {
   420001: {
     nombre: "Ana",
@@ -64,30 +70,40 @@ const ALUMNOS = {
     edad: "15",
     foto: true,
     filas: [
-      { tipo: "1", anno: "2023", estudios: "ESO", estado: "Titula", centro: "Centro A Uno" },
+      { tipo: "1", anno: "2022", estudios: "ESO", estado: "Titula", centro: "Centro A Uno" },
       { tipo: "2", anno: "2024", estudios: "4ESO", estado: "*", centro: "Centro A Dos" },
     ],
     detalles: {
-      2: [
+      1: [
         {
           tipo: "1",
-          curso: "4ESO",
-          anno: "2023",
-          estado: "Matriculado",
+          curso: "3ESO",
+          anno: "2022",
+          estado: "Promociona",
           centro: "Centro A Uno",
-          materias: [materia("Matemáticas", "7"), materia("Lengua", "8")],
+          materias: [materia("Matemáticas", "6"), materia("Lengua", "7")],
         },
+      ],
+      2: [
         {
           tipo: "2",
           curso: "4ESO",
+          anno: "2023",
+          estado: "Repite",
+          centro: "Centro A Dos",
+          materias: [materia("Matemáticas", "3"), materia("Lengua", "4")],
+        },
+        {
+          tipo: "3",
+          curso: "4ESO",
           anno: "2024",
-          estado: "Matriculado",
+          estado: "",
           centro: "Centro A Dos",
           materias: [materia("Matemáticas", "", "")],
         },
       ],
     },
-    notas: {},
+    notas: { 1: sintetico.notasMediasDeAlumno({ datos: NOTAS }) },
   },
   420002: {
     nombre: "Berta",
@@ -95,7 +111,7 @@ const ALUMNOS = {
     edad: "16",
     foto: false,
     filas: [
-      { tipo: "3", anno: "2023", estudios: "ESO", estado: "Titula", centro: "Centro B Uno" },
+      { tipo: "3", anno: "2022", estudios: "ESO", estado: "Titula", centro: "Centro B Uno" },
       {
         tipo: "4",
         anno: "2024",
@@ -106,18 +122,37 @@ const ALUMNOS = {
       },
     ],
     detalles: {
+      3: [
+        {
+          tipo: "3",
+          curso: "4ESO",
+          anno: "2022",
+          estado: "Obtiene Título",
+          centro: "Centro B Uno",
+          materias: [materia("Filosofía", "8")],
+        },
+      ],
       4: [
         {
           tipo: "4",
           curso: "1BACH",
+          anno: "2023",
+          estado: "Promociona",
+          centro: "Centro B Dos",
+          materias: [materia("Filosofía", "7"), materia("Latín", "9")],
+        },
+        {
+          tipo: "5",
+          curso: "2BACH",
           anno: "2024",
-          estado: "Matriculado",
+          estado: "",
           centro: "Centro B Dos",
           materias: [materia("Filosofía", "", "")],
         },
       ],
     },
-    notas: { 3: sintetico.notasMediasDeAlumno({ datos: NOTAS }) },
+    // Con un curso superado no se pide «Notas medias»: la media se calcula.
+    notas: {},
   },
   420003: {
     nombre: "Carla",
@@ -147,9 +182,9 @@ const ALUMNOS = {
           tipo: "6",
           curso: "1.º GM - Informática",
           anno: "2020",
-          estado: "Matriculado",
+          estado: "Promociona",
           centro: "Centro C Uno",
-          materias: [materia("Sistemas", "6")],
+          materias: [materia("Sistemas", "6"), materia("Redes", "8")],
         },
       ],
       7: [
@@ -157,7 +192,7 @@ const ALUMNOS = {
           tipo: "7",
           curso: "1.º BACH - Ciencias",
           anno: "2023",
-          estado: "Matriculado",
+          estado: "Obtiene Título",
           centro: "Centro C Dos",
           materias: [materia("Biología", "8")],
         },
@@ -167,7 +202,7 @@ const ALUMNOS = {
           tipo: "8",
           curso: "1.º GS - Informática",
           anno: "2024",
-          estado: "Matriculado",
+          estado: "",
           centro: "Centro C Tres",
           materias: [materia("Programación", "", "")],
         },
@@ -301,21 +336,23 @@ test("el informe recorre un grupo de tres alumnos con GET en serie y arma los da
 
   const [ana, berta, carla] = resultado.alumnos;
 
-  // A: repetidor; la media se calcula con el curso del año anterior (L31).
+  // A: repite y no tiene ningún curso superado en su enseñanza; la media es la
+  // de Séneca de la enseñanza anterior (L49, L37).
   assert.equal(ana.ficha.nombreCompleto, "Ana Inventada A");
   assert.equal(ana.ficha.edad, "15");
-  assert.deepEqual(ana.nota, { valor: "7,50", origen: "calculada", repetidor: true });
-  assert.deepEqual(ana.ultimoCurso, { curso: "4ESO", anno: "2023", centro: "Centro A Uno" });
+  assert.deepEqual(ana.nota, { valor: "7,45", origen: "seneca", repetidor: true });
+  // El último curso realizado es el último superado de esa enseñanza anterior.
+  assert.deepEqual(ana.ultimoCurso, { curso: "3ESO", anno: "2022", centro: "Centro A Uno" });
   assert.deepEqual(ana.expediente, [
-    { centro: "Centro A Uno", estudios: "ESO", estado: "Titula", especialidad: "" },
-    { centro: "Centro A Dos", estudios: "4ESO", estado: "*", especialidad: "" },
+    { centro: "Centro A Uno", estudios: "ESO", estado: "Titula", especialidad: "", finalizacion: "2022" },
+    { centro: "Centro A Dos", estudios: "4ESO", estado: "*", especialidad: "", finalizacion: "En curso" },
   ]);
   assert.equal(ana.foto instanceof Uint8Array, true);
 
-  // B: primer curso de la enseñanza; la media es la de Séneca (sin religión).
+  // B: con un curso superado, la media se calcula con su año «Promociona».
   assert.equal(berta.ficha.nombreCompleto, "Berta Inventada B");
-  assert.deepEqual(berta.nota, { valor: "7,45", origen: "seneca", repetidor: false });
-  assert.deepEqual(berta.ultimoCurso, { curso: "ESO", anno: "2023", centro: "Centro B Uno" });
+  assert.deepEqual(berta.nota, { valor: "8,00", origen: "calculada", repetidor: false });
+  assert.deepEqual(berta.ultimoCurso, { curso: "1BACH", anno: "2023", centro: "Centro B Dos" });
   // HAY_FOTO=N: no se pide ninguna imagen.
   assert.equal(berta.foto, null);
 
@@ -324,11 +361,11 @@ test("el informe recorre un grupo de tres alumnos con GET en serie y arma los da
   assert.deepEqual(carla.nota, { valor: SIN_DATO, origen: "ninguna", repetidor: false });
   assert.deepEqual(carla.ultimoCurso, { curso: "1.º BACH - Ciencias", anno: "2023", centro: "Centro C Dos" });
   assert.deepEqual(
-    carla.expediente.map((fila) => [fila.estudios, fila.especialidad, fila.estado]),
+    carla.expediente.map((fila) => [fila.estudios, fila.especialidad, fila.estado, fila.finalizacion]),
     [
-      ["Ciclo Formativo de Grado Medio", "1.º GM - Informática", "No titula"],
-      ["Bachillerato", "1.º BACH - Ciencias", "Titula"],
-      ["Ciclo Formativo de Grado Superior", "", "*"],
+      ["Ciclo Formativo de Grado Medio", "1.º GM - Informática", "No titula", "2020"],
+      ["Bachillerato", "1.º BACH - Ciencias", "Titula", "2023"],
+      ["Ciclo Formativo de Grado Superior", "", "*", "En curso"],
     ]
   );
 
@@ -340,9 +377,11 @@ test("el informe recorre un grupo de tres alumnos con GET en serie y arma los da
     { fecha: "2026-11-27" }
   );
   assert.equal(datos.total, 3);
-  assert.equal(datos.alumnos[0].notaMediaOrigen, "calculada");
-  assert.equal(datos.alumnos[1].notaMediaOrigen, "Séneca");
+  assert.equal(datos.alumnos[0].notaMediaOrigen, "Séneca");
+  assert.equal(datos.alumnos[1].notaMediaOrigen, "calculada");
+  assert.equal(datos.alumnos[0].repetidor, true);
   assert.equal(datos.alumnos[2].expediente[0].noTitula, true);
+  assert.equal(datos.alumnos[2].expediente[0].finalizacion, "2020");
   assert.deepEqual(Object.keys(sombras), ["/fotos/alumno-1.png", "/fotos/alumno-3.png"]);
   assert.equal(JSON.stringify(datos).includes("Inventada"), true);
 
@@ -354,8 +393,9 @@ test("el informe recorre un grupo de tres alumnos con GET en serie y arma los da
   ]);
 
   // Orden exacto de las peticiones: lista, lista del grupo y, por alumno,
-  // ficha → expediente → detalle del curso actual → (notas) → (detalles de
-  // ciclo/bachillerato). Una sola petición detrás de otra.
+  // ficha → expediente → el detalle de CADA fila (en orden de año; L48) →
+  // notas medias de la enseñanza anterior solo si no hay curso superado (L49).
+  // Una sola petición detrás de otra.
   assert.deepEqual(
     pedidos.map((peticion) => peticion.pagina),
     [
@@ -364,21 +404,45 @@ test("el informe recorre un grupo de tres alumnos con GET en serie y arma los da
       "DatPersAlum",
       "RegExpEleTipExp",
       "RegDetExpEle",
+      "RegDetExpEle",
+      "RegNotaMediaExpAlu",
       "DatPersAlum",
       "RegExpEleTipExp",
+      "RegDetExpEle",
       "RegDetExpElePruAcc",
-      "RegNotaMediaExpAlu",
       "DatPersAlum",
       "RegExpEleTipExp",
       "RegDetExpEle",
+      "RegDetExpEle",
+      "RegDetExpEle",
       "RegNotaMediaExpAlu",
-      "RegDetExpEle",
-      "RegDetExpEle",
     ]
   );
   assert.deepEqual(
     pedidos.map((peticion) => peticion.alumno).filter(Boolean),
-    ["420001", "420001", "420001", "420002", "420002", "420002", "420002", "420003", "420003", "420003", "420003", "420003", "420003"]
+    [
+      "420001",
+      "420001",
+      "420001",
+      "420001",
+      "420001",
+      "420002",
+      "420002",
+      "420002",
+      "420002",
+      "420003",
+      "420003",
+      "420003",
+      "420003",
+      "420003",
+      "420003",
+    ]
+  );
+  // Los detalles se piden en orden de año académico: el de la enseñanza
+  // anterior antes que el de la actual.
+  assert.deepEqual(
+    pedidos.filter((peticion) => peticion.alumno === "420001").map((peticion) => peticion.tipo),
+    ["", "", "1", "2", "1"]
   );
   // La foto se resuelve contra la ficha y solo se pide si HAY_FOTO=S.
   assert.equal(imagenes.length, 2);
@@ -387,12 +451,15 @@ test("el informe recorre un grupo de tres alumnos con GET en serie y arma los da
 
 // --- Regla: el detalle usa RegDetExpElePruAcc con PRUACC=1 (L23) ---
 
-test("el detalle del expediente se pide a RegDetExpElePruAcc cuando la fila trae PRUACC=1 (L23)", async () => {
+test("el detalle del expediente se pide a RegDetExpElePruAcc cuando la fila trae PRUACC=1 (L23, L48)", async () => {
   const { pedidos } = await ejecutar();
   const detalles = pedidos.filter((peticion) => peticion.pagina.startsWith("RegDetExpEle"));
   const deBerta = detalles.filter((peticion) => peticion.alumno === "420002");
-  assert.deepEqual(deBerta.map((peticion) => peticion.pagina), ["RegDetExpElePruAcc"]);
-  assert.match(deBerta[0].url, /PRUACC=1/);
+  // Todas las filas tienen su detalle; la de pruebas de acceso va por su
+  // pantalla (L23).
+  assert.deepEqual(deBerta.map((peticion) => peticion.pagina), ["RegDetExpEle", "RegDetExpElePruAcc"]);
+  assert.match(deBerta[0].url, /PRUACC=0/);
+  assert.match(deBerta[1].url, /PRUACC=1/);
   // El resto de expedientes usa la pantalla normal.
   for (const peticion of detalles.filter((candidata) => candidata.alumno !== "420002")) {
     assert.equal(peticion.pagina, "RegDetExpEle");
@@ -619,10 +686,10 @@ test("la dirección de la foto se descodifica antes de resolverla contra la fich
   assert.equal(/&amp;|&#38;/.test(imagenes[0]), false);
 });
 
-// --- Regla: un detalle opcional que falla no vacía al alumno (R3-002, A3) ---
+// --- Regla: un detalle opcional que falla no vacía al alumno (R3-002, A3, L48) ---
 
-test("si falla el detalle del expediente solo se quedan sin dato la media, el último curso y la especialidad (R3-002, A3, RF-17)", async () => {
-  const { resultado } = await ejecutar({
+test("si falla un detalle solo se quedan sin dato lo del detalle de ese alumno, y su fila sin año de finalización (R3-002, A3, L48, RF-17)", async () => {
+  const { resultado, pedidos } = await ejecutar({
     pedir: async (url) =>
       paginaDe(url).startsWith("RegDetExpEle") && alumnoDe(url) === "420001"
         ? { ok: false, estado: 500, html: "", motivo: "http", error: "Séneca respondió con un error (HTTP 500)." }
@@ -639,15 +706,21 @@ test("si falla el detalle del expediente solo se quedan sin dato la media, el ú
   assert.equal(ana.ficha.edad, "15");
   assert.equal(ana.foto instanceof Uint8Array, true);
   assert.equal(ana.expediente.length, 2);
-  assert.deepEqual(ana.expediente.map((fila) => [fila.centro, fila.estudios, fila.estado]), [
-    ["Centro A Uno", "ESO", "Titula"],
-    ["Centro A Dos", "4ESO", "*"],
+  assert.deepEqual(ana.expediente.map((fila) => [fila.centro, fila.estudios, fila.estado, fila.finalizacion]), [
+    ["Centro A Uno", "ESO", "Titula", ""],
+    ["Centro A Dos", "4ESO", "*", "En curso"],
   ]);
 
-  // Lo único que se degrada es lo que solo vive en el detalle (L40, RF-17).
+  // Lo único que se degrada es lo que solo vive en el detalle (L40, RF-17), y
+  // no se pide la media de Séneca a ciegas: sin saber si hay curso superado,
+  // la nota es «—» (L49).
   assert.deepEqual(ana.nota, { valor: SIN_DATO, origen: "ninguna", repetidor: false });
   assert.deepEqual(ana.ultimoCurso, {});
   for (const fila of ana.expediente) assert.equal(fila.especialidad, "");
+  assert.deepEqual(
+    pedidos.filter((peticion) => peticion.alumno === "420001" && peticion.pagina === "RegNotaMediaExpAlu"),
+    []
+  );
 
   // Los demás alumnos se leen completos.
   assert.equal(resultado.alumnos[2].ficha.nombreCompleto, "Carla Inventada C");
@@ -656,6 +729,50 @@ test("si falla el detalle del expediente solo se quedan sin dato la media, el ú
     "1.º BACH - Ciencias",
     "",
   ]);
+});
+
+// --- Regla: el año de finalización de cada fila (L48) ---
+
+test("cada fila del expediente lleva el año de la última entrada de su detalle, y la enseñanza actual «En curso» (L48)", async () => {
+  const { resultado, pedidos } = await ejecutar();
+
+  const [ana, berta, carla] = resultado.alumnos;
+  // Se pide el detalle de TODAS las filas, no solo el del curso actual ni el
+  // de los ciclos y bachilleratos: el año de finalización vive ahí (L48).
+  assert.deepEqual(
+    pedidos.filter((peticion) => peticion.alumno === "420003" && peticion.pagina.startsWith("RegDetExpEle")).map((peticion) => peticion.tipo),
+    ["6", "7", "8"]
+  );
+
+  assert.deepEqual(ana.expediente.map((fila) => fila.finalizacion), ["2022", "En curso"]);
+  assert.deepEqual(berta.expediente.map((fila) => fila.finalizacion), ["2022", "En curso"]);
+  assert.deepEqual(carla.expediente.map((fila) => fila.finalizacion), ["2020", "2023", "En curso"]);
+
+  // El año es el de la última entrada del detalle, no el C_ANNO de la fila: se
+  // lee el texto tal y como lo da Séneca y se imprime entero (L48).
+  const conBarra = await ejecutar({
+    lista: sintetico.listaDeAlumnos({ alumnos: 1 }),
+    pedir: async (url) => {
+      if (paginaDe(url) === "RegDetExpEle" && tipoDe(url) === "1") {
+        return ok(
+          sintetico.detalleDeExpediente({
+            cursos: [
+              {
+                tipo: "1",
+                curso: "3ESO",
+                anno: "2022/2023",
+                estado: "Promociona",
+                centro: "Centro A Uno",
+                materias: [materia("Matemáticas", "7")],
+              },
+            ],
+          })
+        );
+      }
+      return undefined;
+    },
+  });
+  assert.deepEqual(conBarra.resultado.alumnos[0].expediente.map((fila) => fila.finalizacion), ["2022/2023", "En curso"]);
 });
 
 // --- Regla: el nombre del archivo (RF-21) ---
@@ -748,11 +865,16 @@ test("sin la dirección del detalle el informe sigue y solo se queda sin media, 
   assert.equal(resultado.alumnos[0].foto instanceof Uint8Array, true);
 
   // Lo único que se queda sin dato es lo que solo vive en el detalle: la
-  // media, el último curso y la especialidad, siempre con «—» (RF-17).
+  // media, el último curso, la especialidad y el año de finalización de cada
+  // fila, siempre con «—» (RF-17, L48).
   for (const alumno of resultado.alumnos) {
     assert.deepEqual(alumno.nota, { valor: SIN_DATO, origen: "ninguna", repetidor: false });
     assert.deepEqual(alumno.ultimoCurso, {});
     for (const fila of alumno.expediente) assert.equal(fila.especialidad, "");
+    assert.deepEqual(
+      alumno.expediente.map((fila) => fila.finalizacion),
+      alumno.expediente.map((fila, indice) => (indice === alumno.expediente.length - 1 ? "En curso" : ""))
+    );
   }
 
   // No se pide el detalle que no se sabe componer ni «Notas medias» a ciegas.
@@ -821,49 +943,57 @@ test("solo las cuatro pantallas de siempre son obligatorias; si falta una, para 
   assert.deepEqual(pedidos, [], "sin las cuatro pantallas de siempre no se pide nada");
 });
 
-// --- Regla: el año académico se lee de su texto (A4; L29, L31) ---
+// --- Regla: el año académico se lee de su texto (A4; L49) ---
 
-test("la media del curso anterior se calcula también con el año en «2022/2023» o «2022-23» (A4, L29, L31)", async () => {
-  const detalle = (annoAnterior, annoActual) =>
+test("la media del curso superado se calcula también con el año en «2022/2023» o «2022-23» (A4, L49)", async () => {
+  const detalle = (annoRepite, annoSuperado, annoActual) =>
     sintetico.detalleDeExpediente({
       cursos: [
         {
           tipo: "1",
           curso: "4ESO",
-          anno: annoAnterior,
-          estado: "Matriculado",
+          anno: annoRepite,
+          estado: "Repite",
           centro: "Centro A Uno",
-          materias: [materia("Matemáticas", "7"), materia("Lengua", "8")],
+          materias: [materia("Matemáticas", "2"), materia("Lengua", "3")],
         },
         {
           tipo: "2",
           curso: "4ESO",
+          anno: annoSuperado,
+          estado: "Promociona",
+          centro: "Centro A Dos",
+          materias: [materia("Matemáticas", "7"), materia("Lengua", "8")],
+        },
+        {
+          tipo: "3",
+          curso: "4ESO",
           anno: annoActual,
-          estado: "Matriculado",
+          estado: "",
           centro: "Centro A Dos",
           materias: [materia("Matemáticas", "", "")],
         },
       ],
     });
 
-  const calcular = async (annoAnterior, annoActual) => {
+  const calcular = async (annoRepite, annoSuperado, annoActual) => {
     const { resultado } = await ejecutar({
       pedir: async (url) =>
-        paginaDe(url) === "RegDetExpEle" && alumnoDe(url) === "420001"
-          ? ok(detalle(annoAnterior, annoActual))
+        paginaDe(url) === "RegDetExpEle" && alumnoDe(url) === "420001" && tipoDe(url) === "2"
+          ? ok(detalle(annoRepite, annoSuperado, annoActual))
           : undefined,
     });
     return resultado.alumnos[0];
   };
 
-  // Primer año con barra y segundo con guion: se toma el primer año de cuatro
-  // cifras del texto, así que el curso anterior es el del año anterior.
-  const conBarra = await calcular("2022/2023", "2023/2024");
+  // Los años se leen por su primer grupo de cuatro cifras: con barra y con
+  // guion, el curso superado es el del año intermedio y su media, la suya.
+  const conBarra = await calcular("2021/2022", "2022/2023", "2023/2024");
   assert.deepEqual(conBarra.nota, { valor: "7,50", origen: "calculada", repetidor: true });
   assert.equal(conBarra.ultimoCurso.anno, "2022/2023");
   assert.equal(conBarra.ultimoCurso.curso, "4ESO");
 
-  const conGuion = await calcular("2022-23", "2023-24");
+  const conGuion = await calcular("2021-22", "2022-23", "2023-24");
   assert.deepEqual(conGuion.nota, { valor: "7,50", origen: "calculada", repetidor: true });
   assert.equal(conGuion.ultimoCurso.anno, "2022-23");
 });

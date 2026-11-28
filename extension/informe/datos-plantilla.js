@@ -29,7 +29,7 @@
 //                 municipio, emancipado: "Sí"|"No"|"—",
 //                 medicos: [{ etiqueta, texto }],
 //                 expediente: [{ centro, estudios, especialidad,
-//                                estado, noTitula }],
+//                                estado, finalizacion, noTitula }],
 //                 ultimoCurso: { curso, anno, centro },
 //                 notaMedia, notaMediaOrigen: "calculada"|"Séneca"|"",
 //                 repetidor: boolean, foto: "ruta de sombra"|"" }] }
@@ -137,13 +137,27 @@
   // la tabla se entienda.
   function expedienteDe(expediente) {
     const filas = Array.isArray(expediente) ? expediente : [];
-    if (filas.length === 0) return [{ centro: SIN_DATO, estudios: SIN_DATO, especialidad: SIN_DATO, estado: SIN_DATO, noTitula: false }];
+    if (filas.length === 0) {
+      return [
+        {
+          centro: SIN_DATO,
+          estudios: SIN_DATO,
+          especialidad: SIN_DATO,
+          estado: SIN_DATO,
+          finalizacion: SIN_DATO,
+          noTitula: false,
+        },
+      ];
+    }
     return filas.map((fila) => ({
       centro: conHueco(fila && fila.centro),
       estudios: conHueco(fila && fila.estudios),
       // La especialidad es la etiqueta «Curso» del detalle (L42).
       especialidad: conHueco(fila && fila.especialidad),
       estado: conHueco(fila && fila.estado),
+      // El año académico de finalización: el de la última entrada de su detalle
+      // o «En curso» en la enseñanza actual (L48).
+      finalizacion: conHueco(fila && fila.finalizacion),
       noTitula: esNoTitula(fila && fila.estado),
     }));
   }
