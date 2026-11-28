@@ -458,3 +458,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   últimos cursos de la enseñanza (4ESO, 2 bach) cuando termina en el campo
   Estado Mat aparece Obtiene Titulo. En 6 primaria aparece Promociona».
   Sustituye la regla «curso del año académico anterior» de L31; S3 reescrita.
+- **L50** Captura 9 (`mis-alumnos-y-alumnas-9-repite.html`, FP con «Repite»; solo
+  recuentos; la cifra tipo teléfono del control es parte de un UUID interno):
+  curso C1 año 1 «Repite» con 8 materias todas con nota numérica; C1 año 2
+  «Promociona» con 9 materias (8 repetidas + 1), 2 numéricas, 6 vacías
+  (conservan la nota anterior) y 1 no numérica, 2 convocatorias; curso actual
+  C2 con estado vacío y sin notas. Confirma la regla de FP de S3: por
+  materia, la nota numérica más reciente de los años del curso.
