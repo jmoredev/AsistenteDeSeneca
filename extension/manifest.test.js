@@ -58,3 +58,29 @@ test("la inyección en el mundo MAIN no añade permisos ni hosts (T10, RP-03)", 
   assert.equal("web_accessible_resources" in manifiesto, false);
   assert.equal("background" in manifiesto, false);
 });
+
+// --- CSP estricta para compilar el PDF en la propia extensión (T5, S5) ---
+
+test("la CSP de las páginas de la extensión pide solo 'wasm-unsafe-eval', nunca 'unsafe-eval' (T5, RT-08, RP-06, RD-02)", () => {
+  // El motor Typst compila el PDF con WebAssembly dentro de una página de la
+  // extensión (RT-08). `WebAssembly.instantiate` necesita `'wasm-unsafe-eval'`;
+  // cualquier otra concesión (`'unsafe-eval'`, código remoto, orígenes de
+  // terceros) queda fuera de RP-06, así que se fija la cadena exacta.
+  assert.deepEqual(Object.keys(manifiesto.content_security_policy), ["extension_pages"]);
+  assert.equal(
+    manifiesto.content_security_policy.extension_pages,
+    "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  );
+
+  // `'wasm-unsafe-eval'` contiene el texto `unsafe-eval`: lo que se prohíbe es
+  // el permiso suelto, sin el prefijo `wasm-` (y escrito en cualquier sitio del
+  // manifiesto, no solo en la CSP).
+  const bruto = fs.readFileSync(RUTA, "utf8");
+  assert.equal(/(?<!wasm-)'unsafe-eval'/.test(bruto), false);
+  assert.equal(bruto.includes("allow-eval"), false);
+
+  // La CSP no trae permisos ni hosts nuevos: es la única línea del manifiesto
+  // que cambia (RP-03, RD-02).
+  assert.deepEqual(manifiesto.permissions, ["activeTab", "scripting", "storage"]);
+  assert.deepEqual(manifiesto.host_permissions, ["https://seneca.juntadeandalucia.es/*"]);
+});

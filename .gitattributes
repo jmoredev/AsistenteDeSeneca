@@ -2,3 +2,10 @@
 # en el repositorio. Las capturas de Séneca (Windows-1252) se quedan solo en
 # local (tests/fixtures/ está ignorada, S8 y L10 de odd/tasks/informe-inicial.md)
 # y los tests construyen su HTML en código (tests/sintetico/pantallas-seneca.js).
+
+# El motor Typst y sus fuentes son copias byte a byte de código de terceros
+# (RT-08, RP-06; ver extension/vendor/typst/VENDOR.md): se marcan como binarios
+# para que git no los trate como texto, ni los normalice, ni intente mostrar
+# diferencias línea a línea.
+*.wasm binary
+*.otf binary
