@@ -412,3 +412,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   prueba en vivo: A1 (PDF parcial si caduca la sesión, RF-18), A2 (descarga
   automática al terminar), direcciones de `RegDetExpEle(PruAcc)` en vivo.
   224/224.
+- **L45** (verbatim): «Si la sesión de Séneca caduca en mitad no se descarga el
+  pdf parcial, se avisa al usuario que no se ha podido generar el pdf porque
+  la sesión a caducado y que vuelva a intentarlo. El pdf debe de descargarse
+  solo al terminar». Cierra A1 (sin PDF parcial; aviso reformulado) y A2
+  (descarga automática al terminar, ya era así).

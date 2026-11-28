@@ -464,9 +464,9 @@ test("si una respuesta es la pantalla de acceso, el informe para con el mensaje 
   assert.equal(resultado.ok, false);
   assert.equal(resultado.cancelado, false);
   assert.equal(resultado.motivo, "sesion");
-  assert.match(resultado.error, /sesión de Séneca ha caducado/i);
-  assert.match(resultado.error, /Vuelve a entrar/i);
-  assert.match(resultado.error, /No se ha generado ningún PDF/);
+  // L45: sin PDF parcial; se dice que no se ha podido generar, por qué y qué hacer.
+  assert.match(resultado.error, /^No se ha podido generar el PDF porque tu sesión de Séneca ha caducado\./);
+  assert.match(resultado.error, /Vuelve a entrar en Séneca e inténtalo de nuevo/);
   // Ni el tercer alumno ni nada más: la tarea se detiene en seco.
   assert.equal(pedidos.filter((peticion) => peticion.alumno === "420003").length, 0);
 });

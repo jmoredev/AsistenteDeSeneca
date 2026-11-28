@@ -88,8 +88,8 @@
     "No se han podido preparar las direcciones de Séneca. Abre una pantalla de Séneca y pulsa «Generar PDF» otra vez. " +
     "No se ha generado ningún PDF.";
   const SESION =
-    "Tu sesión de Séneca ha caducado. Vuelve a entrar en Séneca y pulsa «Generar PDF» otra vez. " +
-    "No se ha generado ningún PDF.";
+    "No se ha podido generar el PDF porque tu sesión de Séneca ha caducado. " +
+    "Vuelve a entrar en Séneca e inténtalo de nuevo con «Generar PDF».";
   const CANCELADO = "Has cancelado el informe. No se ha generado ningún PDF.";
 
   // Lo que ha cambiado: nada. Solo se ha dejado de leer.
