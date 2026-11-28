@@ -9,3 +9,5 @@
 # diferencias línea a línea.
 *.wasm binary
 *.otf binary
+# Vendored third-party files are byte-pinned by SHA-256 (VENDOR.md): no EOL conversion.
+extension/vendor/** -text
