@@ -26,7 +26,7 @@
 //
 //   { grupo: string, fecha: "dd/mm/aaaa", total: number,
 //     alumnos: [{ id: "alumno-<n>", nombreCompleto, edad, localidad,
-//                 municipio, emancipado: "Sí"|"No"|"—",
+//                 municipio, nacionalidad, emancipado: "Sí"|"No"|"—",
 //                 medicos: [{ etiqueta, texto }],
 //                 expediente: [{ centro, estudios, especialidad,
 //                                estado, finalizacion, noTitula }],
@@ -204,6 +204,8 @@
       edad: conHueco(ficha.edad),
       localidad: conHueco(ficha.localidad),
       municipio: conHueco(ficha.municipio),
+      // La nacionalidad es el texto elegido en la ficha (L56).
+      nacionalidad: conHueco(ficha.nacionalidad),
       emancipado: emancipadoEnPalabras(ficha.emancipado),
       medicos: medicosDe(ficha),
       expediente: expedienteDe(alumno && alumno.expediente),

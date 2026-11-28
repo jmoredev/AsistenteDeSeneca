@@ -51,6 +51,7 @@ const ANA = {
     localidad: "Villa Inventada",
     municipio: "Municipio Inventado",
     emancipado: false,
+    nacionalidad: "País Inventado",
     medicos: [],
     foto: { hay: true, src: "foto.jsp?alumno=1" },
   },
@@ -71,6 +72,7 @@ const BRUNO = {
     localidad: "Otra Villa",
     municipio: "Otro Municipio",
     emancipado: true,
+    nacionalidad: "Otro País Inventado",
     medicos: [
       { etiqueta: "Padece alguna enfermedad", texto: "asma inventada" },
       { etiqueta: "Presenta alergia a medicamentos", texto: "penicilina inventada" },
@@ -186,6 +188,14 @@ test("el texto del PDF trae los nombres inventados, la nota media, los datos mé
   const paginasRepetidor = textoDelPdf(pdf).filter((pagina) => pagina.includes("Repetidor"));
   assert.equal(paginasRepetidor.length, 1, "«Repetidor» solo en una página");
   assert.ok(paginasRepetidor[0].includes("Carla Ejemplo"));
+
+  // La nacionalidad de la ficha (L56), con su rótulo y el texto inventado.
+  assert.ok(texto.includes("Nacionalidad"), "el informe imprime «Nacionalidad»");
+  const paginaAna = textoDelPdf(pdf).find((pagina) => pagina.includes("Ana Inventada")) || "";
+  assert.ok(paginaAna.replace(/\s+/g, " ").includes("Nacionalidad: País Inventado"), "la nacionalidad va junto a su rótulo");
+  assert.ok(
+    (textoDelPdf(pdf).find((pagina) => pagina.includes("Bruno Sintético")) || "").replace(/\s+/g, " ").includes("Otro País Inventado")
+  );
 });
 
 // --- Regla: los tres apartados de L40, siempre, con lo resaltado que pide ---
@@ -240,10 +250,11 @@ test("la plantilla lleva su versión y solo lee datos de sys.inputs (RF-16, S6)"
 test("la plantilla distingue cada apartado de las etiquetas de campo y el PDF sigue compilando (L47, L40)", async () => {
   const plantilla = fs.readFileSync(PLANTILLA, "utf8");
 
-  // v6: el cambio de esta versión y su motivo (RF-16, L52 y L54: colores de
-  // Séneca). Las versiones anteriores siguen diciendo por qué cambiaron.
-  assert.match(plantilla, /^\/\/ plantilla informe-inicial v6$/m);
-  assert.match(plantilla, /^\/\/ v6: .*Séneca.*$/m, "la versión dice por qué cambia");
+  // v7: el cambio de esta versión y su motivo (RF-16, L56: la nacionalidad de
+  // la ficha). Las versiones anteriores siguen diciendo por qué cambiaron.
+  assert.match(plantilla, /^\/\/ plantilla informe-inicial v7$/m);
+  assert.match(plantilla, /^\/\/ v7: .*[Nn]acionalidad.*$/m, "la versión dice por qué cambia");
+  assert.match(plantilla, /^\/\/ v6: .*Séneca.*$/m, "la versión anterior conserva su motivo");
   assert.match(plantilla, /^\/\/ v5: .*finalización.*$/m, "la versión anterior conserva su motivo");
   assert.match(plantilla, /Finalización/, "la tabla del expediente lleva el año de finalización (L48)");
 
@@ -283,6 +294,7 @@ test("la plantilla distingue cada apartado de las etiquetas de campo y el PDF si
     "Nota media",
     "Edad",
     "Emancipado",
+    "Nacionalidad",
     "No tituló",
     "Finalización",
   ]) {

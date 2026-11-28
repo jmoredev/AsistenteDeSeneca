@@ -203,6 +203,15 @@ const CAMPOS_FICHA = [
 // Cabeceras de la tabla de «Notas medias» (L26).
 const CABECERAS_NOTAS = ["Nota media", "Valor calculado (por el Sistema)", "Valor final (indicado por el usuario)"];
 
+// Los dos desplegables de país de la ficha (L56), con países inventados:
+// `PAIS_ALUM` es la nacionalidad —la única que va al informe— y
+// `PAIS_ALUM_NAC` el país de nacimiento, que no se usa.
+const PAISES = [
+  { valor: "P01", texto: "País Inventado Uno" },
+  { valor: "P02", texto: "País Inventado Dos" },
+  { valor: "P03", texto: "País Inventado Tres" },
+];
+
 function opcionesDeOferta(grupos) {
   return (grupos || GRUPOS).map((grupo, i) => ({
     valor: OFERTAS[i] || String(7001 + i),
@@ -386,6 +395,8 @@ function filaMedica(numero, respuesta, opciones) {
 //   `emancipado`   marca la casilla `L_EMANCIPADO`.
 //   `municipios` / `localidades`  opciones del desplegable: [{ valor, texto }].
 //   `municipio` / `localidad`     valor de la opción marcada.
+//   `paises` / `pais`             opciones y valor marcado de `PAIS_ALUM` (L56).
+//   `paisesNacimiento` / `paisNacimiento`  lo mismo para `PAIS_ALUM_NAC`.
 //   `respuestas`   una por pregunta médica: [{ etiqueta, si, texto }].
 //   `sinEtiquetas` la pregunta médica no se pinta (respaldo de S3).
 function fichaDeAlumno(opciones = {}) {
@@ -407,6 +418,11 @@ function fichaDeAlumno(opciones = {}) {
   anadir("L_EMANCIPADO", campoTexto("L_EMANCIPADO", "checkbox", "S", opciones.emancipado ? "checked" : ""));
   anadir("MUNICIPIO_ALUM", select("MUNICIPIO_ALUM", opcionesDeSelect(opciones.municipios, opciones.municipio)));
   anadir("LOCALIDAD_ALUM", select("LOCALIDAD_ALUM", opcionesDeSelect(opciones.localidades, opciones.localidad)));
+  anadir("PAIS_ALUM", select("PAIS_ALUM", opcionesDeSelect(opciones.paises || PAISES, opciones.pais)));
+  anadir(
+    "PAIS_ALUM_NAC",
+    select("PAIS_ALUM_NAC", opcionesDeSelect(opciones.paisesNacimiento || PAISES, opciones.paisNacimiento))
+  );
 
   // Pestaña médica: una fila por pregunta con sus radios y su texto libre.
   const respuestas = opciones.respuestas || ETIQUETAS_MEDICAS.map((etiqueta) => ({ etiqueta, si: false, texto: "" }));
@@ -773,6 +789,7 @@ module.exports = {
   ETIQUETAS_MEDICAS,
   GRUPOS,
   OFERTAS,
+  PAISES,
   alumnadoDe,
   detalleDeExpediente,
   escapar,

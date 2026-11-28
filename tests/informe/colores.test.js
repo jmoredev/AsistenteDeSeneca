@@ -242,11 +242,12 @@ test("un color nuevo solo puede venir de la paleta de Séneca (L54)", () => {
   }
 });
 
-// --- La plantilla del PDF (v6): solo colores de la paleta ---
+// --- La plantilla del PDF (v7): solo colores de la paleta ---
 
 test("la plantilla del informe solo usa colores de la paleta de Séneca (L52, L54)", () => {
-  assert.match(PLANTILLA, /^\/\/ plantilla informe-inicial v6$/m, "la plantilla sube de versión con el color");
-  assert.match(PLANTILLA, /^\/\/ v6: .*Séneca.*$/m, "la versión dice por qué cambia (RF-16)");
+  assert.match(PLANTILLA, /^\/\/ plantilla informe-inicial v7$/m, "la plantilla sube de versión con el color");
+  assert.match(PLANTILLA, /^\/\/ v7: .*[Nn]acionalidad.*$/m, "la versión dice por qué cambia (RF-16)");
+  assert.match(PLANTILLA, /^\/\/ v6: .*Séneca.*$/m, "la versión del color conserva su motivo");
 
   const hexes = Array.from(PLANTILLA.matchAll(/#[0-9a-f]{6}\b/gi), (m) => m[0].toLowerCase());
   assert.ok(hexes.length >= 4, "la plantilla declara sus colores");

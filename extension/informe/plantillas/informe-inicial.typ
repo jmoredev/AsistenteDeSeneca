@@ -1,5 +1,6 @@
-// plantilla informe-inicial v6
+// plantilla informe-inicial v7
 //
+// v7: «Nacionalidad» en Datos personales, el texto elegido en la ficha (L56).
 // v6: los colores son los de Séneca (L52, L54): banda y rótulos en el primario
 // oscuro #2e556d, filetes y bordes en el primario #4881a6, la caja del último
 // curso en el fondo suave #f5f9fd y la fila «No titula» en la selección
@@ -35,6 +36,7 @@
 //         "edad": "14",
 //         "localidad": "Écija",
 //         "municipio": "Écija",
+//         "nacionalidad": "España", // el texto elegido en la ficha (L56)
 //         "emancipado": "No",        // «Sí», «No» o «—» si no consta
 //         "medicos": [                // solo si hay algo que contar (S3)
 //           { "etiqueta": "Padece alguna enfermedad", "texto": "Asma" }
@@ -133,6 +135,7 @@
       #dato("Edad", alumno.edad) \
       #dato("Localidad", alumno.localidad) \
       #dato("Municipio", alumno.municipio) \
+      #dato("Nacionalidad", alumno.at("nacionalidad", default: "")) \
       #dato("Emancipado", alumno.emancipado)
     ],
     [
