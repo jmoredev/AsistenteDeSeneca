@@ -484,3 +484,5 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   (2) el src relativo se resolvía contra la URL de la ficha
   (`/seneca/acciones/…`) y no contra el documento del marco de Séneca
   (`/seneca/jsp/…`). Colores: falta la hoja de estilos de Séneca.
+- **L53** Propietario: «Ya se ve la foto» (L52 confirmado en vivo) y aporta hojas
+  de estilos de Séneca en `fixtures-entrada/css/` para los colores.
