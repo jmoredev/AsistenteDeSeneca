@@ -47,6 +47,18 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   Historial: L20 (media de toda la enseñanza anterior) quedó sustituida por L25
   y L29.
   Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
+  Estructura por alumno (L40, verbatim del propietario): «En el informe que se
+  genere se debe de incluir por cada alumno:
+  _ Una parte de datos personales con su foto, nombre completo, edad,
+  localidad, municipio y si está emancipado o no
+  - Una parte de datos médicos con la información que proceda, si no tiene
+  datos médicos en Séneca se indica que no hay información
+  - Una parte de datos académicos donde se indique su expediente académico
+  resaltando el último curso que realizó con el centro donde lo cursó y su
+  nota media. Si hizo un ciclo formativo o un bachillerato que se indique la
+  especialidad donde lo hizo. Si hizo algún ciclo, bachillerato, universidad y
+  no tituló que se indique y se resalte también». Sustituye a «datos médicos
+  solo si presenta algo»: la parte médica siempre aparece.
 - **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
   pantallas antes de implementarla; el propietario elige una.
 - **S5** Decisión del propietario (L2): PDF con Typst desde ya, compilado
@@ -369,3 +381,9 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   genera en una pestaña de la extensión con progreso y Cancelar, porque el
   panel se cierra al perder el foco); «Libertinus Serif (recomendado)» (OFL,
   normal y negrita).
+- **L40** Nueva estructura del informe por alumno (verbatim en S3): datos
+  personales, datos médicos (siempre, con «no hay información» si no hay) y
+  datos académicos (expediente; resaltar el último curso realizado con su
+  centro y nota media; especialidad de ciclo/bachillerato; resaltar las
+  enseñanzas no tituladas). T5 (plantilla) y T4 (adaptadores) se reabren
+  para esto.
