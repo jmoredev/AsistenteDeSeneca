@@ -486,3 +486,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   (`/seneca/jsp/…`). Colores: falta la hoja de estilos de Séneca.
 - **L53** Propietario: «Ya se ve la foto» (L52 confirmado en vivo) y aporta hojas
   de estilos de Séneca en `fixtures-entrada/css/` para los colores.
+- **L54** Paleta de Séneca (`fixtures-entrada/css/colores.css`, variables `--tema-*`,
+  código público sin datos): primario `#4881a6`, primario oscuro `#2e556d`,
+  primario claro `#5b9bd5`, selección `#e8f0fe`, fondo suave `#f5f9fd`, borde
+  suave `#c5d2dc`; enlace `#1b7da2`, gris azulado `#58778a`, error `#d63845`.
+  Contraste sobre blanco: `#2e556d` 7,96:1 (texto y botones), `#4881a6` 4,2:1
+  (solo bordes, franjas y texto grande). Se aplica a extensión, pestaña del
+  informe, plantilla y `design/system.md` (L52).
