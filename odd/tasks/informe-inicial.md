@@ -493,3 +493,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   Contraste sobre blanco: `#2e556d` 7,96:1 (texto y botones), `#4881a6` 4,2:1
   (solo bordes, franjas y texto grande). Se aplica a extensión, pestaña del
   informe, plantilla y `design/system.md` (L52).
+- **L55** (verbatim): «En Séneca se pueden configurar varios temas que hacen que
+  cambie la paleta de colores utilizada. Yo tengo el predeterminado que se
+  llama "Azul contraste"». La paleta de L54 sale de ese tema (`colores.css`
+  empieza por «TEMA AZUL CONTRASTE»). Se fija esa paleta; seguir el tema que
+  tenga elegido cada docente queda como posible mejora futura.
