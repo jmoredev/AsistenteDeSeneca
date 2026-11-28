@@ -164,11 +164,17 @@ test("el texto del PDF trae los nombres inventados, la nota media, los datos mé
   assert.ok(texto.includes("Presenta alergia a medicamentos"));
   assert.equal((texto.match(/asma inventada/gu) || []).length, 1, "los datos médicos no se repiten por página");
 
-  // RF-17: los huecos de Carla se ven «—» (edad, nacimiento, localidad,
-  // municipio, expediente y nota media).
+  // RF-17: los huecos de Carla se ven «—» (edad, localidad, municipio,
+  // expediente y nota media).
   const paginaCarla = textoDelPdf(pdf).find((pagina) => pagina.includes("Carla Ejemplo")) || "";
   const huecos = (paginaCarla.match(/—/gu) || []).length;
-  assert.ok(huecos >= 6, `la página de Carla solo tiene ${huecos} «—»`);
+  assert.ok(huecos >= 5, `la página de Carla solo tiene ${huecos} «—»`);
+
+  // La fecha de nacimiento no se imprime: S3 pide la edad y lo que no hace
+  // falta no viaja al PDF (RP-05, minimización).
+  assert.equal(texto.includes("12/03/2011"), false, "la fecha de nacimiento de Ana no se imprime");
+  assert.equal(texto.includes("01/09/2010"), false, "la fecha de nacimiento de Bruno no se imprime");
+  assert.ok(texto.includes("Edad"), "la edad sí se imprime");
 
   // El marcas de repetidor solo aparece en la alumna repetidora (L31).
   const paginasRepetidor = textoDelPdf(pdf).filter((pagina) => pagina.includes("Repetidor"));
@@ -203,10 +209,10 @@ test("el motor no conserva los datos ni las imágenes de la compilación anterio
   assert.equal(texto.includes("asma inventada"), false, "los datos de salud no se filtran");
   assert.equal(texto.includes("Repetidor"), false);
 
-  // La foto: este documento pide "/fotos/ana.png" y no recibe ninguna imagen.
-  // Si el mapa de sombras de la primera compilación siguiera vivo, compilaría
-  // igual; como se ha soltado, Typst no encuentra el fichero y el motor
-  // devuelve un error.
+  // La foto: este documento pide la sombra opaca "/fotos/alumno-1.png" y no
+  // recibe ninguna imagen. Si el mapa de sombras de la primera compilación
+  // siguiera vivo, compilaría igual; como se ha soltado, Typst no encuentra el
+  // fichero y el motor devuelve un error.
   const conFoto = datosParaPlantilla(GRUPO, [{ ...CARLA, id: "ana", foto: PNG }]);
   await assert.rejects(
     () => motor.compilarPdf({ plantilla, datos: conFoto.datos, imagenes: {} }),
@@ -214,6 +220,28 @@ test("el motor no conserva los datos ni las imágenes de la compilación anterio
       assert.equal(error instanceof Error, true);
       // Un error accionable y sin datos del alumnado dentro (S6, RF-24).
       assert.equal(/Darío|Carla|Ana|asma|foto\.jsp/.test(error.message), false);
+      return true;
+    }
+  );
+});
+
+// --- Regla: los errores de siempre siguen diciendo qué ha pasado (RP-06) ---
+
+// Estos mensajes ya existían y son los que ve el docente: el sustituto de
+// `Function` no los cambia (ni los tapa).
+test("el motor sigue rechazando lo que no puede usar con su mensaje accionable (RP-06, RF-24)", async () => {
+  await assert.rejects(
+    () => crearMotor({ wasm: new Uint8Array(0) }),
+    /faltan los bytes del compilador/
+  );
+
+  const { motor } = await pdfDelInforme();
+  await assert.rejects(() => motor.compilarPdf({ plantilla: "" }), /falta la plantilla del informe/);
+  await assert.rejects(
+    () => motor.compilarPdf({ plantilla: "#set page(\n#esto_no_existe(", datos: { grupo: "1ESOA - MATE1" } }),
+    (error) => {
+      assert.match(error.message, /No se ha podido generar el PDF del informe\. Vuelve a intentarlo/);
+      assert.equal(/esto_no_existe/.test(error.message), false, "el mensaje no copia la plantilla");
       return true;
     }
   );

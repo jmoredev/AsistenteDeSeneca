@@ -1,4 +1,7 @@
-// plantilla informe-inicial v1
+// plantilla informe-inicial v2
+//
+// v2: fuera la fecha de nacimiento. S3 pide la edad y lo que el informe no
+// necesita no se imprime (RP-05, minimización de datos).
 // «Informe inicial» de todo el alumnado de un grupo (S3, L13 y L31 de
 // odd/tasks/informe-inicial.md; RF-16 y RF-17 de REQUISITOS.md).
 //
@@ -17,13 +20,12 @@
 //     "total": 3,                       // número de alumnos del informe
 //     "alumnos": [
 //       {
-//         "id": "ana",                  // identificador interno (ruta de la foto)
+//         "id": "alumno-1",           // identificador opaco (ruta de la foto)
 //         "nombreCompleto": "Ana Inventada",
 //         "edad": "14",
-//         "fechaNacimiento": "12/03/2011",
 //         "localidad": "Écija",
 //         "municipio": "Écija",
-//         "emancipado": "No",         // «Sí» o «No»
+//         "emancipado": "No",        // «Sí», «No» o «—» si no consta
 //         "medicos": [                // solo si hay algo que contar (S3)
 //           { "etiqueta": "Padece alguna enfermedad", "texto": "Asma" }
 //         ],
@@ -33,7 +35,7 @@
 //         "notaMedia": "7,45",        // dos decimales con coma, o «—»
 //         "notaMediaOrigen": "Séneca",// «calculada», «Séneca» o ""
 //         "repetidor": false,         // true si repite el mismo nivel
-//         "foto": "/fotos/ana.png"    // sombra con la foto, o "" si no hay
+//         "foto": "/fotos/alumno-1.png" // sombra con la foto, o "" si no hay
 //       }
 //     ]
 //   }
@@ -75,7 +77,6 @@
       #heading(level: 2, outlined: false)[#mostrar(alumno.nombreCompleto)]
       #v(6pt)
       #dato("Edad", alumno.edad) \
-      #dato("Fecha de nacimiento", alumno.fechaNacimiento) \
       #dato("Localidad", alumno.localidad) \
       #dato("Municipio", alumno.municipio) \
       #dato("Emancipado", alumno.emancipado)

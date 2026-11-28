@@ -82,7 +82,11 @@ texto elegido (ver más abajo).
 - Una **política de seguridad (CSP)** con `'wasm-unsafe-eval'` como único
   permiso adicional: es lo que necesita el compilador de Typst empaquetado para
   generar el PDF dentro del navegador. No se pide `'unsafe-eval'`, ni código
-  remoto, ni scripts de terceros que no viajen en la extensión.
+  remoto, ni scripts de terceros que no viajen en la extensión. El compilador
+  intenta construir dos funciones desde textos constantes suyos al arrancar; la
+  extensión los sustituye por funciones equivalentes de una lista blanca
+  cerrada (nunca compila una cadena), así que la política no se relaja (ver
+  `extension/vendor/typst/VENDOR.md`).
 
 No pide `tabs`, ni historial, ni acceso a «todos los sitios web», ni permiso de
 descargas (todavía no hay descargas).
@@ -180,15 +184,27 @@ y por qué:
   extracción de datos. Solo imprime lo que se ha extraído; lo que falta se ve
   «—», nunca se estima.
 
-**Privacidad y seguridad.** El motor no tiene red, no evalúa cadenas de código,
-no toca el almacenamiento de la extensión y no escribe nada en la consola. Los
+**Privacidad y seguridad.** El motor no tiene red, no construye funciones desde
+cadenas (al compilador empaquetado se le ponen delante cinco textos constantes
+suyos, cada uno con su función equivalente escrita a mano; cualquier otro texto
+falla cerrado, y la política de seguridad sigue sin `'unsafe-eval'`, ver
+`VENDOR.md`), no toca el almacenamiento de la extensión y nunca registra datos
+del alumnado. Lo único que puede aparecer en la consola del navegador es un
+aviso del propio compilador cuando una compilación falla, con la ruta interna
+del fichero que no ha encontrado (por ejemplo
+`tinymist-vfs::ProxyAccessModel::read_all failure /fotos/alumno-1.png`): esas
+rutas son opacas —el número de orden del alumno en el informe, nunca su nombre
+ni su identificador de Séneca—, así que el aviso no lleva datos personales. Los
 datos del alumnado —y la foto, que es un dato de categoría especial— solo están
 en memoria mientras se genera el informe: el PDF se queda en tu ordenador y
 solo sale de él si tú lo descargas. Entre una compilación y otra no se conserva
-nada. Licencias: el compilador es **Apache-2.0** y la tipografía **OFL 1.1**;
-los textos están en `extension/vendor/typst/` (`LICENSE` y `OFL.txt`), y el
-expediente técnico —versiones, origen, tamaños, SHA-256 de cada fichero y la
-justificación para la tienda— en `extension/vendor/typst/VENDOR.md`. Los tests
+nada. Del alumnado se imprime lo que pide el informe (nombre, edad, localidad y
+municipio, emancipación, datos médicos, expediente y nota media); la fecha de
+nacimiento no se imprime porque no hace falta. Licencias: el compilador es
+**Apache-2.0** y la tipografía **OFL 1.1**; los textos están en
+`extension/vendor/typst/` (`LICENSE` y `OFL.txt`), y el expediente técnico
+—versiones, origen, tamaños, SHA-256 de cada fichero y la justificación para la
+tienda— en `extension/vendor/typst/VENDOR.md`. Los tests
 comprueban que esos hashes coinciden con los ficheros empaquetados y que el
 motor compila de verdad la plantilla con datos inventados.
 

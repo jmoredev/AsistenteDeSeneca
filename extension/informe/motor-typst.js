@@ -6,11 +6,24 @@
 // (nada se descarga), y compila la plantilla con los datos del grupo. Devuelve
 // los bytes del PDF.
 //
-// Qué NO hace, por diseño (RP-06, S6): no hay red, no se evalúa código en
-// tiempo de ejecución, no se toca el almacenamiento de la extensión y no se
-// registra nada en la consola. Los datos del alumnado solo viven en la memoria
-// de esta llamada: entre compilación y compilación no se conserva nada (ni las
-// entradas ni las fotos).
+// Qué NO hace, por diseño (RP-06, S6): no hay red, no se construye ninguna
+// función a partir de una cadena, no se toca el almacenamiento de la extensión
+// y este módulo no registra nada en la consola (el WASM empaquetado sí puede
+// avisar de una ruta interna de su sistema de ficheros cuando una compilación
+// falla; esas rutas son opacas, ver VENDOR.md). Los datos del alumnado solo
+// viven en la memoria de esta llamada: entre compilación y compilación no se
+// conserva nada (ni las entradas ni las fotos).
+//
+// Sobre la CSP (RT-08, RD-02): la extensión solo pide `script-src 'self'
+// 'wasm-unsafe-eval'`, así que el navegador prohíbe construir funciones desde
+// cadenas. El glue empaquetado de wasm-bindgen sí lo hace al crear el
+// compilador y al marcar el modelo de acceso «dummy», siempre con textos
+// CONSTANTES del propio WASM (nunca con datos), y sin esos textos el motor no
+// arranca. Como el glue no se puede tocar (viaja byte a byte: VENDOR.md), aquí
+// se pone delante, mientras dura cada llamada al compilador, un sustituto de
+// `globalThis.Function` que devuelve una función escrita a mano para cada texto
+// de la lista blanca y falla cerrado (EvalError) con cualquier otro. La lista
+// blanca y su justificación están en `extension/vendor/typst/VENDOR.md`.
 //
 // Es un módulo ESM: se carga desde una página de la extensión con
 // `<script type="module">` y se importa tal cual desde los tests de Node (que
@@ -36,6 +49,92 @@ const ERROR_SIN_PLANTILLA = "No se ha podido generar el PDF: falta la plantilla 
 const ERROR_DE_PLANTILLA = "No se ha podido generar el PDF: la plantilla del informe no se ha podido leer.";
 const ERROR_DE_COMPILACION = "No se ha podido generar el PDF del informe. Vuelve a intentarlo desde la pantalla del grupo.";
 const ERROR_SIN_PDF = "No se ha podido generar el PDF del informe: el motor no ha devuelto ningún documento.";
+const ERROR_CODIGO_NO_PERMITIDO = "código no permitido por la política de seguridad";
+
+// Lista blanca (RP-06). Cada entrada es la lista EXACTA de argumentos con la que
+// el WASM pide una función, y su equivalente escrito a mano: las mismas
+// constantes, la misma aridad y el mismo error. Se midió con una sonda sobre el
+// glue empaquetado y solo se llama así al crear el compilador y al marcar el
+// modelo de acceso «dummy». Para que la comparación sea exacta, cada lista se
+// escribe tal y como la serializa `JSON.stringify`; el test estático comprueba
+// que están todas y `tests/informe/motor-csp.test.mjs` que no sobra ninguna.
+export const CODIGOS_PERMITIDOS = [
+  {
+    argumentos: ["return 0"],
+    equivalente: () =>
+      function constanteCero() {
+        return 0;
+      },
+  },
+  {
+    argumentos: ["return true"],
+    equivalente: () =>
+      function constanteCierto() {
+        return true;
+      },
+  },
+  {
+    argumentos: ["path","return path"],
+    equivalente: () =>
+      function identidadDeRuta(path) {
+        return path;
+      },
+  },
+  {
+    argumentos: ["throw new Error('Dummy AccessModel, please initialize compiler with withAccessModel()')"],
+    equivalente: () =>
+      function modeloDeAccesoDummy() {
+        throw new Error("Dummy AccessModel, please initialize compiler with withAccessModel()");
+      },
+  },
+  {
+    argumentos: ["throw new Error('Dummy Registry, please initialize compiler with withPackageRegistry()')"],
+    equivalente: () =>
+      function registroDummy() {
+        throw new Error("Dummy Registry, please initialize compiler with withPackageRegistry()");
+      },
+  },
+];
+
+const SUSTITUTOS = new Map(
+  CODIGOS_PERMITIDOS.map(({ argumentos, equivalente }) => [JSON.stringify(argumentos), equivalente])
+);
+
+// Ninguna cadena se compila nunca: o es una de las listas conocidas (y entonces
+// se devuelve su equivalente ya escrito) o es un error. Falla cerrado.
+function equivalenteDe(argumentos) {
+  const lista = Array.prototype.map.call(argumentos, (valor) => String(valor));
+  const equivalente = SUSTITUTOS.get(JSON.stringify(lista));
+  if (equivalente === undefined) throw new EvalError(ERROR_CODIGO_NO_PERMITIDO);
+  return equivalente();
+}
+
+// Un sustituto del constructor de funciones de la página: conserva lo que no
+// es construir (la propiedad `prototype`, `instanceof`, `length`…) porque su
+// destino es el constructor real, pero no deja construir ni llamar con cadenas.
+function crearSustituto(real) {
+  return new Proxy(real, {
+    construct(destino, argumentos) {
+      return equivalenteDe(argumentos);
+    },
+    apply(destino, esto, argumentos) {
+      return equivalenteDe(argumentos);
+    },
+  });
+}
+
+// `conCodigoPermitido(tarea)` ejecuta `tarea` con el sustituto puesto y devuelve
+// el constructor real de la página en `finally`: también cuando la tarea es
+// asíncrona (se espera dentro del `try`) y también cuando falla.
+export async function conCodigoPermitido(tarea) {
+  const real = globalThis.Function;
+  globalThis.Function = crearSustituto(real);
+  try {
+    return await tarea();
+  } finally {
+    globalThis.Function = real;
+  }
+}
 
 function fuentesValidas(fuentes) {
   if (!Array.isArray(fuentes)) return [];
@@ -51,21 +150,23 @@ export async function crearMotor({ wasm, fuentes } = {}) {
 
   // Se instancia desde BYTES empaquetados, nunca desde una URL: así no hay
   // ninguna petición de red al arrancar (RT-08, RP-06).
-  await init({ module_or_path: wasm });
+  await conCodigoPermitido(() => init({ module_or_path: wasm }));
 
-  const constructor = new TypstCompilerBuilder();
+  // Cada llamada al compilador va dentro del sustituto: es donde el glue pide
+  // sus funciones constantes (VENDOR.md).
+  const constructor = await conCodigoPermitido(() => new TypstCompilerBuilder());
   // Sin modelo de acceso al sistema de ficheros: lo único que el documento
   // puede leer es lo que se le añade aquí.
-  constructor.set_dummy_access_model();
+  await conCodigoPermitido(() => constructor.set_dummy_access_model());
   for (const fuente of fuentesValidas(fuentes)) {
-    await constructor.add_raw_font(fuente);
+    await conCodigoPermitido(() => constructor.add_raw_font(fuente));
   }
-  const compilador = await constructor.build();
+  const compilador = await conCodigoPermitido(() => constructor.build());
 
   // `compilarPdf({ plantilla, datos, imagenes })`:
   //   plantilla  texto de la plantilla Typst
   //   datos      objeto que la plantilla lee de `sys.inputs.datos`
-  //   imagenes   { "/fotos/<id>.<ext>": Uint8Array } con las fotos
+  //   imagenes   { "/fotos/alumno-<n>.<ext>": Uint8Array } con las fotos
   // Devuelve el PDF como `Uint8Array`.
   async function compilarPdf({ plantilla, datos, imagenes } = {}) {
     if (typeof plantilla !== "string" || plantilla === "") throw new Error(ERROR_SIN_PLANTILLA);
@@ -75,19 +176,22 @@ export async function crearMotor({ wasm, fuentes } = {}) {
 
     try {
       // Nada de la compilación anterior puede seguir dentro (S6).
-      compilador.reset_shadow();
-      if (compilador.add_source(RUTA_PRINCIPAL, plantilla) === false) throw new Error(ERROR_DE_PLANTILLA);
-      compilador.set_inputs([[CLAVE_DATOS, documento]]);
+      await conCodigoPermitido(() => compilador.reset_shadow());
+      const anadida = await conCodigoPermitido(() => compilador.add_source(RUTA_PRINCIPAL, plantilla));
+      if (anadida === false) throw new Error(ERROR_DE_PLANTILLA);
+      await conCodigoPermitido(() => compilador.set_inputs([[CLAVE_DATOS, documento]]));
       for (const [ruta, bytes] of sombras) {
         if (!(bytes instanceof Uint8Array)) continue;
-        compilador.map_shadow(ruta, bytes);
+        await conCodigoPermitido(() => compilador.map_shadow(ruta, bytes));
       }
 
       // Las entradas van en `set_inputs`; `compile` recibe `null` para no
       // pisarlas con una lista vacía.
       let pdf;
       try {
-        pdf = compilador.compile(RUTA_PRINCIPAL, null, FORMATO_PDF, SIN_DIAGNOSTICO);
+        pdf = await conCodigoPermitido(() =>
+          compilador.compile(RUTA_PRINCIPAL, null, FORMATO_PDF, SIN_DIAGNOSTICO)
+        );
       } catch (error) {
         // Los diagnósticos de Typst pueden citar el contenido del documento
         // (que son datos del alumnado): se descartan y se deja un mensaje para
@@ -99,8 +203,8 @@ export async function crearMotor({ wasm, fuentes } = {}) {
       return pdf;
     } finally {
       // Ni textos, ni entradas, ni fotos entre compilaciones (S6).
-      compilador.reset_shadow();
-      compilador.set_inputs([]);
+      await conCodigoPermitido(() => compilador.reset_shadow());
+      await conCodigoPermitido(() => compilador.set_inputs([]));
     }
   }
 

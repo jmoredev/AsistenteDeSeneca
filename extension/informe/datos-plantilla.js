@@ -8,20 +8,25 @@
 //
 //   datos     el JSON que la plantilla lee de `sys.inputs.datos`
 //   imagenes  las fotos del alumnado como sombras del motor, ya con la ruta que
-//             usa el documento («/fotos/<id>.<ext>» -> bytes)
+//             usa el documento («/fotos/alumno-<n>.<ext>» -> bytes)
 //
 // Las fotos van aparte a propósito (S6, L13): son datos personales de menores y
-// el documento que se convierte a JSON no las lleva dentro.
+// el documento que se convierte a JSON no las lleva dentro. Su ruta es opaca
+// (el número de orden, nunca el nombre ni el identificador de Séneca) porque el
+// sistema de ficheros de Typst escribe en la consola las rutas que no encuentra
+// al compilar (VENDOR.md): así un fallo no deja ningún dato personal en ella.
 //
 // Lo que no se ha extraído se escribe «—» (RF-17): nunca se estima ni se
 // rellena. Los datos personales solo pasan por memoria: aquí no se guarda nada,
-// no se registra nada y no se pide nada.
+// no se registra nada y no se pide nada. Tampoco viaja lo que el informe no
+// necesita: S3 pide la **edad**, así que la fecha de nacimiento —que el
+// adaptador de la ficha sí extrae— no entra en el documento (RP-05).
 //
 // Forma del documento (la misma que documenta la cabecera de la plantilla):
 //
 //   { grupo: string, fecha: "dd/mm/aaaa", total: number,
-//     alumnos: [{ id, nombreCompleto, edad, fechaNacimiento, localidad,
-//                 municipio, emancipado: "Sí"|"No",
+//     alumnos: [{ id: "alumno-<n>", nombreCompleto, edad, localidad,
+//                 municipio, emancipado: "Sí"|"No"|"—",
 //                 medicos: [{ etiqueta, texto }],
 //                 expediente: [{ centro, estudios, estado }],
 //                 notaMedia, notaMediaOrigen: "calculada"|"Séneca"|"",
@@ -85,10 +90,19 @@
     return conHueco(grupo.etiqueta);
   }
 
-  // Un nombre de fichero seguro para la ruta de la sombra.
-  function nombreDeFichero(id, posicion) {
-    const base = textoDe(id === undefined || id === null || id === "" ? String(posicion + 1) : id);
-    return base.replace(/[^\w.-]/g, "_") || String(posicion + 1);
+  // El identificador del alumno en el documento es el número de orden: no se
+  // usa el nombre ni el identificador de Séneca para nada que se pueda leer en
+  // un mensaje o en una ruta (S6).
+  function identificadorOpaco(posicion) {
+    return "alumno-" + String(posicion + 1);
+  }
+
+  // «Emancipado» se imprime en las palabras de S3; si el adaptador no ha
+  // podido decirlo (no hay casilla), se señala el hueco (RF-17).
+  function emancipadoEnPalabras(valor) {
+    if (valor === true) return "Sí";
+    if (valor === false) return "No";
+    return SIN_DATO;
   }
 
   // El formato se decide por los bytes, no por lo que diga la ficha: Typst solo
@@ -123,7 +137,7 @@
   function alumnoParaPlantilla(alumno, posicion, imagenes) {
     const ficha = (alumno && alumno.ficha) || {};
     const nota = (alumno && alumno.nota) || {};
-    const id = nombreDeFichero(alumno && alumno.id, posicion);
+    const id = identificadorOpaco(posicion);
 
     let foto = "";
     const bytes = alumno && alumno.foto instanceof Uint8Array ? alumno.foto : null;
@@ -136,11 +150,11 @@
     return {
       id,
       nombreCompleto: conHueco(ficha.nombreCompleto),
+      // S3 pide la edad; la fecha de nacimiento no viaja al informe (RP-05).
       edad: conHueco(ficha.edad),
-      fechaNacimiento: conHueco(ficha.fechaNacimiento),
       localidad: conHueco(ficha.localidad),
       municipio: conHueco(ficha.municipio),
-      emancipado: ficha.emancipado === true ? "Sí" : "No",
+      emancipado: emancipadoEnPalabras(ficha.emancipado),
       medicos: medicosDe(ficha),
       expediente: expedienteDe(alumno && alumno.expediente),
       notaMedia: notaConComa(nota.valor),

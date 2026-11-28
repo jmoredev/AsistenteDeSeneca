@@ -101,3 +101,38 @@ test("VENDOR.md deja por escrito el origen, las versiones y las licencias de lo 
   const ofl = fs.readFileSync(path.join(VENDOR, "OFL.txt"), "utf8");
   assert.match(ofl, /SIL OPEN FONT LICENSE Version 1\.1/);
 });
+
+// La lista blanca del sustituto de `Function` (§3 del registro): los únicos
+// textos de código que el WASM construye —constantes suyas— mapeados a
+// funciones escritas a mano. Se escriben como los serializa `JSON.stringify`.
+const LISTA_BLANCA = [
+  ["return 0"],
+  ["return true"],
+  ["path","return path"],
+  ["throw new Error('Dummy AccessModel, please initialize compiler with withAccessModel()')"],
+  ["throw new Error('Dummy Registry, please initialize compiler with withPackageRegistry()')"],
+];
+
+test("el registro documenta el sustituto de Function y lo que sí escribe en la consola (RP-06, RD-02)", () => {
+  // El sustituto: por qué existe, qué importaciones del glue lo alcanzan, la
+  // lista blanca exacta y que falla cerrado.
+  assert.match(markdown, /`Function` shim/);
+  assert.match(markdown, /__wbg_new_no_args_/);
+  assert.match(markdown, /__wbg_new_with_args_/);
+  assert.match(markdown, /EvalError/);
+  assert.match(markdown, /fails closed/);
+  for (const argumentos of LISTA_BLANCA) {
+    assert.ok(
+      markdown.includes(JSON.stringify(argumentos)),
+      `VENDOR.md no documenta la entrada de la lista blanca ${JSON.stringify(argumentos)}`
+    );
+  }
+
+  // El WASM sí escribe en la consola al fallar una compilación: el README no
+  // puede decir lo contrario, y las rutas que se ven son opacas.
+  const readme = fs.readFileSync(path.join(__dirname, "..", "..", "README.md"), "utf8");
+  assert.equal(readme.includes("no escribe nada en la consola"), false, "el README no puede afirmar que no escribe nada");
+  assert.match(markdown, /tinymist-vfs/);
+  assert.match(readme, /tinymist-vfs/);
+  assert.match(readme, /\/fotos\/alumno-/);
+});

@@ -47,10 +47,9 @@ test("datosParaPlantilla arma el documento de la plantilla con el grupo, la fech
   assert.equal(datos.total, 1);
   assert.deepEqual(datos.alumnos, [
     {
-      id: "ana",
+      id: "alumno-1",
       nombreCompleto: "Ana Inventada",
       edad: "14",
-      fechaNacimiento: "12/03/2011",
       localidad: "Villa Inventada",
       municipio: "Municipio Inventado",
       emancipado: "No",
@@ -85,12 +84,10 @@ test("datosParaPlantilla cambia por «—» todo lo que el adaptador no ha extra
 
   assert.equal(datos.nombreCompleto, SIN_DATO);
   assert.equal(datos.edad, SIN_DATO);
-  assert.equal(datos.fechaNacimiento, SIN_DATO);
   assert.equal(datos.localidad, SIN_DATO);
   assert.equal(datos.municipio, SIN_DATO);
   assert.equal(datos.notaMedia, SIN_DATO);
   assert.equal(datos.notaMediaOrigen, "");
-  assert.equal(datos.emancipado, "No");
   // Sin expediente no se inventa una fila: se imprime una fila de «—».
   assert.deepEqual(datos.expediente, [{ centro: SIN_DATO, estudios: SIN_DATO, estado: SIN_DATO }]);
 
@@ -103,6 +100,36 @@ test("datosParaPlantilla cambia por «—» todo lo que el adaptador no ha extra
   });
   const [medico] = plantilla.datosParaPlantilla(GRUPO, [conMedico], { fecha: "2026-11-27" }).datos.alumnos;
   assert.deepEqual(medico.medicos, [{ etiqueta: "Padece alguna enfermedad", texto: SIN_DATO }]);
+});
+
+// --- Regla: la fecha de nacimiento no viaja al informe (S3, RP-05) ---
+
+test("datosParaPlantilla no lleva la fecha de nacimiento al documento: S3 pide la edad (RP-05)", () => {
+  // El adaptador de la ficha sí extrae la fecha de nacimiento, pero el informe
+  // no la necesita: minimización de datos (RP-05) y S3 pide «edad».
+  const [datos] = plantilla.datosParaPlantilla(GRUPO, [alumno()], { fecha: "2026-11-27" }).datos.alumnos;
+
+  assert.equal("fechaNacimiento" in datos, false, "el documento no lleva fecha de nacimiento");
+  assert.equal(datos.edad, "14", "la edad sí se imprime");
+  assert.equal(JSON.stringify(datos).includes("12/03/2011"), false, "la fecha no se cuela por ningún sitio");
+});
+
+// --- Regla: «Emancipado» dice Sí, No o «—» (RF-17) ---
+
+test("datosParaPlantilla escribe «Sí» o «No» en «Emancipado», y «—» cuando el dato no ha llegado (RF-17)", () => {
+  const casos = [
+    [true, "Sí"],
+    [false, "No"],
+    [undefined, SIN_DATO],
+    [null, SIN_DATO],
+    ["", SIN_DATO],
+  ];
+
+  for (const [emancipado, esperado] of casos) {
+    const conEmancipado = alumno({ ficha: { ...alumno().ficha, emancipado } });
+    const [datos] = plantilla.datosParaPlantilla(GRUPO, [conEmancipado], { fecha: "2026-11-27" }).datos.alumnos;
+    assert.equal(datos.emancipado, esperado, `emancipado ${JSON.stringify(emancipado)}`);
+  }
 });
 
 // --- Regla: la nota media con coma y con su origen (L20, L25, L31) ---
@@ -135,15 +162,15 @@ test("datosParaPlantilla deja la nota media con dos decimales y coma, y su orige
 
 test("datosParaPlantilla entrega las fotos como imágenes del motor, con su extensión, y nunca dentro del documento (S6, L13)", () => {
   const conPng = plantilla.datosParaPlantilla(GRUPO, [alumno({ foto: PNG })], { fecha: "2026-11-27" });
-  assert.equal(conPng.datos.alumnos[0].foto, "/fotos/ana.png");
-  assert.deepEqual(conPng.imagenes, { "/fotos/ana.png": PNG });
+  assert.equal(conPng.datos.alumnos[0].foto, "/fotos/alumno-1.png");
+  assert.deepEqual(conPng.imagenes, { "/fotos/alumno-1.png": PNG });
   // El documento que se le pasa a la plantilla es JSON: los bytes no viajan ahí.
   assert.equal(typeof conPng.datos.alumnos[0].foto, "string");
   assert.equal(JSON.stringify(conPng.datos).includes("iVBORw0KGgo"), false);
 
   const conJpeg = plantilla.datosParaPlantilla(GRUPO, [alumno({ foto: JPEG })], { fecha: "2026-11-27" });
-  assert.equal(conJpeg.datos.alumnos[0].foto, "/fotos/ana.jpg");
-  assert.deepEqual(Object.keys(conJpeg.imagenes), ["/fotos/ana.jpg"]);
+  assert.equal(conJpeg.datos.alumnos[0].foto, "/fotos/alumno-1.jpg");
+  assert.deepEqual(Object.keys(conJpeg.imagenes), ["/fotos/alumno-1.jpg"]);
 
   // Sin bytes, o con un formato que no se reconoce, no hay foto: la plantilla
   // pone su recuadro de «—».
@@ -152,6 +179,19 @@ test("datosParaPlantilla entrega las fotos como imágenes del motor, con su exte
     assert.equal(sinFoto.datos.alumnos[0].foto, "");
     assert.deepEqual(sinFoto.imagenes, {});
   }
+
+  // La ruta de la foto es opaca (`alumno-<n>`): ni el nombre ni el
+  // identificador de Séneca viajan al sistema de ficheros de Typst, que escribe
+  // en la consola las rutas que no puede leer (S6).
+  const conNombre = plantilla.datosParaPlantilla(GRUPO, [alumno({ id: "Ana Inventada", foto: PNG })], { fecha: "2026-11-27" });
+  assert.equal(conNombre.datos.alumnos[0].foto, "/fotos/alumno-1.png");
+  assert.deepEqual(Object.keys(conNombre.imagenes), ["/fotos/alumno-1.png"]);
+  assert.equal(conNombre.datos.alumnos[0].id, "alumno-1");
+  assert.equal(conNombre.datos.alumnos[0].foto.includes("Ana"), false, "la ruta de la sombra no lleva el nombre");
+
+  // Dos alumnos, cada uno con su ruta, numeradas por orden.
+  const dos = plantilla.datosParaPlantilla(GRUPO, [alumno({ foto: PNG }), alumno({ id: "bruno", foto: JPEG })], { fecha: "2026-11-27" });
+  assert.deepEqual(Object.keys(dos.imagenes), ["/fotos/alumno-1.png", "/fotos/alumno-2.jpg"]);
 });
 
 // --- Regla: la fecha del informe es la del día, en el formato de España ---
