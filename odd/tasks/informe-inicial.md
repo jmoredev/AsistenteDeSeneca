@@ -387,3 +387,9 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   centro y nota media; especialidad de ciclo/bachillerato; resaltar las
   enseñanzas no tituladas). T5 (plantilla) y T4 (adaptadores) se reabren
   para esto.
+- **L41** Propietario: la columna «Estudios» del expediente solo dice
+  «Bachillerato» o «Ciclo»; la especialidad está en otro sitio (pendiente de
+  captura). La revisión nativa `review-e1cd458a4b37f4cf` (rango
+  `edfc18c..dbd2f16`, código de T5 sin el motor de terceros, que no cabía)
+  pide R3-001: aplicar L40 en la plantilla. Se aplica con el campo
+  `especialidad` en datos y plantilla («—» hasta localizar su origen).
