@@ -27,23 +27,31 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
   Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
-  Nota media (L25, L27, L29, L31):
-  - Curso actual = 1.º de su enseñanza (1ESO, 1BACH, 1.º GM…): se lee de
-    «Notas medias» de Séneca (`RegNotaMediaExpAlu`) de la enseñanza anterior
-    terminada: «Valor final (indicado por el usuario)» y, si está vacío,
-    «Valor calculado (por el Sistema)».
-    Si trae varias filas, se usa la «sin religión» (L37); si solo trae una,
-    esa. Séneca da los valores con punto y dos decimales (7.45); el informe
-    los muestra con coma (7,45).
-  - Resto de cursos (2ESO, 4ESO, 2BACH…): se calcula con el detalle del
-    expediente (`RegDetExpEle`, L30) la media del curso anterior cursado,
-    que es el del año académico anterior aunque sea el mismo nivel (repetidor).
-    Por materia cuenta la calificación de la última convocatoria; las no
-    numéricas (Exento, Convalidada, No presentado…) no cuentan (L20); dos
-    decimales (p. ej., 7,45).
+  Nota media y último curso (L31, L37, L49, interpretación de L49):
+  - En el detalle del expediente (`RegDetExpEle`), cada curso y año académico
+    trae «Estado de matrícula»: «Repite», «Promociona» u «Obtiene Título»
+    (fin de 4ESO / 2.º Bach.; 6.º de Primaria termina en «Promociona»).
+  - Curso superado = curso cuyo año tiene «Promociona» u «Obtiene Título».
+    «Último curso realizado» = el curso superado más reciente.
+  - ESO, Bachillerato y Primaria: la media es la de las materias del año con
+    «Promociona»/«Obtiene Título»; los años «Repite» de ese curso no cuentan.
+  - FP (ciclos): un año «Repite» guarda las aprobadas y las suspensas se
+    cursan el año siguiente; el curso se supera al llegar «Promociona», año en
+    que solo salen las materias reevaluadas. La media del curso junta todos
+    los años de ese curso hasta el de «Promociona»: por materia, la nota más
+    reciente (última convocatoria del último año en que aparece).
+  - Por materia cuenta la última convocatoria; las no numéricas no cuentan;
+    dos decimales con coma.
+  - Si la enseñanza actual no tiene ningún curso superado (está en su primer
+    curso, aunque lo repita), se usa la nota media de Séneca de la enseñanza
+    anterior («Notas medias», fila «sin religión», valor final o, si está
+    vacío, el calculado; L27/L37), y «Último curso realizado» es el último
+    curso superado de esa enseñanza anterior.
+  - Repetidor: el curso actual ya aparece en un año anterior con «Repite».
   - Sin dato: «—» (RF-17).
-  - Repetidor (L31): si el curso actual es el mismo nivel que el del año
-    anterior, el informe lo resalta.
+  Expediente (L48): cada fila de estudios muestra el año académico de
+  finalización = el de la última entrada de su detalle; la enseñanza actual,
+  «En curso».
   Historial: L20 (media de toda la enseñanza anterior) quedó sustituida por L25
   y L29.
   Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
@@ -434,3 +442,19 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   Estado; el adaptador leía por posición 0/1/2. La especialidad dependía de
   reconocer ciclo/bachillerato en Estudios. Foto: src real anonimizado en las
   capturas; HAY_FOTO=S.
+- **L48** (verbatim): «por otro lado en los estudios debe de aparecer el año
+  academico de finalización (que aparece en la última entrada del detalle del
+  expediente)».
+- **L49** (verbatim): «Por otro lado para calcular las media o el ultimo año
+  cursado, hay que ver un expediente si para el año academico el campo "Estado
+  Mat" es "Repite" o "Promociona". Si aparece repite en el caso de FP se
+  guardan solo las notas aprobadas y las notas suspensan deben de cursarse en
+  el siguiente año académico, y hasta que no aparece como "Promociona" no se da
+  ese curso por superado y se puede calcular la media de las notas. Pero en lla
+  parte de Promociona pueden solo aparece revaluadas las "Materia" que se
+  suspendieron, el resto mantienen la nota anterior. En el caso de ESO y
+  Bachillerato se repite con todo por lo que solo el año academico del curso
+  escolar que tenga el "Estado Mat" en Promociona es el válido. Para los
+  últimos cursos de la enseñanza (4ESO, 2 bach) cuando termina en el campo
+  Estado Mat aparece Obtiene Titulo. En 6 primaria aparece Promociona».
+  Sustituye la regla «curso del año académico anterior» de L31; S3 reescrita.
