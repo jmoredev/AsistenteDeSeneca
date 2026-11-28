@@ -1,7 +1,10 @@
-// plantilla informe-inicial v3
+// plantilla informe-inicial v4
 //
+// v4: cada apartado se distingue de una etiqueta de campo con un rótulo mayor,
+// en negrita y con banda de color (L47).
 // v3: la estructura de L40: datos personales, datos médicos siempre y
-// académicos con el último curso y las no tituladas resaltados.// v2: fuera la fecha de nacimiento. S3 pide la edad y lo que el informe no
+// académicos con el último curso y las no tituladas resaltados.
+// v2: fuera la fecha de nacimiento. S3 pide la edad y lo que el informe no
 // necesita no se imprime (RP-05, minimización de datos).
 // «Informe inicial» de todo el alumnado de un grupo (S3, L13 y L31 de
 // odd/tasks/informe-inicial.md; RF-16 y RF-17 de REQUISITOS.md).
@@ -62,9 +65,35 @@
   if texto == "" or texto == "none" { hueco } else { texto }
 }
 
-// Una línea «Etiqueta: valor».
+// --- Cómo se distinguen los apartados de los campos (L47) ---
+//
+// Tres tamaños y una banda de color: el nombre del alumno manda, cada apartado
+// lleva un rótulo mayor y en negrita sobre su banda, y las etiquetas de campo
+// van menores y en gris con el valor en negrita. Así «Datos personales» y
+// «Edad» no se leen igual. Libertinus solo tiene redonda y negrita: ni
+// cursivas ni otros pesos (L39).
+#let tamano = (alumno: 16pt, apartado: 14pt, campo: 10pt)
+#let colorBanda = rgb("#7a1f2b")
+#let colorEtiqueta = luma(90)
+
+// El rótulo de un apartado: más alto que cualquier campo, en negrita y con su
+// banda de color debajo, separado del apartado anterior.
+#let apartado(titulo) = {
+  v(14pt)
+  block(
+    width: 100%,
+    below: 8pt,
+    stroke: (bottom: 1.4pt + colorBanda),
+    inset: (bottom: 2pt),
+    text(size: tamano.apartado, weight: "bold", fill: colorBanda)[#titulo],
+  )
+}
+
+// Una línea «Etiqueta: valor»: la etiqueta pequeña y en gris, el valor en
+// negrita (que es lo que se busca al leer el informe).
 #let dato(etiqueta, valor) = [
-  #strong[#etiqueta:] #mostrar(valor)
+  #text(size: tamano.campo, fill: colorEtiqueta)[#etiqueta:]
+  #text(size: tamano.campo, weight: "bold")[#mostrar(valor)]
 ]
 
 #let alumnosTexto(total) = {
@@ -77,8 +106,10 @@
 
 // Una página por alumno.
 #let paginaDeAlumno(alumno) = [
-  #heading(level: 2, outlined: false)[#mostrar(alumno.nombreCompleto)]
-  #heading(level: 3, outlined: false)[Datos personales]
+  #heading(level: 2, outlined: false)[
+    #text(size: tamano.alumno, weight: "bold")[#mostrar(alumno.nombreCompleto)]
+  ]
+  #apartado[Datos personales]
   #grid(
     columns: (1fr, 4.2cm),
     gutter: 8mm,
@@ -106,7 +137,8 @@
   )
 
   // Datos médicos: siempre aparece; si no consta nada se dice (L40).
-  #heading(level: 3, outlined: false)[Datos médicos]  #if alumno.at("medicos", default: ()).len() > 0 [
+  #apartado[Datos médicos]
+  #if alumno.at("medicos", default: ()).len() > 0 [
     #for medico in alumno.medicos [
       #strong[#mostrar(medico.etiqueta):] #mostrar(medico.texto) \
     ]
@@ -115,7 +147,7 @@
   ]
 
   #v(4pt)
-  #heading(level: 3, outlined: false)[Datos académicos]
+  #apartado[Datos académicos]
   // El último curso realizado, resaltado; su «Curso» lleva la especialidad (L40, L42).
   #let ultimo = alumno.at("ultimoCurso", default: (:))
   #box(radius: 2pt, inset: (x: 8pt, y: 5pt), stroke: 0.75pt, fill: luma(235), width: 100%)[

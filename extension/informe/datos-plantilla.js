@@ -41,6 +41,7 @@
 (function (raiz) {
   const enNode = typeof module === "object" && module.exports && typeof require === "function";
   const informe = enNode ? require("../seneca/informe-datos.js") : raiz.SenecaInformeDatos;
+  const peticion = enNode ? require("../seneca/peticion.js") : raiz.SenecaPeticion;
   const { SIN_DATO, formatearNota, normalizarNotaSeneca } = informe;
 
   // El origen de la nota media, en las palabras que pide S3 (L25, L29, L31).
@@ -108,12 +109,14 @@
   }
 
   // El formato se decide por los bytes, no por lo que diga la ficha: Typst solo
-  // entiende lo que realmente es.
+  // entiende lo que realmente es. Se reconocen los mismos formatos que acepta
+  // el informe (L47) con el detector de la petición, que es el único sitio
+  // donde se miran las firmas.
+  const EXTENSIONES = { PNG: "png", JPEG: "jpg", GIF: "gif", WebP: "webp" };
+
   function extensionDeImagen(bytes) {
-    if (!(bytes instanceof Uint8Array) || bytes.length < 4) return "";
-    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "png";
-    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
-    return "";
+    if (!(bytes instanceof Uint8Array)) return "";
+    return EXTENSIONES[peticion.tipoDeImagen(bytes)] || "";
   }
 
   function medicosDe(ficha) {

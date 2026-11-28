@@ -442,17 +442,24 @@ const CURSOS_EXPEDIENTE = [
   { anno: "2024", tipo: "5", estado: "*" },
 ];
 
+// Cabeceras de la tabla del expediente, tal y como las pinta Séneca (L47): la
+// primera columna es la casilla de selección de la fila y NO es un dato del
+// expediente; después van Centro, Estudios y Estado.
+const CABECERAS_EXPEDIENTE = ["Seleccionar", "Centro", "Estudios", "Estado"];
+
 // Pantalla «RegExpEleTipExp»: una tabla de datos con cabecera + una fila de
 // datos por enseñanza, y los `OpEmergenteN` FUERA de la tabla, numerados por
 // orden de fila (L34), cada uno con su `C_ANNO`. También el `X_ALUMNO` oculto
 // de la pantalla (L23).
 //
 // Opciones: `cursos` (`[{ anno, tipo, estado, estudios, centro, pruAcc }]`),
-// `alumno` y `pruAcc` (números de fila, desde 1, que llevan `PRUACC=1`; L23:
-// ese expediente se detalla con `RegDetExpElePruAcc`).
+// `alumno`, `pruAcc` (números de fila, desde 1, que llevan `PRUACC=1`; L23:
+// ese expediente se detalla con `RegDetExpElePruAcc`) y `cabeceras` (para
+// probar una tabla a la que le falta una columna).
 function expedienteDeAlumno(opciones = {}) {
   const cursos = opciones.cursos === undefined ? CURSOS_EXPEDIENTE : opciones.cursos;
   const alumno = opciones.alumno || "420001";
+  const cabeceras = opciones.cabeceras || CABECERAS_EXPEDIENTE;
 
   const filas = cursos.map((curso, i) => {
     const numero = i + 1;
@@ -460,10 +467,14 @@ function expedienteDeAlumno(opciones = {}) {
     const estudios = curso.estudios || "Estudios inventados " + numero;
     return [
       '<tr class="menuContextual">',
+      '<td class="text-center cuerpo0"><input type="checkbox" name="C_SELECCION_' +
+        numero +
+        '" id="C_SELECCION_' +
+        numero +
+        '" value="S"></td>',
       '<td class="text-left cuerpo1"><span class="texto-SNC">' + escapar(centro) + "</span></td>",
       '<td class="text-left cuerpo2"><span class="texto-SNC">' + escapar(estudios) + "</span></td>",
       '<td class="text-left cuerpo3"><span class="texto-SNC">' + escapar(curso.estado || "Titula") + "</span></td>",
-      '<td class="text-left cuerpo4"></td>',
       "</tr>",
     ].join("\n");
   });
@@ -492,9 +503,9 @@ function expedienteDeAlumno(opciones = {}) {
     oculto("X_ALUMNO", alumno),
     '<table id="Gen_Id_000020" class="table tabla-SNC TableData">',
     "<thead>",
-    '<tr class="menuContextual"><th class="text-left cabecera">Centro</th>' +
-      '<th class="text-left cabecera">Estudios</th><th class="text-left cabecera">Estado</th>' +
-      '<th class="text-left cabecera"></th></tr>',
+    '<tr class="menuContextual">' +
+      cabeceras.map((cabecera) => '<th class="text-left cabecera">' + cabecera + "</th>").join("") +
+      "</tr>",
     "</thead>",
     "<tbody>",
     filas.join("\n"),
@@ -682,6 +693,7 @@ function detalleDeExpediente(opciones = {}) {
 module.exports = {
   CABECERAS,
   CABECERAS_DETALLE,
+  CABECERAS_EXPEDIENTE,
   CABECERAS_NOTAS,
   CAMPOS_FICHA,
   CURSOS,

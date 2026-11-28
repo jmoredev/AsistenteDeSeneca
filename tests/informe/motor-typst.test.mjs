@@ -233,6 +233,58 @@ test("la plantilla lleva su versión y solo lee datos de sys.inputs (RF-16, S6)"
   assert.equal(/read\(|fetch\(|plugin/.test(plantilla), false);
 });
 
+// --- Regla: los apartados se distinguen de los campos (L47) ---
+
+test("la plantilla distingue cada apartado de las etiquetas de campo y el PDF sigue compilando (L47, L40)", async () => {
+  const plantilla = fs.readFileSync(PLANTILLA, "utf8");
+
+  // v4: el cambio de esta versión y su motivo (RF-16).
+  assert.match(plantilla, /^\/\/ plantilla informe-inicial v4$/m);
+  assert.match(plantilla, /^\/\/ v4: .+$/m, "la versión dice por qué cambia");
+
+  // Dos tamaños distintos: el rótulo del apartado, mayor; la etiqueta del
+  // campo, menor. Sin esto, «Datos personales» y «Edad» se leerían igual (L47).
+  const apartado = /apartado:\s*([\d.]+)pt/.exec(plantilla);
+  const campo = /campo:\s*([\d.]+)pt/.exec(plantilla);
+  assert.ok(apartado && campo, "la plantilla declara el tamaño de los apartados y el de los campos");
+  assert.ok(
+    Number(apartado[1]) > Number(campo[1]),
+    `el apartado (${apartado[1]}pt) tiene que ser mayor que el campo (${campo[1]}pt)`
+  );
+
+  // Los apartados van por su función (rótulo en negrita con banda) y los
+  // campos por `dato`, cada uno con su tamaño.
+  assert.match(plantilla, /#let apartado\(titulo\)/);
+  assert.match(plantilla, /tamano\.apartado/);
+  assert.match(plantilla, /tamano\.campo/);
+  assert.match(plantilla, /weight: "bold"/);
+  assert.equal((plantilla.match(/#apartado\[/g) || []).length, 3, "los tres apartados de L40");
+  for (const titulo of ["Datos personales", "Datos médicos", "Datos académicos"]) {
+    assert.ok(plantilla.includes(`#apartado[${titulo}]`), `el apartado «${titulo}» va con su función`);
+  }
+
+  // Libertinus en redonda y negrita: nada de cursivas (L39).
+  assert.equal(/style:\s*"(?:italic|oblique)"|italic\(/.test(plantilla), false);
+
+  // Y el PDF sigue compilando con todo lo que piden S3 y L40.
+  const { pdf } = await pdfDelInforme();
+  const texto = textoPlanoDelPdf(pdf);
+  for (const esperado of [
+    "Datos personales",
+    "Datos médicos",
+    "Datos académicos",
+    "Último curso realizado",
+    "No consta información médica en Séneca.",
+    "Nota media",
+    "Edad",
+    "Emancipado",
+    "No tituló",
+  ]) {
+    assert.ok(texto.includes(esperado), `el PDF tiene que seguir diciendo «${esperado}»`);
+  }
+  assert.equal(textoDelPdf(pdf).length, 4, "portada + una página por alumno");
+});
+
 // --- Regla: entre compilaciones no queda nada en memoria (S6) ---
 
 test("el motor no conserva los datos ni las imágenes de la compilación anterior (S6)", async () => {

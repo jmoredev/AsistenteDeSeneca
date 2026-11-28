@@ -421,7 +421,24 @@ const URLS_DEL_MENU = Object.fromEntries(
   ruta.NOMBRES.map((nombre) => [nombre, `../acciones/${nombre}?rndval=1`])
 );
 
+// Firma de un JPEG: basta para reconocer la foto por sus bytes.
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
+
+// La foto no es una pantalla: se contesta como bytes (lo que devuelve
+// `leerBytes` dentro de la página), nunca como HTML.
+function sondaDeFoto(url, extra) {
+  return {
+    final: url,
+    estado: 200,
+    ok: true,
+    tipo: "image/jpeg",
+    base64: Buffer.from(JPEG).toString("base64"),
+    ...(extra || {}),
+  };
+}
+
 function sondaDe(url, html) {
+  if (html === undefined && url.includes("/fotos/")) return sondaDeFoto(url);
   const pantalla = html === undefined ? pantallaDe(url) : html;
   const vista = { url: `${ORIGEN}/seneca/jsp/portal/`, historial: 2, titulo: "Séneca" };
   return {
@@ -514,6 +531,7 @@ test("el diagnóstico recorre los pasos con GET en serie y solo informa de estru
     "3. RegMisAlu (grupo): HTTP 200 · 3 filas · 3 parámetros OpEmergente",
     "4. DatPersAlum (ficha): HTTP 200 · 16 de 16 campos · foto relativa /fotos/<n>/<n>/foto.jpg",
     "   " + ruta.CAMPOS_FICHA.map((nombre) => `${nombre} ✔`).join(" · "),
+    "   foto: HTTP 200 · image/jpeg · 8 bytes · JPEG",
     "5. RegExpEleTipExp (expediente): HTTP 200 · 5 filas · 5 cursos en C_ANNO",
     "6. RegNotaMediaExpAlu (notas medias): HTTP 200 · tabla encontrada · 1 fila",
     "   Expediente: 5 cursos; uso la fila 4, la más reciente anterior al curso actual.",
@@ -521,13 +539,15 @@ test("el diagnóstico recorre los pasos con GET en serie y solo informa de estru
     "   Comprobación manual: en Séneca pulsa «Volver» o abre otra opción del menú y confirma que todo sigue como esperabas.",
   ]);
 
-  // Cinco GET, todos desde el marco de Séneca y en serie, con pausa entre pasos.
+  // Seis GET, todos desde el marco de Séneca y en serie, con pausa entre pasos
+  // (la foto va por el camino de bytes, después de la ficha).
   assert.deepEqual(
     pedidos.map((pedido) => pedido.frameId),
-    [3, 3, 3, 3, 3]
+    [3, 3, 3, 3, 3, 3]
   );
-  assert.equal(pedidos.length, 5);
+  assert.equal(pedidos.length, 6);
   assert.deepEqual(esperas, [
+    ruta.ESPERA_ENTRE_PASOS_MS,
     ruta.ESPERA_ENTRE_PASOS_MS,
     ruta.ESPERA_ENTRE_PASOS_MS,
     ruta.ESPERA_ENTRE_PASOS_MS,
@@ -559,12 +579,12 @@ test("cada petición lleva los parámetros que documenta Séneca (L23, RP-07)", 
   );
   // Paso 5: el expediente con el OpEmergente del primer alumno.
   assert.equal(
-    pedidos[3].url,
+    pedidos[4].url,
     `${ORIGEN}/seneca/jsp/acciones/RegExpEleTipExp?rndval=1&X_MATRICULA=900001&X_ALUMNO=420001&PROFESOR_TUTOR=N&X_GRUALUPROMAT=7001&HEREDAR_ACC=S&NUM_FILA=1&C_ANNO=2024`
   );
   // Paso 6: las notas medias con el X_ALUMNO y el OpEmergente de esa fila.
   assert.equal(
-    pedidos[4].url,
+    pedidos[5].url,
     `${ORIGEN}/seneca/jsp/acciones/RegNotaMediaExpAlu?rndval=1` +
       "&X_ALUMNO=420001&X_TIPOEXP=4&PRUACC=0&C_ANNO=2022&HEREDAR_ACC=S&NUM_FILA=4"
   );
@@ -597,7 +617,7 @@ test("si ninguna fila del expediente es anterior al curso actual se informa y no
   );
   // Ni se pide la pantalla de notas medias ni se cae a la primera fila.
   assert.equal(pedidos.some((pedido) => pedido.url.includes("RegNotaMediaExpAlu")), false);
-  assert.equal(pedidos.length, 4);
+  assert.equal(pedidos.length, 5);
 });
 
 test("un paso que no responde por GET se para con una línea ✖ que dice el paso y el motivo (S7, RF-18)", async () => {
@@ -625,7 +645,7 @@ test("un paso que no responde por GET se para con una línea ✖ que dice el pas
   );
   // Y no se pide nada más: ni las notas medias ni el resto.
   assert.equal(pedidos.some((pedido) => pedido.url.includes("RegNotaMediaExpAlu")), false);
-  assert.equal(pedidos.length, 4);
+  assert.equal(pedidos.length, 5);
 });
 
 test("si la sesión ha caducado se para en el acto (RF-18)", async () => {
@@ -647,8 +667,113 @@ test("si la sesión ha caducado se para en el acto (RF-18)", async () => {
   assert.equal(pedidos.length, 3);
 });
 
-test("una dirección que no es de Séneca no se pide (RP-07)", async () => {
-  const urls = Object.assign({}, URLS_DEL_MENU, { DatPersAlum: "https://ejemplo.com/robar" });
+// --- Regla: el paso 4 prueba la foto una vez y solo dice su forma (L47, S6) ---
+
+// La línea de la foto de un diagnóstico ya ejecutado.
+function lineaDeFoto(resultado) {
+  return resultado.lineas.find((linea) => linea.startsWith("   foto: ")) || "";
+}
+
+test("el paso 4 pide la foto una vez por el camino de bytes e informa de estado, tipo, tamaño y formato (L47, S6)", async () => {
+  const { resultado, pedidos } = await conSenecaSimulada(
+    { marcos: marcosDelMenu(URLS_DEL_MENU), sonda: sondaDe },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+
+  assert.equal(resultado.ok, true);
+  assert.equal(lineaDeFoto(resultado), "   foto: HTTP 200 · image/jpeg · 8 bytes · JPEG");
+
+  // Una sola vez y desde el marco de Séneca, por el camino de bytes (GET).
+  const fotos = pedidos.filter((pedido) => pedido.url.includes("/fotos/"));
+  assert.equal(fotos.length, 1);
+  assert.equal(fotos[0].frameId, 3);
+  assert.equal(fotos[0].url, `${ORIGEN}/seneca/jsp/fotos/2024/900123/foto.jpg`);
+
+  // La línea no lleva ni la imagen ni su dirección: solo los cuatro datos.
+  const linea = lineaDeFoto(resultado);
+  for (const prohibido of ["900123", "foto.jpg", "jsp", "?", "base64", "data:"]) {
+    assert.equal(linea.includes(prohibido), false, `la línea de la foto no puede llevar «${prohibido}»`);
+  }
+
+  // Y en todo el informe no hay ninguna imagen ni su contenido.
+  const texto = resultado.lineas.join("\n");
+  assert.equal(/base64|data:image|iVBOR|\/9j\//.test(texto), false);
+});
+
+test("si la foto no es una imagen o no se puede leer, la línea dice el motivo sin la dirección (L47, RF-17)", async () => {
+  const cuerpoHtml = "<!doctype html><html></html>";
+
+  // 1) Séneca contesta HTML con un tipo genérico: no es una imagen.
+  const noImagen = await conSenecaSimulada(
+    {
+      marcos: marcosDelMenu(URLS_DEL_MENU),
+      sonda: (url) =>
+        url.includes("/fotos/")
+          ? sondaDeFoto(url, {
+              tipo: "application/octet-stream",
+              base64: Buffer.from(cuerpoHtml, "latin1").toString("base64"),
+            })
+          : sondaDe(url),
+    },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+  assert.equal(noImagen.resultado.ok, true);
+  assert.equal(
+    lineaDeFoto(noImagen.resultado),
+    `   foto: HTTP 200 · application/octet-stream · ${cuerpoHtml.length} bytes · no es imagen`
+  );
+
+  // 2) La foto contesta con un error HTTP: se dice tal cual, sin inventar nada.
+  const conError = await conSenecaSimulada(
+    {
+      marcos: marcosDelMenu(URLS_DEL_MENU),
+      sonda: (url) =>
+        url.includes("/fotos/")
+          ? sondaDeFoto(url, { estado: 500, ok: false, tipo: "text/html", base64: "" })
+          : sondaDe(url),
+    },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+  assert.equal(conError.resultado.ok, true);
+  assert.equal(
+    lineaDeFoto(conError.resultado),
+    "   foto: ✖ Séneca respondió con un error (HTTP 500). Vuelve a intentarlo dentro de un momento."
+  );
+
+  // 3) La ficha no trae foto: se dice y no se pide nada.
+  const sinFoto = await conSenecaSimulada(
+    {
+      marcos: marcosDelMenu(URLS_DEL_MENU),
+      sonda: (url) =>
+        sondaDe(url, url.includes("/acciones/DatPersAlum") ? sintetico.fichaDeAlumno({ foto: null }) : pantallaDe(url)),
+    },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+  assert.equal(lineaDeFoto(sinFoto.resultado), "   foto: sin foto en la ficha.");
+  assert.equal(sinFoto.pedidos.some((pedido) => pedido.url.includes("/fotos/")), false);
+
+  // 4) Una foto de otra web no se pide (RP-07).
+  const ajena = await conSenecaSimulada(
+    {
+      marcos: marcosDelMenu(URLS_DEL_MENU),
+      sonda: (url) =>
+        sondaDe(
+          url,
+          url.includes("/acciones/DatPersAlum")
+            ? sintetico.fichaDeAlumno({ foto: "https://ejemplo.com/foto.jpg" })
+            : pantallaDe(url)
+        ),
+    },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+  assert.equal(
+    lineaDeFoto(ajena.resultado),
+    "   foto: ✖ la dirección de la foto no es de Séneca; no se ha pedido nada."
+  );
+  assert.equal(ajena.pedidos.some((pedido) => pedido.url.includes("ejemplo.com")), false);
+});
+
+test("una dirección que no es de Séneca no se pide (RP-07)", async () => {  const urls = Object.assign({}, URLS_DEL_MENU, { DatPersAlum: "https://ejemplo.com/robar" });
 
   const { resultado, pedidos } = await conSenecaSimulada({ marcos: marcosDelMenu(urls), sonda: sondaDe }, (entrada) =>
     ruta.ejecutarDiagnostico(entrada)

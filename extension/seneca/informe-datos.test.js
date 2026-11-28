@@ -128,6 +128,23 @@ test("la ficha da nombre completo, edad, residencia, emancipación y foto, con l
   assert.deepEqual(informe.datosDeFicha(sintetico.fichaDeAlumno()).medicos, []);
 });
 
+// --- Regla: la dirección de la foto llega utilizable (L47) ---
+
+test("la dirección de la foto se descodifica entera antes de resolverla contra la ficha (L47, L21)", () => {
+  // El `src` real es relativo y lleva consulta; Séneca la escribe con entidades
+  // (`&amp;` y también `&#38;`). Si se queda una entidad, la consulta se rompe
+  // —`#` abre la parte de fragmento de la dirección— y la foto no llega.
+  const html = [
+    '<img id="B_FOTO" class="foto-ficha" src="../fotos/2024/900123/foto.jsp?x=1&amp;y=2&#38;z=3" alt="">',
+    '<input type="hidden" name="HAY_FOTO" value="S">',
+  ].join("\n");
+
+  const { foto } = informe.datosDeFicha(html);
+  assert.equal(foto.hay, true);
+  assert.equal(foto.src, "../fotos/2024/900123/foto.jsp?x=1&y=2&z=3");
+  assert.equal(/&amp;|&#38;/.test(foto.src), false);
+});
+
 // --- Regla: los datos médicos van con su pregunta y solo si la respuesta es «Sí» ---
 
 test("los datos médicos llevan la pregunta de la página como etiqueta y el respaldo de S3 si no está (S3, L16)", () => {
@@ -160,7 +177,7 @@ test("los datos médicos llevan la pregunta de la página como etiqueta y el res
 
 // --- Regla: las filas del expediente para el informe ---
 
-test("las filas del expediente del informe traen Centro, Estudios y Estado y van con su OpEmergente (L23, L34)", () => {
+test("las filas del expediente del informe traen Centro, Estudios y Estado y van con su OpEmergente (L23, L34, L47)", () => {
   const filas = informe.filasDeExpedienteInforme(sintetico.expedienteDeAlumno());
 
   assert.equal(filas.length, 5);
@@ -190,6 +207,43 @@ test("las filas del expediente del informe traen Centro, Estudios y Estado y van
 
   // Sin ninguna fila de datos no se devuelve nada inventado.
   assert.deepEqual(informe.filasDeExpedienteInforme(sintetico.expedienteDeAlumno({ cursos: [] })), []);
+});
+
+// --- Regla: las columnas del expediente se leen por su CABECERA (L47) ---
+
+test("las columnas del expediente se mapean por el texto de su cabecera, no por su posición (L47)", () => {
+  // La tabla real lleva delante la columna de la casilla («Seleccionar»): leer
+  // por posición 0/1/2 devolvía Centro en «Estudios» y Estudios en «Estado».
+  assert.deepEqual(sintetico.CABECERAS_EXPEDIENTE, ["Seleccionar", "Centro", "Estudios", "Estado"]);
+
+  const filas = informe.filasDeExpedienteInforme(sintetico.expedienteDeAlumno());
+  assert.deepEqual(
+    filas.map((fila) => [fila.centro, fila.estudios, fila.estado]),
+    [
+      ["Centro inventado 1", "Estudios inventados 1", "No titula"],
+      ["Centro inventado 2", "Estudios inventados 2", "Titula"],
+      ["Centro inventado 3", "Estudios inventados 3", "No titula"],
+      ["Centro inventado 4", "Estudios inventados 4", "Titula"],
+      ["Centro inventado 5", "Estudios inventados 5", "*"],
+    ]
+  );
+
+  // El texto de la cabecera se reconoce sin importar mayúsculas ni espacios de más.
+  const otraCaja = sintetico.expedienteDeAlumno({ cabeceras: ["SELECCIONAR", " CENTRO ", "Estudios", "estado"] });
+  const unaFila = informe.filasDeExpedienteInforme(otraCaja)[0];
+  assert.deepEqual([unaFila.centro, unaFila.estudios, unaFila.estado], [
+    "Centro inventado 1",
+    "Estudios inventados 1",
+    "No titula",
+  ]);
+
+  // Si falta una cabecera, ese campo se señala con «—»; no se toma la de al lado.
+  const sinEstado = informe.filasDeExpedienteInforme(sintetico.expedienteDeAlumno({ cabeceras: ["Seleccionar", "Centro", "Estudios"] }));
+  assert.deepEqual([sinEstado[0].centro, sinEstado[0].estudios, sinEstado[0].estado], [
+    "Centro inventado 1",
+    "Estudios inventados 1",
+    SIN_DATO,
+  ]);
 });
 
 // --- Regla: los cursos del detalle del expediente ---

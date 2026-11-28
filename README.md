@@ -180,9 +180,12 @@ con **GET** a Séneca en segundo plano (tu vista de Séneca no cambia):
 
 1. Su **ficha**: nombre completo, edad, localidad y municipio, emancipación y
    datos médicos, y la **foto** (solo si la hay, solo desde Séneca y solo si la
-   respuesta es una imagen).
+   respuesta es una imagen: vale que Séneca diga `image/*` o que los bytes sean
+   un JPEG, PNG, GIF o WebP, que es lo que de verdad manda; el tope son 5 MB).
 2. Su **expediente electrónico**: centro, estudios y si ha titulado, con la
-   especialidad de los ciclos y bachilleratos.
+   especialidad de los ciclos y bachilleratos. Las columnas se leen por el
+   **texto de su cabecera** (Centro, Estudios, Estado), no por su posición: la
+   tabla lleva delante la casilla de selección de la fila.
 3. El **detalle de su curso actual** para calcular la nota media del curso
    anterior, o la pantalla de **notas medias** de Séneca cuando está en el
    primer curso de la enseñanza (se usa la fila «sin religión»).
@@ -212,9 +215,9 @@ y por qué:
   mismo PDF.
 - **La plantilla**, `extension/informe/plantillas/informe-inicial.typ`, es un
   fichero aparte del código y lleva su número de versión: se puede cambiar el
-  diseño (márgenes, tabla del expediente, marca de repetidor) sin tocar la
-  extracción de datos. Solo imprime lo que se ha extraído; lo que falta se ve
-  «—», nunca se estima.
+  diseño (márgenes, apartados con su banda de color, tabla del expediente,
+  marca de repetidor) sin tocar la extracción de datos. Solo imprime lo que se
+  ha extraído; lo que falta se ve «—», nunca se estima.
 
 **Privacidad y seguridad.** El motor no tiene red, no construye funciones desde
 cadenas (al compilador empaquetado se le ponen delante cinco textos constantes
@@ -272,9 +275,13 @@ en segundo plano su lista, su ficha, su expediente y sus notas medias, un GET
 detrás de otro y sin mover tu pantalla. Solo dice si Séneca contesta por GET
 con la pantalla esperada: el estado de cada petición, las direcciones con los
 tokens tapados, qué campos y tablas aparecen y cuántos, y si tu pantalla ha
-cambiado. No muestra ningún dato del alumnado (ni nombres, ni fechas, ni
-localidades, ni texto médico, ni notas, ni la foto: de la foto solo la forma
-de su dirección) y, como el otro, solo se ve en tu navegador.
+cambiado. En el paso de la ficha pide la foto **una sola vez** (con GET, como
+el informe) y añade una línea con su estado HTTP, su tipo, su tamaño y el
+formato que se reconoce en sus bytes (`JPEG`, `PNG`, `GIF`, `WebP` o «no es
+imagen»); si no se puede, dice el motivo. No muestra ningún dato del alumnado
+(ni nombres, ni fechas, ni localidades, ni texto médico, ni notas): de la foto
+solo la forma de su dirección y esos cuatro números, nunca la imagen ni la
+dirección. Como el otro, solo se ve en tu navegador.
 
 ### Pasar una pantalla de Séneca al proyecto (sin exponer datos)
 
