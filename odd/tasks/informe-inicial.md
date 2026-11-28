@@ -474,3 +474,13 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   sin marca «No titula»; si hay varias, la enseñanza principal es la que no es
   de régimen especial (E.O.I./Idiomas, Música, Danza, Artes, Deportivas). Foto:
   pendiente de la línea «foto:» del diagnóstico.
+- **L52** (verbatim): «En la ficha del alumno la foto tiene la etiqueta img con el id
+  "B_FOTO" / El src de la foto parece una ruta relativa, puede ser eso? es:
+  "src="alumnos/VerFotAlu.jsp?FOTO=..."» + diagnóstico: «foto: ✖ No se pudo pedir la
+  pantalla de Séneca (aBase64 is not defined)» + «los colores del informe, al
+  iguakl que los de la extensión, que sean los colores corporativos de Séneca
+  (tonos de azul)». Causas: (1) la función inyectada `leerBytes` usa un
+  ayudante de fuera de su cuerpo (las funciones inyectadas viajan solas);
+  (2) el src relativo se resolvía contra la URL de la ficha
+  (`/seneca/acciones/…`) y no contra el documento del marco de Séneca
+  (`/seneca/jsp/…`). Colores: falta la hoja de estilos de Séneca.
