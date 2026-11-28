@@ -1,0 +1,162 @@
+// plantilla informe-inicial v1
+// «Informe inicial» de todo el alumnado de un grupo (S3, L13 y L31 de
+// odd/tasks/informe-inicial.md; RF-16 y RF-17 de REQUISITOS.md).
+//
+// Una portada con el grupo y después una página por alumno. Solo se imprime lo
+// que han extraído los adaptadores: lo que falta se muestra «—» y nunca se
+// estima (RF-17).
+//
+// La plantilla es un recurso aparte del código (RF-16): se puede cambiar el
+// diseño sin tocar la extracción. Cada versión deja aquí su número.
+//
+// Datos: llegan como JSON en `sys.inputs.datos`, con esta forma:
+//
+//   {
+//     "grupo": "1ESOA - MATE1",         // grupo y materia, tal cual se elige
+//     "fecha": "27/11/2026",            // fecha de generación, dd/mm/aaaa
+//     "total": 3,                       // número de alumnos del informe
+//     "alumnos": [
+//       {
+//         "id": "ana",                  // identificador interno (ruta de la foto)
+//         "nombreCompleto": "Ana Inventada",
+//         "edad": "14",
+//         "fechaNacimiento": "12/03/2011",
+//         "localidad": "Écija",
+//         "municipio": "Écija",
+//         "emancipado": "No",         // «Sí» o «No»
+//         "medicos": [                // solo si hay algo que contar (S3)
+//           { "etiqueta": "Padece alguna enfermedad", "texto": "Asma" }
+//         ],
+//         "expediente": [             // Centro | Estudios | Estado
+//           { "centro": "IES …", "estudios": "ESO", "estado": "Titula" }
+//         ],
+//         "notaMedia": "7,45",        // dos decimales con coma, o «—»
+//         "notaMediaOrigen": "Séneca",// «calculada», «Séneca» o ""
+//         "repetidor": false,         // true si repite el mismo nivel
+//         "foto": "/fotos/ana.png"    // sombra con la foto, o "" si no hay
+//       }
+//     ]
+//   }
+//
+// Nada de esta plantilla lee ficheros ni pide nada: los datos y las fotos ya
+// están en memoria cuando se compila (S6, RT-08).
+
+#set document(title: "Informe inicial")
+#set page(paper: "a4", margin: (x: 2cm, y: 2cm))
+#set text(font: "Libertinus Serif", size: 10.5pt, lang: "es", hyphenate: false)
+#set par(justify: false)
+
+// Lo que no se ha extraído se señala; nunca se rellena (RF-17).
+#let hueco = "—"
+
+#let datos = json(bytes(sys.inputs.datos))
+
+#let mostrar(valor) = {
+  let texto = if valor == none { "" } else { str(valor).trim() }
+  if texto == "" or texto == "none" { hueco } else { texto }
+}
+
+// Una línea «Etiqueta: valor».
+#let dato(etiqueta, valor) = [
+  #strong[#etiqueta:] #mostrar(valor)
+]
+
+#let alumnosTexto(total) = {
+  let plural = if total == 1 { "alumno" } else { "alumnos" }
+  str(total) + " " + plural
+}
+
+// Una página por alumno.
+#let paginaDeAlumno(alumno) = [
+  #grid(
+    columns: (1fr, 4.2cm),
+    gutter: 8mm,
+    [
+      #heading(level: 2, outlined: false)[#mostrar(alumno.nombreCompleto)]
+      #v(6pt)
+      #dato("Edad", alumno.edad) \
+      #dato("Fecha de nacimiento", alumno.fechaNacimiento) \
+      #dato("Localidad", alumno.localidad) \
+      #dato("Municipio", alumno.municipio) \
+      #dato("Emancipado", alumno.emancipado)
+    ],
+    [
+      #align(right)[
+        #if alumno.at("foto", default: "") != "" {
+          image(alumno.foto, width: 4.2cm)
+        } else {
+          box(
+            width: 4.2cm,
+            height: 5cm,
+            radius: 2pt,
+            stroke: 0.5pt,
+            align(center + horizon)[#hueco],
+          )
+        }
+      ]
+    ],
+  )
+
+  #v(6pt)
+  #if alumno.repetidor [
+    #box(radius: 2pt, inset: (x: 6pt, y: 3pt), stroke: 0.75pt, fill: luma(235))[
+      #strong[Repetidor]
+    ]
+    #v(4pt)
+  ]
+
+  // Solo si hay algo que contar (S3): si no hay datos médicos, no hay sección.
+  #if alumno.at("medicos", default: ()).len() > 0 [
+    #heading(level: 3, outlined: false)[Datos médicos]
+    #for medico in alumno.medicos [
+      #strong[#mostrar(medico.etiqueta):] #mostrar(medico.texto) \
+    ]
+    #v(4pt)
+  ]
+
+  #heading(level: 3, outlined: false)[Expediente electrónico]
+  #table(
+    columns: (1fr, 1fr, 1fr),
+    inset: 5pt,
+    stroke: 0.5pt,
+    table.header([*Centro*], [*Estudios*], [*Estado*]),
+    ..alumno.expediente.map(fila => (
+      [#mostrar(fila.centro)],
+      [#mostrar(fila.estudios)],
+      [#mostrar(fila.estado)],
+    )).flatten(),
+  )
+
+  #v(8pt)
+  #dato(
+    "Nota media",
+    if alumno.notaMediaOrigen != "" {
+      alumno.notaMedia + " (" + alumno.notaMediaOrigen + ")"
+    } else {
+      alumno.notaMedia
+    },
+  )
+]
+
+// --- Portada ---
+
+#align(center)[
+  #v(4cm)
+  #text(size: 26pt, weight: "bold")[Informe inicial]
+  #v(1cm)
+  #text(size: 15pt)[#mostrar(datos.grupo)]
+]
+
+#v(1.6cm)
+
+#align(center)[
+  #dato("Fecha de generación", datos.fecha) \
+  #dato("Alumnos", alumnosTexto(datos.total))
+]
+
+// --- Una página por alumno ---
+
+#for alumno in datos.alumnos {
+  pagebreak(weak: false)
+  paginaDeAlumno(alumno)
+}
