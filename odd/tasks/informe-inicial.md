@@ -425,3 +425,12 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   Prueba en vivo del propietario: «Generar PDF» salía siempre desactivado
   porque la fila de Inicio (`alumnado-vista.js`) no llevaba `grupo`/`materia`;
   corregido con test del camino completo.
+- **L47** (verbatim, prueba en vivo): «La foto no sale en el documento / Por otro
+  lado cada sección debe de diferenciarse mejor, se usa el mismo tipo de texto
+  para Datos personales que para el campo Edad / En los datos académicos en el
+  apartado de Centro sale vacío, en Estudios sale el centro, Especialidad sale
+  vacía y en Estado salen los Estudios». Causa del desplazamiento (cabeceras de
+  la captura 5): la tabla es Seleccionar (checkbox) | Centro | Estudios |
+  Estado; el adaptador leía por posición 0/1/2. La especialidad dependía de
+  reconocer ciclo/bachillerato en Estudios. Foto: src real anonimizado en las
+  capturas; HAY_FOTO=S.
