@@ -498,3 +498,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   llama "Azul contraste"». La paleta de L54 sale de ese tema (`colores.css`
   empieza por «TEMA AZUL CONTRASTE»). Se fija esa paleta; seguir el tema que
   tenga elegido cada docente queda como posible mejora futura.
+- **L56** (verbatim): «En los datos personales de los alumnos que salga también la
+  nacionalidad o nacionalidades que tienen». Ficha (captura 3, solo
+  estructura): un único desplegable `PAIS_ALUM` con etiqueta «Nacionalidad:»
+  (sin `multiple`); `PAIS_ALUM_NAC` («País:») es el país de nacimiento y no se
+  usa. Se añade «Nacionalidad» a Datos personales con el texto de la opción
+  elegida de `PAIS_ALUM`; una segunda nacionalidad, pendiente de saber dónde
+  la muestra Séneca.
