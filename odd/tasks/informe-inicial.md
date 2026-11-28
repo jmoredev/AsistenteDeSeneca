@@ -465,3 +465,12 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   (conservan la nota anterior) y 1 no numérica, 2 convocatorias; curso actual
   C2 con estado vacío y sin notas. Confirma la regla de FP de S3: por
   materia, la nota numérica más reciente de los años del curso.
+- **L51** (verbatim, prueba en vivo): «Sigue sin salir la foto, no sé por qué. Hay
+  casos que pone "No titula, no tituló" y el año académico es este año, eso es
+  porque lo está cursando. No siempre la última fila es la que está cursando.
+  Hay algunos que en la última fila le salen estudios de E.O.I que realizaron
+  en 2024 y les sale en curso simplemente porque es la úlltima fila». Regla:
+  fila en curso = la de año académico actual (el C_ANNO de la lista del grupo),
+  sin marca «No titula»; si hay varias, la enseñanza principal es la que no es
+  de régimen especial (E.O.I./Idiomas, Música, Danza, Artes, Deportivas). Foto:
+  pendiente de la línea «foto:» del diagnóstico.
