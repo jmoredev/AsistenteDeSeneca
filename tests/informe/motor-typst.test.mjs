@@ -54,7 +54,9 @@ const ANA = {
     medicos: [],
     foto: { hay: true, src: "foto.jsp?alumno=1" },
   },
-  expediente: [{ centro: "IES Sintético", estudios: "ESO", estado: "Titula" }],
+  expediente: [{ centro: "IES Sintético", estudios: "ESO", especialidad: "", estado: "Titula" }],
+  // El último curso realizado: su «Curso» lleva la especialidad (L40, L42).
+  ultimoCurso: { curso: "GM - Informática Inventada", anno: "2024/2025", centro: "IES Sintético" },
   nota: { valor: "7,45", origen: "seneca", repetidor: false },
   foto: PNG,
 };
@@ -75,7 +77,11 @@ const BRUNO = {
     ],
     foto: { hay: false, src: "" },
   },
-  expediente: [{ centro: "IES Sintético", estudios: "ESO", estado: "No titula" }],
+  expediente: [
+    { centro: "IES Sintético", estudios: "ESO", estado: "Titula" },
+    { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: "No titula" },
+  ],
+  ultimoCurso: { curso: "Ciclo Formativo de Grado Medio", anno: "2023/2024", centro: "IES Sintético" },
   nota: { valor: "8,10", origen: "calculada", repetidor: false },
   foto: null,
 };
@@ -180,6 +186,39 @@ test("el texto del PDF trae los nombres inventados, la nota media, los datos mé
   const paginasRepetidor = textoDelPdf(pdf).filter((pagina) => pagina.includes("Repetidor"));
   assert.equal(paginasRepetidor.length, 1, "«Repetidor» solo en una página");
   assert.ok(paginasRepetidor[0].includes("Carla Ejemplo"));
+});
+
+// --- Regla: los tres apartados de L40, siempre, con lo resaltado que pide ---
+test("cada alumno lleva «Datos personales», «Datos médicos» (siempre) y «Datos académicos» con el último curso y las no tituladas (S3 L40, L41, L42)", async () => {
+  const { pdf } = await pdfDelInforme();
+  const paginas = textoDelPdf(pdf);
+  const paginaDe = (nombre) => paginas.find((pagina) => pagina.includes(nombre)) || "";
+  const SIN_MEDICOS = "No consta información médica en Séneca.";
+  const NOMBRES = ["Ana Inventada", "Bruno Sintético", "Carla Ejemplo"];
+  const APARTADOS = ["Datos personales", "Datos médicos", "Datos académicos"];
+
+  // Los tres apartados, en la página de cada alumno (L40).
+  for (const nombre of NOMBRES) for (const apartado of APARTADOS) {
+    assert.ok(paginaDe(nombre).includes(apartado), `la página de ${nombre} tiene «${apartado}»`);
+  }
+
+  // Sin datos médicos se dice; con ellos no se añade la frase.
+  assert.ok(paginaDe("Ana Inventada").includes(SIN_MEDICOS));
+  assert.ok(paginaDe("Carla Ejemplo").includes(SIN_MEDICOS));
+  assert.equal(paginaDe("Bruno Sintético").includes(SIN_MEDICOS), false, "Bruno sí tiene datos médicos");
+
+  // El último curso realizado, con el curso (que lleva la especialidad), el año
+  // académico y el centro (L40, L42); la especialidad del expediente, también (L41).
+  assert.ok(textoPlanoDelPdf(pdf).includes("Último curso realizado"));
+  assert.ok(paginaDe("Ana Inventada").includes("GM - Informática Inventada"), "la especialidad va en la etiqueta «Curso»");
+  assert.ok(paginaDe("Ana Inventada").includes("2024/2025"));
+  assert.ok(paginaDe("Bruno Sintético").includes("Ciclo Formativo de Grado Medio"));
+  assert.ok(paginaDe("Bruno Sintético").includes("Informática Inventada"));
+
+  // Solo se resalta la enseñanza no titulada: una marca, en la página de quien la tiene (L40).
+  const resaltadas = paginas.filter((pagina) => pagina.includes("No tituló"));
+  assert.equal(resaltadas.length, 1, "la marca de no titulada aparece una sola vez");
+  assert.ok(resaltadas[0].includes("Bruno Sintético"));
 });
 
 // --- Regla: la plantilla es un recurso versionado (RF-16) ---

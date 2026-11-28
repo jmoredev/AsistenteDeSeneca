@@ -1,6 +1,7 @@
-// plantilla informe-inicial v2
+// plantilla informe-inicial v3
 //
-// v2: fuera la fecha de nacimiento. S3 pide la edad y lo que el informe no
+// v3: la estructura de L40: datos personales, datos médicos siempre y
+// académicos con el último curso y las no tituladas resaltados.// v2: fuera la fecha de nacimiento. S3 pide la edad y lo que el informe no
 // necesita no se imprime (RP-05, minimización de datos).
 // «Informe inicial» de todo el alumnado de un grupo (S3, L13 y L31 de
 // odd/tasks/informe-inicial.md; RF-16 y RF-17 de REQUISITOS.md).
@@ -29,9 +30,12 @@
 //         "medicos": [                // solo si hay algo que contar (S3)
 //           { "etiqueta": "Padece alguna enfermedad", "texto": "Asma" }
 //         ],
-//         "expediente": [             // Centro | Estudios | Estado
-//           { "centro": "IES …", "estudios": "ESO", "estado": "Titula" }
-//         ],
+//         "expediente": [             // Centro | Estudios | Especialidad | Estado
+//           { "centro": "IES …", "estudios": "ESO", "especialidad": "—",
+//             "estado": "Titula", "noTitula": false } // «no titula» se resalta
+//         ],                          // especialidad: la etiqueta «Curso» (L42)
+//         "ultimoCurso": { "curso": "1.º GM - Informática", "anno": "2024/2025",
+//           "centro": "IES …" },     // se resalta; lo que falta es «—» (L40)
 //         "notaMedia": "7,45",        // dos decimales con coma, o «—»
 //         "notaMediaOrigen": "Séneca",// «calculada», «Séneca» o ""
 //         "repetidor": false,         // true si repite el mismo nivel
@@ -68,14 +72,17 @@
   str(total) + " " + plural
 }
 
+// El expediente: solo las no tituladas se resaltan, con relleno y negrita (L40).
+#let celda(texto, resaltada) = if resaltada { table.cell(fill: luma(228))[#strong[#texto]] } else { table.cell(texto) }
+
 // Una página por alumno.
 #let paginaDeAlumno(alumno) = [
+  #heading(level: 2, outlined: false)[#mostrar(alumno.nombreCompleto)]
+  #heading(level: 3, outlined: false)[Datos personales]
   #grid(
     columns: (1fr, 4.2cm),
     gutter: 8mm,
     [
-      #heading(level: 2, outlined: false)[#mostrar(alumno.nombreCompleto)]
-      #v(6pt)
       #dato("Edad", alumno.edad) \
       #dato("Localidad", alumno.localidad) \
       #dato("Municipio", alumno.municipio) \
@@ -98,44 +105,45 @@
     ],
   )
 
-  #v(6pt)
-  #if alumno.repetidor [
-    #box(radius: 2pt, inset: (x: 6pt, y: 3pt), stroke: 0.75pt, fill: luma(235))[
-      #strong[Repetidor]
-    ]
-    #v(4pt)
-  ]
-
-  // Solo si hay algo que contar (S3): si no hay datos médicos, no hay sección.
-  #if alumno.at("medicos", default: ()).len() > 0 [
-    #heading(level: 3, outlined: false)[Datos médicos]
+  // Datos médicos: siempre aparece; si no consta nada se dice (L40).
+  #heading(level: 3, outlined: false)[Datos médicos]  #if alumno.at("medicos", default: ()).len() > 0 [
     #for medico in alumno.medicos [
       #strong[#mostrar(medico.etiqueta):] #mostrar(medico.texto) \
     ]
-    #v(4pt)
+  ] else [
+    No consta información médica en Séneca.
   ]
 
-  #heading(level: 3, outlined: false)[Expediente electrónico]
+  #v(4pt)
+  #heading(level: 3, outlined: false)[Datos académicos]
+  // El último curso realizado, resaltado; su «Curso» lleva la especialidad (L40, L42).
+  #let ultimo = alumno.at("ultimoCurso", default: (:))
+  #box(radius: 2pt, inset: (x: 8pt, y: 5pt), stroke: 0.75pt, fill: luma(235), width: 100%)[
+    #strong[Último curso realizado] \
+    #dato("Curso", ultimo.at("curso", default: "")) \
+    #dato("Año académico", ultimo.at("anno", default: "")) \
+    #dato("Centro", ultimo.at("centro", default: "")) \
+    #dato("Nota media", if alumno.notaMediaOrigen != "" { alumno.notaMedia + " (" + alumno.notaMediaOrigen + ")" } else { alumno.notaMedia }) \
+    #if alumno.repetidor [
+      #box(radius: 2pt, inset: (x: 6pt, y: 2pt), stroke: 0.75pt)[#strong[Repetidor]]
+    ]
+  ]
+
+  #v(6pt)
   #table(
-    columns: (1fr, 1fr, 1fr),
+    columns: (1.2fr, 1fr, 1.2fr, 1fr),
     inset: 5pt,
     stroke: 0.5pt,
-    table.header([*Centro*], [*Estudios*], [*Estado*]),
-    ..alumno.expediente.map(fila => (
-      [#mostrar(fila.centro)],
-      [#mostrar(fila.estudios)],
-      [#mostrar(fila.estado)],
-    )).flatten(),
-  )
-
-  #v(8pt)
-  #dato(
-    "Nota media",
-    if alumno.notaMediaOrigen != "" {
-      alumno.notaMedia + " (" + alumno.notaMediaOrigen + ")"
-    } else {
-      alumno.notaMedia
-    },
+    table.header([*Centro*], [*Estudios*], [*Especialidad*], [*Estado*]),
+    ..alumno.expediente.map(fila => {
+      let resaltada = fila.at("noTitula", default: false)
+      (
+        celda([#mostrar(fila.centro)], resaltada),
+        celda([#mostrar(fila.estudios)], resaltada),
+        celda([#mostrar(fila.especialidad)], resaltada),
+        celda([#mostrar(fila.estado) #if resaltada [· No tituló]], resaltada),
+      )
+    }).flatten(),
   )
 ]
 

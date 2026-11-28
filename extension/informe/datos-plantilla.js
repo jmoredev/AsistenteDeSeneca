@@ -28,7 +28,9 @@
 //     alumnos: [{ id: "alumno-<n>", nombreCompleto, edad, localidad,
 //                 municipio, emancipado: "Sí"|"No"|"—",
 //                 medicos: [{ etiqueta, texto }],
-//                 expediente: [{ centro, estudios, estado }],
+//                 expediente: [{ centro, estudios, especialidad,
+//                                estado, noTitula }],
+//                 ultimoCurso: { curso, anno, centro },
 //                 notaMedia, notaMediaOrigen: "calculada"|"Séneca"|"",
 //                 repetidor: boolean, foto: "ruta de sombra"|"" }] }
 //
@@ -122,16 +124,35 @@
     }));
   }
 
+  // Solo las no tituladas se resaltan (L40): sin espacios, mayúsculas ni tildes.
+  function esNoTitula(estado) {
+    const limpio = textoDe(estado).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return limpio === "no titula";
+  }
+
   // Sin expediente no se inventa una fila: se imprime una fila de «—» para que
   // la tabla se entienda.
   function expedienteDe(expediente) {
     const filas = Array.isArray(expediente) ? expediente : [];
-    if (filas.length === 0) return [{ centro: SIN_DATO, estudios: SIN_DATO, estado: SIN_DATO }];
+    if (filas.length === 0) return [{ centro: SIN_DATO, estudios: SIN_DATO, especialidad: SIN_DATO, estado: SIN_DATO, noTitula: false }];
     return filas.map((fila) => ({
       centro: conHueco(fila && fila.centro),
       estudios: conHueco(fila && fila.estudios),
+      // La especialidad es la etiqueta «Curso» del detalle (L42).
+      especialidad: conHueco(fila && fila.especialidad),
       estado: conHueco(fila && fila.estado),
+      noTitula: esNoTitula(fila && fila.estado),
     }));
+  }
+
+  // El último curso realizado: curso (con la especialidad), año y centro (L40).
+  function ultimoCursoDe(ultimoCurso) {
+    const curso = ultimoCurso || {};
+    return {
+      curso: conHueco(curso.curso),
+      anno: conHueco(curso.anno),
+      centro: conHueco(curso.centro),
+    };
   }
 
   function alumnoParaPlantilla(alumno, posicion, imagenes) {
@@ -157,6 +178,7 @@
       emancipado: emancipadoEnPalabras(ficha.emancipado),
       medicos: medicosDe(ficha),
       expediente: expedienteDe(alumno && alumno.expediente),
+      ultimoCurso: ultimoCursoDe(alumno && alumno.ultimoCurso),
       notaMedia: notaConComa(nota.valor),
       notaMediaOrigen: Object.prototype.hasOwnProperty.call(ORIGENES, nota.origen) ? ORIGENES[nota.origen] : "",
       repetidor: nota.repetidor === true,
