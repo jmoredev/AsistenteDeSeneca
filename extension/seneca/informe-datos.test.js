@@ -736,6 +736,173 @@ test("sin expediente, sin notas del año anterior y sin notas medias la nota es 
   );
 });
 
+// --- Regla: la enseñanza «en curso» es la del año académico actual (L51) ---
+
+test("una fila está «en curso» cuando su año académico es el que se eligió en la lista del grupo, no por ser la última (L51)", () => {
+  // El caso en vivo de L51: una enseñanza de E.O.I. terminada en 2024 en la
+  // ÚLTIMA fila y el ciclo que se cursa este año en el medio.
+  const filas = [
+    { estudios: "ESO", cAnno: "2022", annoDetalle: "2022" },
+    { estudios: "Ciclo Formativo de Grado Medio", cAnno: "2025", annoDetalle: "2025" },
+    { estudios: "E.O.I. - Inglés", cAnno: "2024", annoDetalle: "2024" },
+  ];
+  assert.deepEqual(filas.map((fila) => informe.esFilaEnCurso(fila, "2025")), [false, true, false]);
+
+  // El año académico también puede llegar de la última entrada del detalle
+  // (L48): la fila dice 2024 y su detalle llega a 2025.
+  assert.equal(informe.esFilaEnCurso({ cAnno: "2024", annoDetalle: "2025" }, "2025"), true);
+  assert.equal(informe.esFilaEnCurso({ cAnno: "2024", annoDetalle: "2022/2023" }, "2025"), false);
+
+  // Sin año de la lista no hay fila «en curso» que inventar (RF-17).
+  assert.equal(informe.esFilaEnCurso(filas[1], ""), false);
+  assert.equal(informe.esFilaEnCurso(filas[1], undefined), false);
+  assert.equal(informe.esFilaEnCurso(null, "2025"), false);
+});
+
+// --- Regla: cuál es la enseñanza principal y cuál la anterior (L51) ---
+
+test("la enseñanza principal es la «en curso» que no es de régimen especial y la anterior, la terminada más reciente que tampoco lo es (L51)", () => {
+  const filas = [
+    { estudios: "ESO", cAnno: "2022", annoDetalle: "2022" },
+    { estudios: "Ciclo Formativo de Grado Medio", cAnno: "2025", annoDetalle: "2025" },
+    { estudios: "E.O.I. - Inglés", cAnno: "2025", annoDetalle: "2025" },
+  ];
+
+  const eleccion = informe.elegirEnsenanzas(filas, { annoActual: "2025" });
+  assert.deepEqual(
+    eleccion.enCurso.map((fila) => fila.estudios),
+    ["Ciclo Formativo de Grado Medio", "E.O.I. - Inglés"]
+  );
+  assert.equal(eleccion.actual.estudios, "Ciclo Formativo de Grado Medio");
+  assert.equal(eleccion.previa.estudios, "ESO");
+
+  // Varias «en curso» que no son de régimen especial: manda la última por
+  // posición, no la de año más nuevo.
+  const dosCiclos = [
+    { estudios: "Ciclo Formativo de Grado Medio", cAnno: "2025", annoDetalle: "2025" },
+    { estudios: "Bachillerato", cAnno: "2025", annoDetalle: "2025" },
+  ];
+  assert.equal(informe.elegirEnsenanzas(dosCiclos, { annoActual: "2025" }).actual.estudios, "Bachillerato");
+
+  // Solo «en curso» de régimen especial: se usa la última, no se queda sin
+  // enseñanza actual.
+  const soloEspecial = [
+    { estudios: "Música", cAnno: "2025", annoDetalle: "2025" },
+    { estudios: "Danza", cAnno: "2025", annoDetalle: "2025" },
+  ];
+  assert.equal(informe.elegirEnsenanzas(soloEspecial, { annoActual: "2025" }).actual.estudios, "Danza");
+
+  // La anterior NO es «la fila de antes de la última»: el régimen especial se
+  // salta.
+  const conEspecialEnMedio = [
+    { estudios: "ESO", cAnno: "2022", annoDetalle: "2022" },
+    { estudios: "Escuela Oficial de Idiomas", cAnno: "2023", annoDetalle: "2023" },
+    { estudios: "Ciclo Formativo de Grado Medio", cAnno: "2025", annoDetalle: "2025" },
+  ];
+  assert.equal(informe.elegirEnsenanzas(conEspecialEnMedio, { annoActual: "2025" }).previa.estudios, "ESO");
+
+  // Sin ninguna fila «en curso» no hay enseñanza actual (L51) y la anterior es
+  // la terminada más reciente que no es de régimen especial.
+  const sinActual = [
+    { estudios: "ESO", cAnno: "2019", annoDetalle: "2019" },
+    { estudios: "Bachillerato", cAnno: "2023", annoDetalle: "2023" },
+    { estudios: "E.O.I. - Inglés", cAnno: "2024", annoDetalle: "2024" },
+  ];
+  const sinNada = informe.elegirEnsenanzas(sinActual, { annoActual: "2025" });
+  assert.equal(sinNada.actual, null);
+  assert.deepEqual(sinNada.enCurso, []);
+  assert.equal(sinNada.previa.estudios, "Bachillerato");
+
+  // Sin filas no hay nada que elegir (RF-17).
+  assert.deepEqual(informe.elegirEnsenanzas([], { annoActual: "2025" }), { enCurso: [], actual: null, previa: null });
+  assert.deepEqual(informe.elegirEnsenanzas(undefined), { enCurso: [], actual: null, previa: null });
+});
+
+// --- Regla: cómo se reconoce el régimen especial (L51) ---
+
+test("el régimen especial se reconoce por el texto de la enseñanza, sin mayúsculas ni tildes (L51)", () => {
+  const especiales = [
+    "E.O.I",
+    "e.o.i.",
+    "EOI",
+    "Escuela Oficial de Idiomas",
+    "Enseñanzas de Idiomas",
+    "Música",
+    "MÚSICA",
+    "Danza",
+    "Artes Plásticas",
+    "Diseño",
+    "Enseñanzas Deportivas",
+    "Técnico Deportivo",
+  ];
+  for (const texto of especiales) {
+    assert.equal(informe.esRegimenEspecial([texto]), true, `«${texto}» es de régimen especial`);
+  }
+
+  const corrientes = ["ESO", "4ESO", "Bachillerato", "Ciclo Formativo de Grado Medio", "Formación Profesional Básica", "Primaria", "", "  "];
+  for (const texto of corrientes) {
+    assert.equal(informe.esRegimenEspecial([texto]), false, `«${texto}» no es de régimen especial`);
+  }
+
+  // Cualquiera de los textos vale, como en la FP (L49).
+  assert.equal(informe.esRegimenEspecial("Danza"), true);
+  assert.equal(informe.esRegimenEspecial(["ESO", "Música"]), true);
+  assert.equal(informe.esRegimenEspecial([]), false);
+});
+
+// --- Regla: sin enseñanza del año actual (L51) ---
+
+test("sin ninguna enseñanza en curso, el curso superado más reciente de todo el expediente y, si no hay, la media de Séneca de la última terminada (L51)", () => {
+  const detalles = {
+    eso: sintetico.detalleDeExpediente({
+      cursos: [
+        {
+          tipo: "1",
+          curso: "4ESO",
+          anno: "2019",
+          estado: ESTADOS.titulo,
+          centro: "Centro Inventado Uno",
+          materias: [{ grupo: "Grupo A", materia: "Matemáticas", convocatoria: "", acs: "N", calificacion: "5" }],
+        },
+      ],
+    }),
+    ciclo: sintetico.detalleDeExpediente({
+      cursos: [
+        {
+          tipo: "2",
+          curso: "1.º GM - Informática",
+          anno: "2023",
+          estado: ESTADOS.promociona,
+          centro: "Centro Inventado Dos",
+          materias: [{ grupo: "Grupo A", materia: "Sistemas", convocatoria: "", acs: "N", calificacion: "9" }],
+        },
+      ],
+    }),
+  };
+  const filas = [
+    { id: "eso", estudios: "ESO", cAnno: "2019", annoDetalle: "2019" },
+    { id: "ciclo", estudios: "Ciclo Formativo de Grado Medio", cAnno: "2023", annoDetalle: "2023" },
+  ];
+  const cursosDe = (fila) => informe.cursosConCentro(detalles[fila.id]);
+
+  const reciente = informe.ensenanzaSuperadaMasReciente(filas, cursosDe);
+  assert.equal(reciente.fila.id, "ciclo");
+  assert.equal(reciente.superado.curso, "1.º GM - Informática");
+
+  // Sin detalle no hay curso superado que devolver.
+  assert.equal(informe.ensenanzaSuperadaMasReciente(filas, () => []), null);
+  assert.equal(informe.ensenanzaSuperadaMasReciente([], cursosDe), null);
+
+  // La media de Séneca es la de la última enseñanza terminada (L25, L27, L37).
+  assert.deepEqual(informe.notaDeSeneca(sintetico.notasMediasDeAlumno({ datos: NOTAS })), {
+    valor: "7,45",
+    origen: "seneca",
+    repetidor: false,
+  });
+  assert.deepEqual(informe.notaDeSeneca("7.45"), { valor: "7,45", origen: "seneca", repetidor: false });
+  assert.deepEqual(informe.notaDeSeneca(""), { valor: SIN_DATO, origen: "ninguna", repetidor: false });
+});
+
 // --- Regla: los datos viven solo en memoria (S6, RP-04) ---
 
 test("el módulo no guarda, no registra y no pide nada: solo transforma HTML en datos en memoria (S6, RP-04)", () => {

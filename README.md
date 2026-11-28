@@ -184,10 +184,15 @@ con **GET** a Séneca en segundo plano (tu vista de Séneca no cambia):
    un JPEG, PNG, GIF o WebP, que es lo que de verdad manda; el tope son 5 MB).
 2. Su **expediente electrónico**: centro, estudios, si ha titulado y el año
    académico de **finalización** de cada enseñanza (el de la última entrada de
-   su detalle; la que cursa, «En curso»), con la especialidad de los ciclos y
-   bachilleratos. Las columnas se leen por el **texto de su cabecera** (Centro,
-   Estudios, Estado), no por su posición: la tabla lleva delante la casilla de
-   selección de la fila.
+   su detalle; la que está cursando, «En curso», y sin la marca «No tituló»
+   aunque Séneca la dé por no titulada, porque todavía no ha terminado), con la
+   especialidad de los ciclos y bachilleratos. La que cursa es la del **año
+   académico elegido en la lista del grupo**, no la última fila del expediente:
+   una enseñanza terminada que aparezca al final —por ejemplo un estudio de la
+   Escuela Oficial de Idiomas acabado en 2024— sale con su año de finalización.
+   Las columnas se leen por el **texto de su cabecera** (Centro, Estudios,
+   Estado), no por su posición: la tabla lleva delante la casilla de selección
+   de la fila.
 3. El **detalle del expediente de cada una de sus enseñanzas** (no solo el del
    curso actual) y, solo si la enseñanza actual no tiene ningún curso
    superado, la pantalla de **notas medias** de Séneca de la enseñanza anterior
@@ -203,7 +208,15 @@ todos los años de ese curso y, por materia, cuenta la nota más reciente. Por
 materia vale la última convocatoria, las notas no numéricas no cuentan y la
 media se escribe con dos decimales y coma. Si la enseñanza actual todavía no
 tiene ningún curso superado, la media es la de Séneca de la enseñanza anterior
-y el último curso realizado, el último superado de esa enseñanza. Se marca
+y el último curso realizado, el último superado de esa enseñanza; esa
+enseñanza anterior es la última terminada que no es de régimen especial, no
+«la fila de antes de la última». Si el alumnado cursa a la vez una enseñanza de
+**régimen especial** (Escuela Oficial de Idiomas o idiomas, Música, Danza,
+Artes Plásticas, Diseño o enseñanzas deportivas) y otra que no lo es, la media
+y el último curso son los de la que no lo es; si no hay ninguna del año
+académico actual, son los del curso superado más reciente de todo el
+expediente y, si no hay ninguno, la media es la de Séneca de la última
+enseñanza terminada que no es de régimen especial. Se marca
 como **repetidor** a quien cursa un nivel que ya aparece en un año anterior
 con «Repite», y lo que no consta se imprime «—».
 

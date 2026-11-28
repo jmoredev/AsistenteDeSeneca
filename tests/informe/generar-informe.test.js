@@ -943,6 +943,286 @@ test("solo las cuatro pantallas de siempre son obligatorias; si falta una, para 
   assert.deepEqual(pedidos, [], "sin las cuatro pantallas de siempre no se pide nada");
 });
 
+// --- Regla: la enseñanza que se cursa es la del año académico elegido en la
+// lista, no la última fila (L51, L48, L40) ---
+
+// Un expediente sintético con las filas donde las pone Séneca, que no tienen
+// por qué ir en orden de año ni llevar la enseñanza actual al final (L51). El
+// curso elegido en la lista del grupo es 2025; cada fila se identifica por su
+// `X_TIPOEXP` para pedir su detalle.
+function expedienteSintetico(filas, detalles, notas) {
+  return async (url) => {
+    const pagina = paginaDe(url);
+    if (pagina === "RegExpEleTipExp") return ok(sintetico.expedienteDeAlumno({ cursos: filas, alumno: "420001" }));
+    if (pagina.startsWith("RegDetExpEle")) {
+      const cursos = (detalles || {})[tipoDe(url)];
+      if (!cursos) {
+        return { ok: false, estado: 500, html: "", motivo: "http", error: "Séneca respondió con un error (HTTP 500)." };
+      }
+      return ok(sintetico.detalleDeExpediente({ cursos }));
+    }
+    if (pagina === "RegNotaMediaExpAlu") {
+      return ok((notas || {})[tipoDe(url)] || sintetico.notasMediasDeAlumno({ filas: 0 }));
+    }
+    return undefined;
+  };
+}
+
+async function unAlumnoCon(filas, detalles, extras) {
+  const { resultado, pedidos } = await ejecutar({
+    lista: sintetico.listaDeAlumnos({ alumnos: 1, curso: "2025" }),
+    pedir: expedienteSintetico(filas, detalles, (extras || {}).notas),
+  });
+  return { resultado, alumno: resultado.alumnos[0], pedidos };
+}
+
+// El caso en vivo de L51: la E.O.I. terminada en 2024 está en la ÚLTIMA fila,
+// el ciclo que se cursa este año (2025) en el medio y la ESO de 2022 es la
+// última enseñanza terminada que no es de régimen especial. Séneca pone «No
+// titula» en las dos: en la del año actual porque todavía no ha terminado.
+const FILAS_L51 = [
+  { tipo: "1", anno: "2022", estudios: "ESO", estado: "Titula", centro: "Centro Uno" },
+  { tipo: "2", anno: "2025", estudios: "Ciclo Formativo de Grado Medio", estado: "No titula", centro: "Centro Dos" },
+  { tipo: "3", anno: "2024", estudios: "E.O.I. - Inglés", estado: "No titula", centro: "Centro Tres" },
+];
+
+const DETALLES_L51 = {
+  1: [
+    {
+      tipo: "1",
+      curso: "3ESO",
+      anno: "2022",
+      estado: "Promociona",
+      centro: "Centro Uno",
+      materias: [materia("Matemáticas", "6"), materia("Lengua", "7")],
+    },
+  ],
+  2: [
+    {
+      tipo: "2",
+      curso: "1.º GM - Informática",
+      anno: "2025",
+      estado: "",
+      centro: "Centro Dos",
+      materias: [materia("Sistemas", "", "")],
+    },
+  ],
+  3: [
+    {
+      tipo: "3",
+      curso: "1.º Nivel Básico",
+      anno: "2024",
+      estado: "Promociona",
+      centro: "Centro Tres",
+      materias: [materia("Inglés", "5")],
+    },
+  ],
+};
+
+test("la enseñanza «en curso» es la del año académico elegido en la lista, no la última fila: E.O.I. de 2024 al final y ciclo actual en el medio (L51, L48, L49)", async () => {
+  const { alumno, pedidos } = await unAlumnoCon(FILAS_L51, DETALLES_L51, {
+    notas: { 1: sintetico.notasMediasDeAlumno({ datos: NOTAS }) },
+  });
+
+  // Cada fila terminada lleva su año de finalización (L48); solo la del año
+  // académico actual dice «En curso», esté donde esté en la tabla.
+  assert.deepEqual(
+    alumno.expediente.map((fila) => [fila.estudios, fila.finalizacion]),
+    [
+      ["ESO", "2022"],
+      ["Ciclo Formativo de Grado Medio", "En curso"],
+      ["E.O.I. - Inglés", "2024"],
+    ]
+  );
+
+  // El ciclo del año actual no tiene ningún curso superado: la media es la de
+  // Séneca de la última enseñanza terminada que no es de régimen especial (la
+  // ESO), no la de la E.O.I. (L51, L25, L37); y el último curso, el de esa
+  // enseñanza anterior (L49).
+  assert.deepEqual(alumno.nota, { valor: "7,45", origen: "seneca", repetidor: false });
+  assert.deepEqual(alumno.ultimoCurso, { curso: "3ESO", anno: "2022", centro: "Centro Uno" });
+  assert.deepEqual(
+    pedidos.filter((peticion) => peticion.pagina === "RegNotaMediaExpAlu").map((peticion) => peticion.tipo),
+    ["1"]
+  );
+
+  // Se pide el detalle de las tres filas, en orden de año (L48): la última de
+  // la tabla es la de 2024, así que va antes que la del año actual.
+  assert.deepEqual(
+    pedidos.filter((peticion) => peticion.pagina.startsWith("RegDetExpEle")).map((peticion) => peticion.tipo),
+    ["1", "3", "2"]
+  );
+
+  // La marca «No titula» se queda solo en la fila terminada: la que se cursa no
+  // se resalta aunque su estado diga «No titula» (L51, L40).
+  const { datos } = plantilla.datosParaPlantilla({ etiqueta: "1ESOA - MATE1" }, [alumno], { fecha: "2026-11-27" });
+  assert.deepEqual(
+    datos.alumnos[0].expediente.map((fila) => [fila.estado, fila.finalizacion, fila.noTitula]),
+    [
+      ["Titula", "2022", false],
+      ["No titula", "En curso", false],
+      ["No titula", "2024", true],
+    ]
+  );
+
+  // El año académico también puede llegar de la última entrada del detalle
+  // (L48): la fila dice 2024 y su detalle llega a 2025, así que se cursa.
+  const porDetalle = await unAlumnoCon(
+    [{ tipo: "9", anno: "2024", estudios: "Ciclo Formativo de Grado Medio", estado: "No titula", centro: "Centro Cuatro" }],
+    {
+      9: [
+        {
+          tipo: "9",
+          curso: "1.º GM - Informática",
+          anno: "2025",
+          estado: "",
+          centro: "Centro Cuatro",
+          materias: [materia("Sistemas", "", "")],
+        },
+      ],
+    }
+  );
+  assert.deepEqual(porDetalle.alumno.expediente.map((fila) => fila.finalizacion), ["En curso"]);
+  // Sin enseñanza anterior de la que leer una media, el hueco se señala.
+  assert.deepEqual(porDetalle.alumno.nota, { valor: SIN_DATO, origen: "ninguna", repetidor: false });
+});
+
+// --- Regla: entre las enseñanzas del año actual manda la que no es de régimen
+// especial (L51) ---
+
+test("con dos enseñanzas del año actual manda la que no es de régimen especial: la E.O.I. del final no es la principal (L51)", async () => {
+  const filas = [
+    { tipo: "4", anno: "2025", estudios: "Ciclo Formativo de Grado Superior", estado: "No titula", centro: "Centro Cinco" },
+    { tipo: "5", anno: "2025", estudios: "Escuela Oficial de Idiomas - Inglés", estado: "No titula", centro: "Centro Seis" },
+  ];
+  const detalles = {
+    4: [
+      {
+        tipo: "4",
+        curso: "1.º GS - Informática",
+        anno: "2024",
+        estado: "Promociona",
+        centro: "Centro Cinco",
+        materias: [materia("Programación", "6"), materia("Redes", "8")],
+      },
+      {
+        tipo: "5",
+        curso: "2.º GS - Informática",
+        anno: "2025",
+        estado: "",
+        centro: "Centro Cinco",
+        materias: [materia("Proyecto", "", "")],
+      },
+    ],
+    5: [
+      {
+        tipo: "6",
+        curso: "1.º Nivel Básico",
+        anno: "2025",
+        estado: "",
+        centro: "Centro Seis",
+        materias: [materia("Inglés", "", "")],
+      },
+    ],
+  };
+  const { alumno, pedidos } = await unAlumnoCon(filas, detalles);
+
+  // Las dos filas son del año académico actual (L51).
+  assert.deepEqual(alumno.expediente.map((fila) => fila.finalizacion), ["En curso", "En curso"]);
+
+  // La media y el último curso son los del ciclo, el único que no es de régimen
+  // especial: (6 + 8) / 2. Con un curso superado no se pide «Notas medias».
+  assert.deepEqual(alumno.nota, { valor: "7,00", origen: "calculada", repetidor: false });
+  assert.deepEqual(alumno.ultimoCurso, { curso: "1.º GS - Informática", anno: "2024", centro: "Centro Cinco" });
+  assert.deepEqual(pedidos.filter((peticion) => peticion.pagina === "RegNotaMediaExpAlu"), []);
+});
+
+// --- Regla: sin ninguna enseñanza del año actual (L51) ---
+
+test("sin ninguna enseñanza del año actual, la media y el último curso son los del curso superado más reciente de todo el expediente (L51, L49)", async () => {
+  const filas = [
+    { tipo: "7", anno: "2019", estudios: "ESO", estado: "Titula", centro: "Centro Siete" },
+    { tipo: "8", anno: "2023", estudios: "Ciclo Formativo de Grado Medio", estado: "No titula", centro: "Centro Ocho" },
+    { tipo: "9", anno: "2024", estudios: "E.O.I. - Inglés", estado: "No titula", centro: "Centro Nueve" },
+  ];
+  const detalles = {
+    7: [
+      {
+        tipo: "7",
+        curso: "4ESO",
+        anno: "2019",
+        estado: "Obtiene Título",
+        centro: "Centro Siete",
+        materias: [materia("Matemáticas", "5"), materia("Lengua", "7")],
+      },
+    ],
+    8: [
+      {
+        tipo: "8",
+        curso: "1.º GM - Informática",
+        anno: "2023",
+        estado: "Promociona",
+        centro: "Centro Ocho",
+        materias: [materia("Sistemas", "9")],
+      },
+    ],
+    9: [
+      {
+        tipo: "9",
+        curso: "1.º Nivel Básico",
+        anno: "2024",
+        estado: "",
+        centro: "Centro Nueve",
+        materias: [materia("Inglés", "", "")],
+      },
+    ],
+  };
+
+  const { alumno, pedidos } = await unAlumnoCon(filas, detalles);
+  assert.deepEqual(alumno.nota, { valor: "9,00", origen: "calculada", repetidor: false });
+  assert.deepEqual(alumno.ultimoCurso, { curso: "1.º GM - Informática", anno: "2023", centro: "Centro Ocho" });
+  assert.deepEqual(pedidos.filter((peticion) => peticion.pagina === "RegNotaMediaExpAlu"), []);
+
+  // Sin ningún curso superado en ningún detalle, la media es la de Séneca de la
+  // última enseñanza terminada que no es de régimen especial (el bachillerato,
+  // no la E.O.I. de 2024).
+  const sinSuperado = await unAlumnoCon(
+    [
+      { tipo: "10", anno: "2023", estudios: "Bachillerato", estado: "No titula", centro: "Centro Diez" },
+      { tipo: "11", anno: "2024", estudios: "E.O.I. - Inglés", estado: "No titula", centro: "Centro Once" },
+    ],
+    {
+      10: [
+        {
+          tipo: "10",
+          curso: "1BACH",
+          anno: "2023",
+          estado: "Repite",
+          centro: "Centro Diez",
+          materias: [materia("Filosofía", "4")],
+        },
+      ],
+      11: [
+        {
+          tipo: "11",
+          curso: "1.º Nivel Básico",
+          anno: "2024",
+          estado: "",
+          centro: "Centro Once",
+          materias: [materia("Inglés", "", "")],
+        },
+      ],
+    },
+    { notas: { 10: sintetico.notasMediasDeAlumno({ datos: NOTAS }) } }
+  );
+  assert.deepEqual(sinSuperado.alumno.nota, { valor: "7,45", origen: "seneca", repetidor: false });
+  assert.deepEqual(sinSuperado.alumno.ultimoCurso, {});
+  assert.deepEqual(
+    sinSuperado.pedidos.filter((peticion) => peticion.pagina === "RegNotaMediaExpAlu").map((peticion) => peticion.tipo),
+    ["10"]
+  );
+});
+
 // --- Regla: el año académico se lee de su texto (A4; L49) ---
 
 test("la media del curso superado se calcula también con el año en «2022/2023» o «2022-23» (A4, L49)", async () => {

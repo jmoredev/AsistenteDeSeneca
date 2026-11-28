@@ -29,6 +29,10 @@
 //   L49, L50  último curso realizado y media: curso superado («Promociona» u
 //             «Obtiene Título»), media del año en ESO/Bachillerato/Primaria y
 //             de todos los años del curso en FP (L50).
+//   L51       enseñanza actual y anterior: la fila en curso es la del año
+//             académico elegido en la lista del grupo —no la última—, el
+//             régimen especial se aparta y la anterior es la terminada más
+//             reciente que tampoco lo es.
 
 (function (raiz) {
   const enNode = typeof module === "object" && module.exports && typeof require === "function";
@@ -580,6 +584,112 @@
     return mediaDeMaterias(materias);
   }
 
+  // --- Enseñanza actual y anterior (L51) ---
+
+  // Marcas de los estudios de régimen especial, sin mayúsculas ni tildes (L51).
+  // La E.O.I. y los idiomas se reconocen por sus propias palabras, y las
+  // enseñanzas artísticas y deportivas por las suyas.
+  const MARCAS_REGIMEN_ESPECIAL = [
+    "e.o.i",
+    "eoi",
+    "escuela oficial de idiomas",
+    "idiomas",
+    "musica",
+    "danza",
+    "artes plasticas",
+    "diseno",
+    "deportiv",
+  ];
+
+  function esRegimenEspecial(textos) {
+    const lista = Array.isArray(textos) ? textos : [textos];
+    for (const texto of lista) {
+      const limpio = normalizar(texto);
+      if (limpio === "") continue;
+      if (MARCAS_REGIMEN_ESPECIAL.some((marca) => limpio.includes(marca))) return true;
+    }
+    return false;
+  }
+
+  // Los textos con los que se decide si una fila es de régimen especial (L51):
+  // sus «Estudios» (lo que imprime el informe) y el «Tipo de expediente» de
+  // cada matrícula de su detalle (L30).
+  function textosDeRegimen(cursos, estudios) {
+    const textos = [estudios];
+    for (const curso of Array.isArray(cursos) ? cursos : []) textos.push(curso.tipo);
+    return textos;
+  }
+
+  function esFilaDeRegimenEspecial(fila, cursos) {
+    return esRegimenEspecial(textosDeRegimen(cursos, fila && fila.estudios));
+  }
+
+  // El año académico de una fila: el de su `OpEmergente` y el de la última
+  // entrada de su detalle (L48), que la orquestación deja en `annoDetalle`.
+  function annoDeFila(fila) {
+    const deLaFila = primerAnno(fila && fila.cAnno);
+    return deLaFila > 0 ? deLaFila : primerAnno(fila && fila.annoDetalle);
+  }
+
+  // L51: una fila se está cursando cuando su año académico —el de su fila y/o
+  // el de la última entrada de su detalle— es el curso elegido en la lista del
+  // grupo. La posición en la tabla no dice nada.
+  function esFilaEnCurso(fila, annoActual) {
+    const actual = Number(annoActual);
+    if (!Number.isFinite(actual) || actual <= 0) return false;
+    if (primerAnno(fila && fila.cAnno) === actual) return true;
+    return primerAnno(fila && fila.annoDetalle) === actual;
+  }
+
+  // La última fila por año académico y, con empate, la última por posición.
+  function masRecientePorAnno(filas) {
+    let elegida = null;
+    for (const fila of Array.isArray(filas) ? filas : []) {
+      if (!elegida || annoDeFila(fila) >= annoDeFila(elegida)) elegida = fila;
+    }
+    return elegida;
+  }
+
+  // La enseñanza actual y la anterior (L51). «En curso» son las filas del año
+  // académico actual, estén donde estén en la tabla. Entre ellas manda la
+  // última que no sea de régimen especial y, si todas lo son, la última. La
+  // anterior es la terminada más reciente que no es de régimen especial (no
+  // «la fila de antes de la última»); sin ninguna fila «en curso» no hay
+  // enseñanza actual.
+  function elegirEnsenanzas(filas, opciones) {
+    const ajustes = opciones || {};
+    const lista = Array.isArray(filas) ? filas : [];
+    const cursosDe = typeof ajustes.cursosDe === "function" ? ajustes.cursosDe : () => [];
+
+    const enCurso = lista.filter((fila) => esFilaEnCurso(fila, ajustes.annoActual));
+    const noEspeciales = enCurso.filter((fila) => !esFilaDeRegimenEspecial(fila, cursosDe(fila)));
+    let actual = null;
+    if (noEspeciales.length > 0) actual = noEspeciales[noEspeciales.length - 1];
+    else if (enCurso.length > 0) actual = enCurso[enCurso.length - 1];
+
+    const terminadas = lista.filter(
+      (fila) => fila !== actual && !enCurso.includes(fila) && !esFilaDeRegimenEspecial(fila, cursosDe(fila))
+    );
+
+    return { enCurso, actual, previa: masRecientePorAnno(terminadas) };
+  }
+
+  // Sin ninguna enseñanza «en curso» (L51): el curso superado más reciente de
+  // todos los detalles, con la fila a la que pertenece.
+  function ensenanzaSuperadaMasReciente(filas, cursosDe) {
+    const leer = typeof cursosDe === "function" ? cursosDe : () => [];
+    let elegida = null;
+    for (const fila of Array.isArray(filas) ? filas : []) {
+      const cursos = leer(fila) || [];
+      const superado = cursoSuperadoDe(cursos);
+      if (!superado) continue;
+      const anno = annoDe(superado);
+      // Con empate manda la última por posición, como en el resto del expediente.
+      if (!elegida || anno >= elegida.anno) elegida = { fila, cursos, superado, anno };
+    }
+    return elegida;
+  }
+
   // --- Media de un curso (L20, L30, L49) ---
 
   // Una calificación numérica; null para todo lo demás (Exento, Convalidada,
@@ -701,11 +811,24 @@
     return { valor: normalizarNotaSeneca(deSeneca), origen: "seneca", repetidor };
   }
 
+  // La nota media de Séneca cuando no hay ninguna enseñanza actual de la que
+  // calcularla (L51): la de la última enseñanza terminada (L25, L27, L37).
+  function notaDeSeneca(anterior) {
+    const deSeneca = valorDeNotasMedias(anterior);
+    if (deSeneca === null) return sinNota(false);
+    return { valor: normalizarNotaSeneca(deSeneca), origen: "seneca", repetidor: false };
+  }
+
   const api = {
     ETIQUETAS_MEDICAS,
     SIN_DATO,
     datosDeFicha,
     filasDeExpedienteInforme,
+    esRegimenEspecial,
+    esFilaEnCurso,
+    elegirEnsenanzas,
+    ensenanzaSuperadaMasReciente,
+    notaDeSeneca,
     cursosDelDetalle,
     cursosConCentro,
     clasificarEstado,

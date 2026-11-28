@@ -121,7 +121,7 @@ test("datosParaPlantilla lleva el último curso, la especialidad de cada fila y 
   const conDatos = alumno({
     expediente: [
       { centro: "IES Sintético", estudios: "ESO", estado: "Titula", finalizacion: "2021/2022" },
-      { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: " No Titula ", finalizacion: "En curso" },
+      { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: " No Titula ", finalizacion: "2023/2024" },
     ],
     ultimoCurso: { curso: "1.º GM - Informática Inventada", anno: "2024/2025", centro: "IES Sintético" },
   });
@@ -129,7 +129,7 @@ test("datosParaPlantilla lleva el último curso, la especialidad de cada fila y 
   assert.deepEqual(datos.ultimoCurso, { curso: "1.º GM - Informática Inventada", anno: "2024/2025", centro: "IES Sintético" });
   assert.deepEqual(datos.expediente, [
     { centro: "IES Sintético", estudios: "ESO", especialidad: SIN_DATO, estado: "Titula", finalizacion: "2021/2022", noTitula: false },
-    { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: "No Titula", finalizacion: "En curso", noTitula: true },
+    { centro: "IES Sintético", estudios: "Ciclo", especialidad: "Informática Inventada", estado: "No Titula", finalizacion: "2023/2024", noTitula: true },
   ]);
   // Solo «No titula» se resalta: ni su contrario ni otros estados se marcan.
   for (const estado of ["Titula", "No matriculado", "Matriculado", ""]) {
@@ -137,6 +137,28 @@ test("datosParaPlantilla lleva el último curso, la especialidad de cada fila y 
     const [fila] = plantilla.datosParaPlantilla(GRUPO, [otra], { fecha: "2026-11-27" }).datos.alumnos[0].expediente;
     assert.equal(fila.noTitula, false, `estado ${JSON.stringify(estado)}`);
   }
+});
+
+// --- Regla: la enseñanza que se cursa no se resalta como no titulada (L51) ---
+
+test("una fila que se está cursando nunca se resalta como «No titula», diga lo que diga su estado (L51, L40)", () => {
+  // El caso en vivo de L51: Séneca pone «No titula, no tituló» en la enseñanza
+  // del año académico actual porque todavía no ha terminado; no es una
+  // enseñanza no titulada y no se resalta.
+  const conActual = alumno({
+    expediente: [
+      { centro: "IES Sintético", estudios: "E.O.I. - Inglés", estado: "No Titula", finalizacion: "2024" },
+      { centro: "IES Sintético", estudios: "Ciclo", estado: "No titula", finalizacion: "En curso" },
+    ],
+  });
+  const [datos] = plantilla.datosParaPlantilla(GRUPO, [conActual], { fecha: "2026-11-27" }).datos.alumnos;
+  assert.deepEqual(
+    datos.expediente.map((fila) => [fila.estado, fila.finalizacion, fila.noTitula]),
+    [
+      ["No Titula", "2024", true],
+      ["No titula", "En curso", false],
+    ]
+  );
 });
 
 // --- Regla: el año académico de finalización de cada enseñanza (L48) ---

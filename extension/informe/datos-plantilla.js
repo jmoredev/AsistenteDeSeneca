@@ -30,6 +30,8 @@
 //                 medicos: [{ etiqueta, texto }],
 //                 expediente: [{ centro, estudios, especialidad,
 //                                estado, finalizacion, noTitula }],
+//                                // noTitula solo en las terminadas: la que se
+//                                // está cursando («En curso») nunca (L51)
 //                 ultimoCurso: { curso, anno, centro },
 //                 notaMedia, notaMediaOrigen: "calculada"|"Séneca"|"",
 //                 repetidor: boolean, foto: "ruta de sombra"|"" }] }
@@ -133,8 +135,16 @@
     return limpio === "no titula";
   }
 
+  // Una fila que se está cursando nunca se resalta como no titulada (L51): su
+  // finalización es «En curso» (L48) y el estado de Séneca puede decir «No
+  // titula» aunque todavía no haya terminado.
+  function esEnCurso(fila) {
+    return textoDe(fila && fila.finalizacion).toLowerCase() === "en curso";
+  }
+
   // Sin expediente no se inventa una fila: se imprime una fila de «—» para que
-  // la tabla se entienda.
+  // la tabla se entienda. Solo las enseñanzas terminadas pueden llevar la marca
+  // «No tituló»: la que se cursa todavía no ha terminado (L51).
   function expedienteDe(expediente) {
     const filas = Array.isArray(expediente) ? expediente : [];
     if (filas.length === 0) {
@@ -156,9 +166,11 @@
       especialidad: conHueco(fila && fila.especialidad),
       estado: conHueco(fila && fila.estado),
       // El año académico de finalización: el de la última entrada de su detalle
-      // o «En curso» en la enseñanza actual (L48).
+      // o «En curso» en la enseñanza que cursa (L48).
       finalizacion: conHueco(fila && fila.finalizacion),
-      noTitula: esNoTitula(fila && fila.estado),
+      // L51: la que se cursa todavía no ha terminado, así que su «No titula» no
+      // es una enseñanza no titulada y no se resalta.
+      noTitula: esNoTitula(fila && fila.estado) && !esEnCurso(fila),
     }));
   }
 
