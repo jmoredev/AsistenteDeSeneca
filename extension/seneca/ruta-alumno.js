@@ -11,7 +11,9 @@
 // contesta por GET con la pantalla esperada. Al leer la ficha prueba además la
 // foto UNA vez por el mismo camino de bytes que usa el informe y añade una
 // sola línea con su estado HTTP, su tipo, su tamaño y el formato detectado
-// (L47).
+// (L47). El `src` de la foto es relativo al documento del marco de Séneca
+// (`/seneca/jsp/…`), no a la dirección de la ficha (L52): por eso el paso que
+// construye las direcciones devuelve también el documento del marco.
 //
 // Cómo se construyen las direcciones (L22, código de Séneca): la función
 // `top.inferior.menu.llamada(nombre, parametros, false)` devuelve
@@ -247,9 +249,20 @@
   // Se inyecta en todos los marcos en el mundo MAIN. Séneca deja el menú en
   // `top.inferior.menu`; desde el marco que lo alcanza, `llamada` solo compone
   // la cadena de la dirección. Nada de `cargarPagina` (que navega con POST),
-  // nada de `llamadaDesdeMenu`, nada de enviar formularios.
+  // nada de `llamadaDesdeMenu`, nada de enviar formularios. Devuelve también
+  // `href`: la dirección del documento del marco, que es la base con la que el
+  // navegador resuelve los `src` relativos de la ficha como el de la foto
+  // (L52), no la de la ficha (`/seneca/acciones/<token>`). Como toda función
+  // inyectada, viaja sola: solo usa globales del navegador (L52).
   function construirConMenu(nombres) {
-    const salida = { base: document.baseURI, origen: location.origin, menu: false, urls: {}, error: "" };
+    const salida = {
+      base: document.baseURI,
+      href: location.href,
+      origen: location.origin,
+      menu: false,
+      urls: {},
+      error: "",
+    };
     let menu = null;
     try {
       menu = top.inferior && top.inferior.menu ? top.inferior.menu : null;
@@ -312,7 +325,9 @@
   // Las direcciones resueltas, por nombre de pantalla. `obligatorias` dice
   // cuáles tienen que estar para que la ruta valga (A3): las cuatro de siempre
   // sí; si falta una del detalle del expediente, la ruta sigue siendo válida y
-  // el informe se queda solo sin lo que dependía de ella (RF-17).
+  // el informe se queda solo sin lo que dependía de ella (RF-17). `base` es la
+  // dirección del documento del marco: con ella se resuelven las direcciones
+  // relativas de sus páginas, como el `src` de la foto (L52).
   function urlsResueltas(marco, nombres, obligatorias) {
     const pedidas = nombres || NOMBRES;
     const necesarias = obligatorias || pedidas;
@@ -329,6 +344,7 @@
     const resuelta = (nombre) => typeof urls[nombre] === "string" && urls[nombre] !== "";
     return {
       frameId: marco.frameId,
+      base: typeof marco.result.href === "string" ? marco.result.href : "",
       urls,
       bloqueadas,
       faltan,
@@ -594,13 +610,36 @@
     return `   foto: HTTP ${respuesta.estado} · ${tipo} · ${bytes.length} bytes · ${formato}`;
   }
 
+  // Las direcciones de las páginas de Séneca cuelgan de `/seneca/jsp/`: es lo
+  // que el navegador toma como base para un `src` relativo cuando no se sabe
+  // en qué documento se estaba mostrando la ficha (L52).
+  const BASE_PAGINAS = "https://seneca.juntadeandalucia.es/seneca/jsp/";
+
+  // Base contra la que se resuelve el `src` relativo de la foto (L52): el
+  // documento del marco de Séneca; sin él, las páginas de Séneca.
+  function baseDeFoto(base) {
+    const texto = String(base === undefined || base === null ? "" : base).trim();
+    return texto === "" ? BASE_PAGINAS : texto;
+  }
+
+  // La dirección de la foto, resuelta como la resolvería el navegador: el `src`
+  // de la ficha es relativo al documento donde se muestra la página, no a la
+  // dirección con la que se pide la ficha (L52). Sus entidades HTML se
+  // descodifican antes (L47) y solo vale si es de Séneca (RP-07).
+  function urlDeFoto(src, base) {
+    const crudo = desescapar(String(src === undefined || src === null ? "" : src)).trim();
+    if (crudo === "") return { ok: false, motivo: "sin-foto" };
+    return urlDe(crudo, baseDeFoto(base));
+  }
+
   // Un único GET a la foto de la ficha, por el mismo camino de bytes que usa el
-  // informe (L47): la dirección se resuelve contra la ficha, tiene que ser de
-  // Séneca y no se sigue ningún salto a ciegas (RP-07, R3-003).
-  async function probarFoto(tabId, frameId, urlFicha, html) {
+  // informe (L47): la dirección se resuelve contra el documento del marco
+  // (L52), tiene que ser de Séneca y no se sigue ningún salto a ciegas (RP-07,
+  // R3-003).
+  async function probarFoto(tabId, frameId, base, html) {
     const src = srcDeFoto(html);
     if (src === "") return `   foto: ${SIN_FOTO}`;
-    const resuelta = urlDe(src, urlFicha);
+    const resuelta = urlDe(src, baseDeFoto(base));
     if (!resuelta.ok) return `   foto: ✖ ${FOTO_AJENA}`;
     let respuesta = null;
     try {
@@ -732,7 +771,7 @@
       // Paso 4b: la foto, una vez y por el mismo camino de bytes que el informe
       // (L47). Solo se informa de su estado, tipo, tamaño y formato.
       await esperar(ESPERA_ENTRE_PASOS_MS);
-      decir(await probarFoto(tabId, resuelto.frameId, urlFicha, ficha.html));
+      decir(await probarFoto(tabId, resuelto.frameId, resuelto.base, ficha.html));
 
       // Paso 5: el expediente, con el mismo OpEmergente del alumno.
       const urlExpediente = conParametros(
@@ -804,6 +843,9 @@
     cAnnoDeValor,
     elegirMarcoDeMenu,
     urlDe,
+    urlDeFoto,
+    baseDeFoto,
+    BASE_PAGINAS,
     urlsResueltas,
     primerGrupo,
     opcionDeGrupo,

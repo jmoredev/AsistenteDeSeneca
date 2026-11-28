@@ -432,6 +432,7 @@
 
       const contexto = {
         urls,
+        base: resuelto.base,
         aluUni: ruta.aluUniDe(opcion.valor),
         cAnno: curso.valor,
       };
@@ -461,9 +462,10 @@
         const ficha = informe.datosDeFicha((await pedirPantalla(urlFicha)).html);
 
         // Foto (L13, L21): solo si la hay, solo de Séneca y solo imágenes. Su
-        // dirección se descodifica y se resuelve contra la de la ficha (L47) y
-        // nunca sale de Séneca.
-        const foto = await fotoDe(ficha.foto, urlFicha);
+        // `src` es relativo al documento del marco de Séneca (`/seneca/jsp/…`),
+        // así que se resuelve contra esa base y no contra la dirección de la
+        // ficha (L52); nunca sale de Séneca.
+        const foto = await fotoDe(ficha.foto, datos.base);
 
         // Expediente (RegExpEleTipExp): una fila por enseñanza (L34).
         const expediente = await pedirPantalla(ruta.conParametros(datos.urls.expediente, emergente.valor));
@@ -606,8 +608,11 @@
 
       async function fotoDe(foto, base) {
         if (!foto || !foto.hay || !foto.src) return null;
-        // Las entidades HTML del `src` se descodifican antes de resolverlo (L47).
-        const resuelta = ruta.urlDe(ruta.desescapar(foto.src), base);
+        // El navegador resolvería el `src` relativo de la foto contra el
+        // documento del marco de Séneca (`/seneca/jsp/…`), no contra la
+        // dirección de la ficha (`/seneca/acciones/<token>`) (L52); sin base
+        // conocida, contra las páginas de Séneca (ver `ruta.baseDeFoto`).
+        const resuelta = ruta.urlDeFoto(foto.src, base);
         if (!resuelta.ok || !resuelta.url) return null;
         return pedirFoto(resuelta.url);
       }

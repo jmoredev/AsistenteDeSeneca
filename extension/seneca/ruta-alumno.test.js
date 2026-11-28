@@ -10,6 +10,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const vm = require("node:vm");
 
 const ruta = require("./ruta-alumno.js");
 const sintetico = require("../../tests/sintetico/pantallas-seneca.js");
@@ -316,12 +317,15 @@ test("la función inyectada llama a llamada(nombre, \"\", false) y jamás navega
   };
   globalThis.top = { inferior: { menu } };
   globalThis.document = { baseURI: `${ORIGEN}/seneca/jsp/portal/index.jsp` };
-  globalThis.location = { origin: ORIGEN };
+  globalThis.location = { origin: ORIGEN, href: `${ORIGEN}/seneca/jsp/portal/index.jsp` };
   try {
     const resultado = ruta.construirConMenu(ruta.NOMBRES);
 
     assert.equal(resultado.menu, true);
     assert.equal(resultado.error, "");
+    // Devuelve también el documento del marco: es la base del `src` relativo
+    // de la foto (L52).
+    assert.equal(resultado.href, `${ORIGEN}/seneca/jsp/portal/index.jsp`);
     assert.deepEqual(Object.keys(resultado.urls), ruta.NOMBRES);
     assert.deepEqual(
       llamadas,
@@ -343,6 +347,7 @@ test("la función inyectada llama a llamada(nombre, \"\", false) y jamás navega
     globalThis.top = { inferior: { menu: {} } };
     assert.deepEqual(ruta.construirConMenu(ruta.NOMBRES), {
       base: `${ORIGEN}/seneca/jsp/portal/index.jsp`,
+      href: `${ORIGEN}/seneca/jsp/portal/index.jsp`,
       origen: ORIGEN,
       menu: false,
       urls: {},
@@ -506,9 +511,9 @@ async function conSenecaSimulada(opciones, hacer) {
 
 function marcosDelMenu(urls) {
   return [
-    { frameId: 0, result: { base: BASE, origen: "https://ejemplo.com", menu: true, urls, error: "" } },
-    { frameId: 1, result: { base: BASE, origen: ORIGEN, menu: false, urls: {}, error: "sin menu.llamada" } },
-    { frameId: 3, result: { base: BASE, origen: ORIGEN, menu: true, urls, error: "" } },
+    { frameId: 0, result: { base: BASE, href: `${BASE}Principal.jsp`, origen: "https://ejemplo.com", menu: true, urls, error: "" } },
+    { frameId: 1, result: { base: BASE, href: `${BASE}Principal.jsp`, origen: ORIGEN, menu: false, urls: {}, error: "sin menu.llamada" } },
+    { frameId: 3, result: { base: BASE, href: `${BASE}Principal.jsp`, origen: ORIGEN, menu: true, urls, error: "" } },
   ];
 }
 
@@ -819,4 +824,131 @@ test("sin grupos guardados se explica y no se pide nada (S6, D13)", async () => 
   assert.equal(resultado.ok, false);
   assert.deepEqual(resultado.lineas, [`✖ ${ruta.SIN_GRUPOS}`]);
   assert.deepEqual(pedidos, []);
+});
+
+// --- Regla: la foto se resuelve contra el documento del marco (L52) ---
+
+// El `src` real de `img#B_FOTO` es relativo (L52): el navegador lo resuelve
+// contra el documento donde se muestra la página —el marco de Séneca, bajo
+// `/seneca/jsp/…`—, no contra la dirección con la que se pide la ficha
+// (`/seneca/acciones/<token>`). Con datos inventados (S8).
+const SRC_RELATIVO = "alumnos/VerFotAlu.jsp?FOTO=X&amp;Y=1";
+const FOTO_RELATIVA = `${ORIGEN}/seneca/jsp/alumnos/VerFotAlu.jsp?FOTO=X&Y=1`;
+
+function conFichaQueTrae(src) {
+  return (url) => {
+    if (url.includes("/acciones/DatPersAlum")) return sondaDe(url, sintetico.fichaDeAlumno({ foto: src }));
+    if (url.includes("VerFotAlu")) return sondaDeFoto(url);
+    return sondaDe(url);
+  };
+}
+
+test("la foto se resuelve contra el documento del marco de Séneca, no contra la dirección de la ficha (L52, S3)", async () => {
+  // El marco está en `/seneca/jsp/Principal.jsp` y el src es relativo a él.
+  const marcos = [
+    {
+      frameId: 3,
+      result: {
+        base: BASE,
+        href: `${ORIGEN}/seneca/jsp/Principal.jsp`,
+        origen: ORIGEN,
+        menu: true,
+        urls: URLS_DEL_MENU,
+        error: "",
+      },
+    },
+  ];
+  const { resultado, pedidos } = await conSenecaSimulada(
+    { marcos, sonda: conFichaQueTrae(SRC_RELATIVO) },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+
+  assert.equal(resultado.ok, true);
+  // Se pide UNA vez y en la dirección que resolvería el navegador: la del
+  // documento del marco, con las entidades del `src` ya descodificadas.
+  const fotos = pedidos.filter((pedido) => pedido.url.includes("VerFotAlu"));
+  assert.equal(fotos.length, 1);
+  assert.equal(fotos[0].url, FOTO_RELATIVA);
+  assert.equal(fotos[0].frameId, 3);
+  // La sub-línea del diagnóstico mantiene su formato.
+  assert.equal(lineaDeFoto(resultado), "   foto: HTTP 200 · image/jpeg · 8 bytes · JPEG");
+});
+
+test("sin base conocida la foto se resuelve contra las páginas de Séneca y el fallo nunca lleva el src (L52, S6)", async () => {
+  // Un marco que no dice en qué documento está: se resuelve contra
+  // `https://seneca.juntadeandalucia.es/seneca/jsp/`, la raíz de las páginas.
+  const sinBase = [{ frameId: 3, result: { base: BASE, origen: ORIGEN, menu: true, urls: URLS_DEL_MENU, error: "" } }];
+  const { resultado, pedidos } = await conSenecaSimulada(
+    { marcos: sinBase, sonda: conFichaQueTrae(SRC_RELATIVO) },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+  assert.equal(resultado.ok, true);
+  assert.equal(pedidos.filter((pedido) => pedido.url.includes("VerFotAlu"))[0].url, FOTO_RELATIVA);
+
+  // Si la foto no se puede leer, la línea de fallo dice el motivo y sigue sin
+  // llevar la dirección ni el src (S6).
+  const { resultado: rota } = await conSenecaSimulada(
+    {
+      marcos: marcosDelMenu(URLS_DEL_MENU),
+      sonda: (url) =>
+        url.includes("/fotos/") || url.includes("VerFotAlu")
+          ? sondaDeFoto(url, { estado: 500, ok: false, tipo: "text/html", base64: "" })
+          : conFichaQueTrae(SRC_RELATIVO)(url),
+    },
+    (entrada) => ruta.ejecutarDiagnostico(entrada)
+  );
+  const linea = lineaDeFoto(rota);
+  assert.match(linea, /^   foto: ✖ /);
+  for (const prohibido of ["VerFotAlu", "FOTO=", "alumnos"]) {
+    assert.equal(linea.includes(prohibido), false, `el fallo de la foto no puede llevar «${prohibido}»`);
+  }
+});
+
+// --- Regla: las funciones inyectadas viajan solas (L52, chrome.scripting) ---
+//
+// `chrome.scripting.executeScript({ func })` serializa la función con
+// `toString()`: en el marco de Séneca solo existen los globales del navegador.
+// Se reproduce igual: SOLO el código de `construirConMenu` en un contexto
+// nuevo de `node:vm` con esos globales, y se la llama.
+
+const DOCUMENTO_SENECA = `${ORIGEN}/seneca/jsp/portal/Principal.jsp`;
+
+function contextoDeNavegador(extra) {
+  return vm.createContext({
+    location: { href: DOCUMENTO_SENECA, origin: ORIGEN },
+    document: { baseURI: DOCUMENTO_SENECA, title: "Séneca" },
+    history: { length: 2 },
+    Uint8Array,
+    URL,
+    setTimeout,
+    clearTimeout,
+    ...(extra || {}),
+  });
+}
+
+function inyectar(funcion, contexto) {
+  return vm.runInContext(`(${funcion.toString()})`, contexto);
+}
+
+test("construirConMenu funciona sola en el marco: su cuerpo no depende del módulo (L52)", () => {
+  const contexto = contextoDeNavegador({
+    top: {
+      inferior: {
+        menu: {
+          llamada: (nombre, parametros, desdeMenu) => `../acciones/${nombre}?rndval=1`,
+        },
+      },
+    },
+  });
+
+  const salida = inyectar(ruta.construirConMenu, contexto)(["RegMisAlu", "DatPersAlum"]);
+  assert.equal(salida.menu, true);
+  assert.equal(salida.error, "");
+  assert.equal(salida.urls.RegMisAlu, "../acciones/RegMisAlu?rndval=1");
+  assert.equal(salida.urls.DatPersAlum, "../acciones/DatPersAlum?rndval=1");
+  // La función devuelve también el documento del marco: es la base con la que
+  // el navegador resuelve el src relativo de la foto (L52).
+  assert.equal(salida.base, DOCUMENTO_SENECA);
+  assert.equal(salida.href, DOCUMENTO_SENECA);
+  assert.equal(salida.origen, ORIGEN);
 });

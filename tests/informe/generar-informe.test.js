@@ -16,6 +16,9 @@ const sintetico = require("../sintetico/pantallas-seneca.js");
 
 const ORIGEN = "https://seneca.juntadeandalucia.es";
 const BASE = `${ORIGEN}/seneca/jsp/acciones/`;
+// El documento del marco de Séneca: las páginas se muestran bajo `/seneca/jsp/`
+// y contra él resuelve el navegador los `src` relativos de la ficha (L52).
+const DOCUMENTO_MARCO = `${ORIGEN}/seneca/jsp/portal/Principal.jsp`;
 const URLS = {
   lista: BASE + "RegMisAlu",
   ficha: BASE + "DatPersAlum",
@@ -301,7 +304,7 @@ async function ejecutar(opciones) {
 
   const resultado = await generar.generarInforme({
     grupo: ajustes.grupo || GRUPO,
-    direcciones: ajustes.direcciones || (async () => ({ ok: true, frameId: 1, urls: URLS })),
+    direcciones: ajustes.direcciones || (async () => ({ ok: true, frameId: 1, urls: URLS, base: DOCUMENTO_MARCO })),
     pedir,
     pedirImagen,
     esperar: async (ms) => {
@@ -668,7 +671,7 @@ test("la foto se acepta por su tipo o por su firma: Séneca puede contestar appl
   assert.equal(grande.resultado.ok, true, "una foto demasiado grande no tumba el informe");
 });
 
-test("la dirección de la foto se descodifica antes de resolverla contra la ficha (L47, L21)", async () => {
+test("la dirección de la foto se descodifica antes de resolverla contra el documento del marco (L47, L21, L52)", async () => {
   // El `src` real es relativo, con consulta y con entidades HTML (`&amp;` y
   // `&#38;`): sin descodificarlas, «#» abre el fragmento y la consulta se pierde.
   const ficha = fichaDe("420001").replace(
@@ -684,6 +687,38 @@ test("la dirección de la foto se descodifica antes de resolverla contra la fich
   assert.equal(imagenes.length, 1);
   assert.equal(imagenes[0], `${ORIGEN}/seneca/jsp/fotos/2024/900123/foto.jsp?x=1&y=2&z=3`);
   assert.equal(/&amp;|&#38;/.test(imagenes[0]), false);
+});
+
+// --- Regla: el src relativo de la foto se resuelve contra el documento del
+// marco de Séneca, no contra la dirección de la ficha (L52) ---
+
+// La ficha sintética con el `src` de `img#B_FOTO` que se quiera (L52).
+function fichaConSrc(src) {
+  return fichaDe("420001").replace(/src="[^"]*"/, `src="${src}"`);
+}
+
+test("el src relativo de la foto se resuelve contra el documento del marco de Séneca, no contra la de la ficha (L52, S3)", async () => {
+  // El src real: `alumnos/VerFotAlu.jsp?FOTO=…`, relativo al documento del
+  // marco (`/seneca/jsp/…`), no a la dirección de la ficha
+  // (`/seneca/acciones/<token>`).
+  const src = "alumnos/VerFotAlu.jsp?FOTO=X&amp;Y=1";
+  const esperada = `${ORIGEN}/seneca/jsp/alumnos/VerFotAlu.jsp?FOTO=X&Y=1`;
+  const conBase = async (base) =>
+    ejecutar({
+      lista: sintetico.listaDeAlumnos({ alumnos: 1 }),
+      direcciones: async () => ({ ok: true, frameId: 1, urls: URLS, base }),
+      pedir: async (url) => (paginaDe(url) === "DatPersAlum" ? ok(fichaConSrc(src)) : undefined),
+    });
+
+  // Con la base del marco, la petición va a `/seneca/jsp/alumnos/…` con la
+  // consulta entera, y la imagen se queda en memoria.
+  const marcos = await conBase(`${ORIGEN}/seneca/jsp/Principal.jsp`);
+  assert.deepEqual(marcos.imagenes, [esperada]);
+  assert.deepEqual(marcos.resultado.alumnos[0].foto, PNG);
+
+  // Sin base conocida se resuelve contra las páginas de Séneca (`/seneca/jsp/`).
+  const sinBase = await conBase(undefined);
+  assert.deepEqual(sinBase.imagenes, [esperada]);
 });
 
 // --- Regla: un detalle opcional que falla no vacía al alumno (R3-002, A3, L48) ---

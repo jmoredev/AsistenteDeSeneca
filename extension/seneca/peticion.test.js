@@ -636,3 +636,130 @@ test("si la pestaña de Séneca ya no está, pedirBytes lo dice sin inventar nad
     else globalThis.chrome = original;
   }
 });
+
+// --- Regla: las funciones inyectadas viajan solas (L52, chrome.scripting) ---
+//
+// `chrome.scripting.executeScript({ func })` no lleva el módulo: serializa la
+// función con `toString()` y la evalúa en la página. Allí solo existen los
+// globales del navegador, así que un ayudante del módulo (como el antiguo
+// `aBase64`) no está y la función revienta con «aBase64 is not defined» (L52).
+// Se reproduce tal y como lo hace el navegador: SOLO el código de la función,
+// en un contexto nuevo de `node:vm` con los globales que puede usar, y se la
+// llama para ver que funciona.
+
+const vm = require("node:vm");
+// El módulo entero, para inyectar cada función por su nombre: `sondear` y
+// `localizarEnlace` solo se usan aquí.
+const peticionModulo = require("./peticion.js");
+
+const DOCUMENTO_SENECA = `${ORIGEN_SENECA}/seneca/jsp/portal/Principal.jsp`;
+
+// Un contexto nuevo, como el de la página: solo globales del navegador.
+function contextoDeNavegador(extra) {
+  return vm.createContext({
+    fetch: async () => {
+      throw new Error("fetch no simulado");
+    },
+    AbortController,
+    btoa,
+    atob,
+    Uint8Array,
+    URL,
+    TextDecoder,
+    setTimeout,
+    clearTimeout,
+    location: { href: DOCUMENTO_SENECA, origin: ORIGEN_SENECA },
+    document: { baseURI: DOCUMENTO_SENECA, title: "Séneca", querySelectorAll: () => [] },
+    history: { length: 2 },
+    ...(extra || {}),
+  });
+}
+
+// La función tal y como llega a la página: su código, sin nada alrededor.
+function inyectar(funcion, contexto) {
+  return vm.runInContext(`(${funcion.toString()})`, contexto);
+}
+
+function bufferDe(bytes) {
+  return Uint8Array.from(bytes).buffer;
+}
+
+test("localizarEnlace funciona sola en la página: su cuerpo no depende del módulo (L52)", () => {
+  const enlace = {
+    textContent: "  Grupos de   alumnos/as ",
+    getAttribute: (nombre) => (nombre === "data-menulink" ? "../menus/Tok3n" : nombre === "href" ? "#" : null),
+  };
+  const contexto = contextoDeNavegador({
+    document: { baseURI: DOCUMENTO_SENECA, title: "Séneca", querySelectorAll: () => [enlace] },
+  });
+
+  const resultado = inyectar(peticionModulo.localizarEnlace, contexto)(TEXTO_ENLACE_GRUPOS);
+  assert.equal(resultado.menulink, "../menus/Tok3n");
+  assert.equal(resultado.href, "#");
+  assert.equal(resultado.base, DOCUMENTO_SENECA);
+  assert.equal(resultado.origin, ORIGEN_SENECA);
+});
+
+test("sondear funciona sola en la página: un GET con límite de tiempo y la vista intacta (L52, RF-15)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/jsp/menus/Tok3n`;
+  const cuerpo = "<!doctype html><html><body>Séneca</body></html>";
+  const contexto = contextoDeNavegador({
+    fetch: async () => ({
+      url: `${ORIGEN_SENECA}/seneca/nav/Tok3n`,
+      status: 200,
+      ok: true,
+      redirected: false,
+      headers: { get: () => "text/html;charset=ISO-8859-1" },
+      arrayBuffer: async () => bufferDe(Buffer.from(cuerpo, "latin1")),
+    }),
+  });
+
+  const resultado = await inyectar(peticionModulo.sondear, contexto)(url, ESPERA_MS);
+  assert.equal(resultado.error, undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(resultado.antes)), {
+    url: DOCUMENTO_SENECA,
+    historial: 2,
+    titulo: "Séneca",
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(resultado.despues)), {
+    url: DOCUMENTO_SENECA,
+    historial: 2,
+    titulo: "Séneca",
+  });
+  assert.equal(resultado.salto.estado, 200);
+  assert.equal(resultado.salto.html, cuerpo);
+  assert.equal(resultado.salto.bytes, cuerpo.length);
+  assert.equal(resultado.salto.tipo, "text/html;charset=ISO-8859-1");
+});
+
+test("leerBytes funciona sola en la página y devuelve el base64 de los bytes (L52, RF-15)", async () => {
+  const url = `${ORIGEN_SENECA}/seneca/jsp/alumnos/VerFotAlu.jsp?FOTO=X`;
+  const esperado = Buffer.from(PNG).toString("base64");
+  const respuesta = {
+    type: "basic",
+    status: 200,
+    ok: true,
+    url,
+    headers: { get: () => "image/png" },
+    arrayBuffer: async () => bufferDe(PNG),
+  };
+
+  // Camino normal: un GET con los bytes de la foto, codificados en la propia
+  // función inyectada (no hay ningún ayudante del módulo a mano).
+  const normal = contextoDeNavegador({ fetch: async () => respuesta });
+  const resultado = await inyectar(peticionModulo.leerBytes, normal)(url, ESPERA_MS);
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.estado, 200);
+  assert.equal(resultado.tipo, "image/png");
+  assert.equal(resultado.base64, esperado);
+  assert.deepEqual(bytesDeBase64(resultado.base64), PNG);
+
+  // Camino del salto (R3-003): la primera respuesta es opaca y la segunda trae
+  // los bytes; las dos llamadas salen de la misma función inyectada.
+  const opaca = { type: "opaqueredirect", status: 0, ok: false, url: "", headers: { get: () => null } };
+  const respuestas = [opaca, respuesta];
+  const contexto = contextoDeNavegador({ fetch: async () => respuestas.shift() });
+  const seguida = await inyectar(peticionModulo.leerBytes, contexto)(url, ESPERA_MS);
+  assert.equal(seguida.ok, true);
+  assert.equal(seguida.base64, esperado);
+});
