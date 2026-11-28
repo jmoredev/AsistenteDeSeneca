@@ -186,3 +186,54 @@ test("un texto de código desconocido se rechaza con EvalError y el Function rea
   );
   assert.equal(globalThis.Function, centinela, "el Function real se restaura tras un fallo asíncrono");
 });
+
+// --- Regla: avisos de la revisión review-e1cd458a4b37f4cf (S6, RP-05, RP-06) ---
+
+test("llamadas anidadas o solapadas al sustituto restauran el Function real al final (RP-06)", async () => {
+  const centinela = globalThis.Function;
+  let soltarA;
+  let soltarB;
+  const a = conCodigoPermitido(() => new Promise((resolver) => (soltarA = resolver)));
+  const b = conCodigoPermitido(() => new Promise((resolver) => (soltarB = resolver)));
+  await conCodigoPermitido(async () => {
+    await conCodigoPermitido(() => new Function("return true")());
+  });
+  // Terminan en el mismo orden en que empezaron (no al revés).
+  soltarA();
+  await a;
+  assert.equal(new Function("return true")(), true, "con B en curso el sustituto sigue puesto");
+  soltarB();
+  await b;
+  assert.equal(globalThis.Function, centinela);
+});
+
+test("dos compilaciones a la vez se hacen una tras otra y ambas dan su PDF (RP-06)", async () => {
+  const centinela = globalThis.Function;
+  const motor = await crearMotor({
+    wasm: leer(VENDOR, "typst_ts_web_compiler_bg.wasm"),
+    fuentes: [leer(VENDOR, "fonts", "LibertinusSerif-Regular.otf")],
+  });
+  const [a, b] = await Promise.all([
+    motor.compilarPdf({ plantilla: "Primero", datos: {}, imagenes: {} }),
+    motor.compilarPdf({ plantilla: "Segundo", datos: {}, imagenes: {} }),
+  ]);
+  assert.equal(new TextDecoder().decode(a.subarray(0, 5)), "%PDF-");
+  assert.equal(new TextDecoder().decode(b.subarray(0, 5)), "%PDF-");
+  assert.equal(globalThis.Function, centinela);
+});
+
+test("un fallo de compilación no arrastra el error de Typst, que puede citar datos (S6, RP-05)", async () => {
+  const motor = await crearMotor({
+    wasm: leer(VENDOR, "typst_ts_web_compiler_bg.wasm"),
+    fuentes: [leer(VENDOR, "fonts", "LibertinusSerif-Regular.otf")],
+  });
+  const error = await motor
+    .compilarPdf({ plantilla: "#let x = (\nAlumnoSecreto", datos: {}, imagenes: {} })
+    .then(() => null, (e) => e);
+  assert.ok(error instanceof Error);
+  assert.equal("cause" in error, false, "el error no lleva `cause`");
+  assert.equal(String(error.message).includes("AlumnoSecreto"), false);
+  // Y el motor sigue sirviendo después del fallo.
+  const pdf = await motor.compilarPdf({ plantilla: "Bien", datos: {}, imagenes: {} });
+  assert.equal(new TextDecoder().decode(pdf.subarray(0, 5)), "%PDF-");
+});

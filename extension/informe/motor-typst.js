@@ -126,13 +126,25 @@ function crearSustituto(real) {
 // `conCodigoPermitido(tarea)` ejecuta `tarea` con el sustituto puesto y devuelve
 // el constructor real de la página en `finally`: también cuando la tarea es
 // asíncrona (se espera dentro del `try`) y también cuando falla.
+// Reentrante: con tareas anidadas o solapadas, el sustituto se pone con la
+// primera y el constructor real se devuelve solo al acabar la última.
+let tareasConSustituto = 0;
+let functionReal = null;
+
 export async function conCodigoPermitido(tarea) {
-  const real = globalThis.Function;
-  globalThis.Function = crearSustituto(real);
+  if (tareasConSustituto === 0) {
+    functionReal = globalThis.Function;
+    globalThis.Function = crearSustituto(functionReal);
+  }
+  tareasConSustituto += 1;
   try {
     return await tarea();
   } finally {
-    globalThis.Function = real;
+    tareasConSustituto -= 1;
+    if (tareasConSustituto === 0) {
+      globalThis.Function = functionReal;
+      functionReal = null;
+    }
   }
 }
 
@@ -168,7 +180,16 @@ export async function crearMotor({ wasm, fuentes } = {}) {
   //   datos      objeto que la plantilla lee de `sys.inputs.datos`
   //   imagenes   { "/fotos/alumno-<n>.<ext>": Uint8Array } con las fotos
   // Devuelve el PDF como `Uint8Array`.
-  async function compilarPdf({ plantilla, datos, imagenes } = {}) {
+  // Una compilación cada vez: el compilador es único y se limpia entre una y
+  // otra, así que las peticiones solapadas esperan su turno.
+  let cola = Promise.resolve();
+  function compilarPdf(peticion) {
+    const turno = cola.then(() => compilarUnaVez(peticion));
+    cola = turno.catch(() => {});
+    return turno;
+  }
+
+  async function compilarUnaVez({ plantilla, datos, imagenes } = {}) {
     if (typeof plantilla !== "string" || plantilla === "") throw new Error(ERROR_SIN_PLANTILLA);
 
     const documento = JSON.stringify(datos === undefined || datos === null ? {} : datos);
@@ -195,9 +216,8 @@ export async function crearMotor({ wasm, fuentes } = {}) {
       } catch (error) {
         // Los diagnósticos de Typst pueden citar el contenido del documento
         // (que son datos del alumnado): se descartan y se deja un mensaje para
-        // el docente. El error original queda como `cause`, solo para depurar
-        // en local.
-        throw new Error(ERROR_DE_COMPILACION, { cause: error });
+        // el docente. El error original no se conserva (ni como `cause`).
+        throw new Error(ERROR_DE_COMPILACION);
       }
       if (!(pdf instanceof Uint8Array) || pdf.length === 0) throw new Error(ERROR_SIN_PDF);
       return pdf;
