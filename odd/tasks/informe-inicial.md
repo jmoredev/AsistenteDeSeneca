@@ -91,7 +91,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | 660c6ce · falta prueba en vivo |
 | T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | cerrada (L27) |
 | T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | hecha (L38) |
-| T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
+| T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | hecha (L43) |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
@@ -395,3 +395,11 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `especialidad` en datos y plantilla («—» hasta localizar su origen).
 - **L42** (verbatim): «Viene dentro del detalle del expediente en un campo que
   pone Curso». La especialidad es la etiqueta «Curso» de `RegDetExpEle` (L30).
+- **L43** T5 cerrada. Verificador independiente (bloqueo `new Function` bajo CSP,
+  corregido en `58333f5` con sustituto de lista blanca). Revisiones nativas:
+  `review-e1cd458a4b37f4cf` (código propio, corrección R3-001 = estructura L40
+  en `92a9d2e`, aprobada) y `review-1a2f4d78a83b5ea7` (commit del motor de
+  terceros `edfc18c`, en worktree aparte, aprobada). Avisos resueltos en
+  `42691f4`: compilaciones en cola, sustituto reentrante y sin `cause` en los
+  errores. Avisos informativos restantes: la CSP wasm vale para todas las
+  páginas de la extensión; confianza en el binario = hashes fijados.
