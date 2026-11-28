@@ -240,9 +240,11 @@ test("la plantilla lleva su versión y solo lee datos de sys.inputs (RF-16, S6)"
 test("la plantilla distingue cada apartado de las etiquetas de campo y el PDF sigue compilando (L47, L40)", async () => {
   const plantilla = fs.readFileSync(PLANTILLA, "utf8");
 
-  // v5: el cambio de esta versión y su motivo (RF-16, L48).
-  assert.match(plantilla, /^\/\/ plantilla informe-inicial v5$/m);
-  assert.match(plantilla, /^\/\/ v5: .+$/m, "la versión dice por qué cambia");
+  // v6: el cambio de esta versión y su motivo (RF-16, L52 y L54: colores de
+  // Séneca). Las versiones anteriores siguen diciendo por qué cambiaron.
+  assert.match(plantilla, /^\/\/ plantilla informe-inicial v6$/m);
+  assert.match(plantilla, /^\/\/ v6: .*Séneca.*$/m, "la versión dice por qué cambia");
+  assert.match(plantilla, /^\/\/ v5: .*finalización.*$/m, "la versión anterior conserva su motivo");
   assert.match(plantilla, /Finalización/, "la tabla del expediente lleva el año de finalización (L48)");
 
   // Dos tamaños distintos: el rótulo del apartado, mayor; la etiqueta del

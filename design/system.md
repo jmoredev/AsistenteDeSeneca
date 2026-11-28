@@ -24,8 +24,9 @@ todas las demás salen de ellas:
 No hay acordeones ni desplegables hacia abajo: cada opción lleva a su pantalla
 con «Volver» (S1).
 
-Cada valor lleva su origen: **mantenido** (ya está en `extension/popup.css`) o
-**nuevo** (con el motivo). Ningún valor nuevo está aquí por gusto.
+Cada valor lleva su origen: **mantenido** (ya está en `extension/popup.css`),
+**cambiado** (estaba, pero ahora es un color de Séneca: L52 y L54) o **nuevo**
+(con el motivo). Ningún valor nuevo está aquí por gusto.
 
 ## 1. Escala tipográfica
 
@@ -57,12 +58,13 @@ señalizados por texto; **3:1 para bordes que identifican un control**.
 | `--fondo` | `#ffffff` | — | Fondo del panel y de controles secundarios | Mantenido |
 | `--texto` | `#1a1a1a` | 17,40:1 sobre `--fondo` | Texto normal, etiquetas | Mantenido |
 | `--texto-suave` | `#444444` | 9,74:1 sobre `--fondo` | Notas, fecha de carga, pie legal | Mantenido |
-| `--acento` | `#1d4e89` | 8,39:1 con blanco (texto y relleno) | Títulos de sección, borde y texto de secundarios, relleno de la acción principal | Mantenido |
-| `--acento-hover` | `#173f6f` | 10,62:1 con blanco | Relleno de la acción principal al pasar el ratón o pulsarla | Nuevo: `popup.css` no tenía estado pulsado y el ratón no recibía respuesta |
-| `--superficie` | `#f4f6f9` | 16,08:1 con `--texto` | Bloques de estado, vista previa, fondo del lienzo de las maquetas | Mantenido (antes literal) |
-| `--tenue` | `#eef2f8` | 7,47:1 con `--acento` | Relleno de secundarios y filas al pasar el ratón | Mantenido |
-| `--linea` | `#c8d0dc` | 1,55:1 sobre `--fondo` | **Solo filetes decorativos** (separar pie, dividir bloques). Nunca el borde de un control | Mantenido, con la restricción nueva |
-| `--borde-control` | `#6b7a8d` | 4,29:1 sobre `--fondo` | Borde de controles neutros (casillas, selector de tamaño) | Nuevo: el gris `#c8d0dc` no llega a 3:1 y no identifica un control |
+| `--acento` | `#2e556d` | 7,97:1 con blanco (texto y relleno) | Títulos de sección, borde y texto de secundarios, relleno de la acción principal | Cambiado (L54: colores de Séneca) — primario oscuro de Séneca; antes `#1d4e89` |
+| `--acento-hover` | `#244457` | 10,30:1 con blanco | Relleno de la acción principal al pasar el ratón o pulsarla | Cambiado (L54: colores de Séneca) — un paso más oscuro que `--acento`, calculado para no bajar de 7:1; antes `#173f6f` |
+| `--acento-banda` | `#4881a6` | 4,23:1 sobre `--fondo` · 4,00:1 sobre `--tenue` | Franjas de los apartados del PDF, barra de avance y bordes que identifican algo. **Nunca texto pequeño** (4,23:1 no llega a 4,5) | Nuevo (L54: colores de Séneca) — primario de Séneca |
+| `--superficie` | `#e8f0fe` | 15,19:1 con `--texto` | Bloques de estado, vista previa, fondo del lienzo de las maquetas | Cambiado (L54: colores de Séneca) — selección de Séneca; antes `#f4f6f9` |
+| `--tenue` | `#f5f9fd` | 7,53:1 con `--acento` | Relleno de secundarios y filas al pasar el ratón | Cambiado (L54: colores de Séneca) — fondo suave de Séneca; antes `#eef2f8` |
+| `--linea` | `#c5d2dc` | 1,54:1 sobre `--fondo` | **Solo filetes decorativos** (separar pie, dividir bloques). Nunca el borde de un control | Cambiado (L54: colores de Séneca) — borde suave de Séneca, con la restricción nueva; antes `#c8d0dc` |
+| `--borde-control` | `#58778a` | 4,75:1 sobre `--fondo` · 4,49:1 sobre `--tenue` | Borde de controles neutros (casillas, selector de tamaño) | Cambiado (L54: colores de Séneca) — gris azulado de Séneca, que sí pasa de 3:1; antes `#6b7a8d` |
 | `--error` | `#8a1c1c` | 9,28:1 sobre blanco · 8,12:1 sobre `--error-fondo` | Texto y borde de error | Mantenido |
 | `--error-fondo` | `#fdecec` | — | Fondo del bloque de error | Mantenido |
 | `--exito` | `#14563a` | 8,67:1 sobre blanco · 7,54:1 sobre `--exito-fondo` | «Informe listo» (resultado) | Nuevo: RU-04 pide distinguir «resultado» y el proyecto no tenía color de éxito |
@@ -72,11 +74,34 @@ señalizados por texto; **3:1 para bordes que identifican un control**.
 | `--deshabilitado-texto` | `#4a4a4a` | 7,50:1 sobre `--deshabilitado-fondo` | «Próximamente», controles no disponibles | Nuevo: el `#555555` anterior daba 6,14:1; una etiqueta deshabilitada también se lee |
 | `--deshabilitado-fondo` | `#ececec` | — | Fondo de acción no disponible | Nuevo: `#e9e9e9` era un gris casi idéntico; se sube para que el texto llegue a AAA |
 | `--deshabilitado-borde` | `#7a7a7a` | 4,29:1 sobre `--fondo` | Borde de acción no disponible | Nuevo: el `#999999` anterior daba 2,85:1 |
-| `--foco` | `#0b3d6b` | 11,09:1 sobre `--fondo` (9,5–9,7:1 sobre `--tenue`, errores y éxito) | Anillo de foco | Mantenido |
+| `--foco` | `#1b7da2` | 4,66:1 sobre `--fondo` · 4,05:1 lo mínimo sobre los fondos de estado | Anillo de foco | Cambiado (L54: colores de Séneca) — enlace de Séneca; antes `#0b3d6b`, que no era de la paleta |
 
 Reglas: ningún color fuera de esta tabla; el estado nunca se comunica solo con
 color (siempre hay texto: «Próximamente», «Error», «Informe listo»); `--linea`
 nunca dibuja el contorno de algo que se pueda pulsar.
+
+**La paleta de Séneca (L52, L54).** Los azules son los de Séneca: primario
+`#4881a6`, primario oscuro `#2e556d`, primario claro `#5b9bd5`, selección
+`#e8f0fe`, fondo suave `#f5f9fd`, borde suave `#c5d2dc`, enlace `#1b7da2` y gris
+azulado `#58778a`. Qué se ha hecho con cada uno y por qué:
+
+- `#2e556d` es **`--acento`**: es el único de los tres primarios que llega a
+  7:1 con blanco (7,97:1), así que lleva el texto, el borde de los secundarios,
+  el relleno de la acción principal y la banda del PDF. `--acento-hover`
+  (`#244457`) es un paso calculado más oscuro (10,30:1) para el ratón y el
+  pulsado.
+- `#4881a6` se queda para lo que **no es texto**: franjas de los apartados del
+  PDF, barra de avance y bordes; su 4,23:1 basta para 3:1 de un borde y
+  prohíbe el texto pequeño.
+- `#5b9bd5` (primario claro) no llega a 3:1 sobre blanco (2,96:1): **no se usa**,
+  ni siquiera como borde.
+- `#1b7da2` (enlace) es el **anillo de foco**: 4,66:1 sobre blanco y nunca por
+  debajo de 4,05:1 sobre los fondos de estado, siempre por encima del 3:1 que
+  pide un anillo.
+- `#d63845` (error de Séneca) da 4,66:1 sobre blanco: vale para un icono o un
+  borde, **no para texto de error**, así que se conserva `--error` (`#8a1c1c`,
+  9,28:1). Los tokens de error, éxito, aviso y deshabilitado no cambian: no
+  chocan con la paleta y su contraste está medido.
 
 ## 3. Espacio, forma y objetivos
 
@@ -230,7 +255,7 @@ Menús → Grupos de alumnos/as», en `--fuente-sm`.
 
 - `:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; box-shadow: 0 0 0 2px var(--fondo); }`
   El hueco de 2 px se rellena de blanco para que el anillo nunca toque un
-  relleno azul (ahí solo daría 1,32:1).
+  relleno azul (ahí solo daría 1,71:1).
 - Nunca `outline: none`. El anillo es distinto del estado «seleccionado».
 - Orden de tabulación = orden de lectura. El primer tabulador entra en
   «← Volver» (o en la primera fila, en Inicio).
@@ -286,11 +311,16 @@ cómo pedir ayuda. Sin tour, sin ventanas encima del contenido, sin botones de
 
 ## 14. Autocomprobación
 
-Las tres maquetas de `design/navegacion-pantallas/` y `design/system.html`
-usan solo: `#ffffff`, `#f4f6f9`, `#eef2f8`, `#1a1a1a`, `#444444`, `#1d4e89`,
-`#173f6f`, `#c8d0dc`, `#6b7a8d`, `#8a1c1c`, `#fdecec`, `#14563a`, `#e6f2ea`,
-`#fff3cd`, `#8a6d00`, `#4a4a4a`, `#ececec`, `#7a7a7a`, `#0b3d6b`; tamaños
+`design/system.html` usa solo: `#ffffff`, `#e8f0fe`, `#f5f9fd`, `#1a1a1a`,
+`#444444`, `#2e556d`, `#244457`, `#4881a6`, `#c5d2dc`, `#58778a`, `#1b7da2`,
+`#8a1c1c`, `#fdecec`, `#14563a`, `#e6f2ea`, `#fff3cd`, `#8a6d00`, `#4a4a4a`,
+`#ececec`, `#7a7a7a`; tamaños
 `0.875/1/1.125/1.375/1.625rem`; espaciado 4/8/12/16/24/32/48; objetivos
 44/48/56/68; radios 8 y 6; sin sombras; familia `system-ui, "Segoe UI",
 Arial, sans-serif` (la monoespaciada del navegador solo en `.diagnostico`, que
 es un `pre`, y en los nombres de token de `design/system.html`).
+
+Las tres maquetas de `design/navegacion-pantallas/` siguen pintadas con los
+valores anteriores a L54 (`#1d4e89`, `#173f6f`, `#f4f6f9`, `#eef2f8`,
+`#c8d0dc`, `#6b7a8d`, `#0b3d6b`): son dibujos estáticos y no se repintan en el
+cambio de color de L52. Se ponen al día cuando se toquen esos ficheros.
