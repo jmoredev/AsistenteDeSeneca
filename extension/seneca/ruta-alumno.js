@@ -266,15 +266,20 @@
   }
 
   // De los marcos inyectados, el que puede construir las direcciones: de
-  // Séneca (S8.1) y con las pedidas; si ninguno las trae todas, el primero.
-  function elegirMarcoDeMenu(resultados, nombres) {
+  // Séneca (S8.1) y con las pedidas; si ninguno las trae todas, el que tenga
+  // las obligatorias —las del detalle pueden faltar (A3)— y, si tampoco, el
+  // primero.
+  function elegirMarcoDeMenu(resultados, nombres, obligatorias) {
     const pedidas = nombres || NOMBRES;
+    const necesarias = obligatorias || pedidas;
     const conMenu = (resultados || []).filter((marco) => marco && marco.result && marco.result.menu);
     const propios = conMenu.filter((marco) => urlPermitida(marco.result.origen));
     const ajenos = conMenu.filter((marco) => !urlPermitida(marco.result.origen));
-    const completo = propios.find((marco) =>
-      pedidas.every((nombre) => typeof marco.result.urls[nombre] === "string" && marco.result.urls[nombre] !== "")
-    );
+    const tiene = (marco) => (nombre) =>
+      typeof marco.result.urls[nombre] === "string" && marco.result.urls[nombre] !== "";
+    const completo =
+      propios.find((marco) => pedidas.every(tiene(marco))) ||
+      propios.find((marco) => necesarias.every(tiene(marco)));
     return { propios, ajenos, utilizable: completo || propios[0] || null };
   }
 
@@ -292,8 +297,13 @@
     return { ok: true, url: url.href };
   }
 
-  function urlsResueltas(marco, nombres) {
+  // Las direcciones resueltas, por nombre de pantalla. `obligatorias` dice
+  // cuáles tienen que estar para que la ruta valga (A3): las cuatro de siempre
+  // sí; si falta una del detalle del expediente, la ruta sigue siendo válida y
+  // el informe se queda solo sin lo que dependía de ella (RF-17).
+  function urlsResueltas(marco, nombres, obligatorias) {
     const pedidas = nombres || NOMBRES;
+    const necesarias = obligatorias || pedidas;
     const base = marco.result.base;
     const urls = {};
     const bloqueadas = [];
@@ -304,12 +314,13 @@
       else if (resuelta.motivo === "fuera-de-seneca") bloqueadas.push({ nombre, url: resuelta.url || "" });
       else faltan.push(nombre);
     }
+    const resuelta = (nombre) => typeof urls[nombre] === "string" && urls[nombre] !== "";
     return {
       frameId: marco.frameId,
       urls,
       bloqueadas,
       faltan,
-      ok: faltan.length === 0 && bloqueadas.length === 0,
+      ok: necesarias.every(resuelta),
     };
   }
 

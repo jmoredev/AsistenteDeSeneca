@@ -33,6 +33,11 @@ const MENSAJE_INESPERADO =
 const MENSAJE_PLANTILLA =
   "No se ha podido leer la plantilla del informe. Reinstala la extensión y vuelve a intentarlo. " +
   "No se ha generado ningún PDF.";
+// A5: un fallo del compilador nunca se enseña tal cual. El aviso es fijo, en
+// español llano, y no lleva ni una palabra del error técnico (RU-01).
+const MENSAJE_COMPILACION =
+  "No se ha podido componer el PDF. Vuelve a intentarlo y, si se repite, avisa al desarrollador. " +
+  "No se ha perdido nada de lo que ya había en tu navegador. No se ha generado ningún PDF.";
 
 const dom = {
   titulo: document.getElementById("titulo"),
@@ -152,16 +157,34 @@ async function direccionesDe(pestana) {
     return { ok: false, motivo: "pestana", error: SenecaPeticion.MENSAJE_PESTANA };
   }
 
-  const eleccion = SenecaRutaAlumno.elegirMarcoDeMenu(marcos, nombres);
+  const eleccion = SenecaRutaAlumno.elegirMarcoDeMenu(
+    marcos,
+    nombres,
+    SenecaGenerarInforme.OBLIGATORIAS
+  );
   if (!eleccion.utilizable) {
     return { ok: false, motivo: "pestana", error: SenecaPeticion.MENSAJE_PESTANA };
   }
-  const resuelto = SenecaRutaAlumno.urlsResueltas(eleccion.utilizable, nombres);
+  // A3: las cuatro pantallas de siempre son obligatorias; las dos del detalle
+  // son opcionales, así que se sigue sin ellas y solo se degrada lo suyo.
+  const resuelto = SenecaRutaAlumno.urlsResueltas(
+    eleccion.utilizable,
+    nombres,
+    SenecaGenerarInforme.OBLIGATORIAS
+  );
   if (!resuelto.ok) {
-    return { ok: false, motivo: "direcciones", error: SenecaGenerarInforme.SIN_DIRECCIONES };
+    const faltan = resuelto.faltan.concat(resuelto.bloqueadas.map((bloqueada) => bloqueada.nombre));
+    return { ok: false, motivo: "direcciones", error: SenecaGenerarInforme.avisoDePantallas(faltan) };
   }
   marco = resuelto.frameId;
-  return { ok: true, frameId: resuelto.frameId, urls: resuelto.urls };
+  // La orquestación trabaja con las claves de la ruta (lista, ficha…): se
+  // entregan así, nombre de pantalla de Séneca → clave.
+  const urls = {};
+  for (const clave of Object.keys(SenecaGenerarInforme.PAGINAS)) {
+    const url = resuelto.urls[SenecaGenerarInforme.PAGINAS[clave]];
+    if (typeof url === "string" && url !== "") urls[clave] = url;
+  }
+  return { ok: true, frameId: resuelto.frameId, urls };
 }
 
 async function pedirHtml(pestana, url) {
@@ -237,7 +260,7 @@ async function generar(datos) {
   try {
     pdf = await compilar(resultado, datos);
   } catch (e) {
-    return mostrarError(e && e.message ? e.message : MENSAJE_INESPERADO);
+    return mostrarError(MENSAJE_COMPILACION);
   }
 
   // S6: el PDF ya está hecho; los datos del alumnado y las fotos se sueltan

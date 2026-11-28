@@ -98,3 +98,17 @@ test("la hoja del informe respeta el sistema de diseño: rem, tamaños de la esc
   assert.match(css, /:focus-visible\s*\{[^}]*outline\s*:\s*3px solid/);
   assert.equal(/[^-]outline\s*:\s*none/.test(css), false);
 });
+
+test("un fallo al componer el PDF enseña un aviso fijo y nunca el texto de la excepción (RU-01, A5)", () => {
+  // El aviso es una constante en español llano: qué pasó y qué hacer.
+  const aviso = /const MENSAJE_COMPILACION =\s*\n\s*"([^"]+)"/.exec(pagina);
+  assert.ok(aviso, "la página tiene que tener un aviso fijo para los fallos de composición");
+  assert.match(aviso[1], /No se ha podido componer el PDF/);
+  assert.match(aviso[1], /Vuelve a intentarlo/);
+
+  // La compilación no puede volcar el texto de la excepción en pantalla.
+  assert.match(pagina, /pdf = await compilar\([^;]*;\s*\} catch \(e\) \{\s*return mostrarError\(MENSAJE_COMPILACION\);/);
+  assert.equal(/mostrarError\(e && e\.message/.test(pagina), false);
+  assert.equal(/mostrarError\(e\.message\)/.test(pagina), false);
+  assert.equal(/textContent\s*=\s*e\.(message|stack)/.test(pagina), false);
+});

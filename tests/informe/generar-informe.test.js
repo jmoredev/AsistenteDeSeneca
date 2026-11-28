@@ -624,3 +624,140 @@ test("el informe no escribe nada en el almacenamiento ni abre pestañas (S6, RP-
 
   assert.deepEqual(escrituras, [], "los datos del alumnado solo viven en memoria");
 });
+
+// --- Regla: cuatro pantallas de siempre y dos del detalle que pueden faltar
+// (A3; RF-17, RU-01) ---
+
+test("sin la dirección del detalle el informe sigue y solo se queda sin media, último curso ni especialidad (RF-17)", async () => {
+  const urls = { lista: URLS.lista, ficha: URLS.ficha, expediente: URLS.expediente, notas: URLS.notas };
+  const { resultado, pedidos } = await ejecutar({ direcciones: async () => ({ ok: true, frameId: 1, urls }) });
+
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.total, 3);
+  assert.deepEqual(resultado.incidencias, []);
+
+  // Las pantallas de siempre sí están: los datos personales y el expediente.
+  assert.equal(resultado.alumnos[0].ficha.nombreCompleto, "Ana Inventada A");
+  assert.equal(resultado.alumnos[0].expediente.length, 2);
+  assert.equal(resultado.alumnos[0].foto instanceof Uint8Array, true);
+
+  // Lo único que se queda sin dato es lo que solo vive en el detalle: la
+  // media, el último curso y la especialidad, siempre con «—» (RF-17).
+  for (const alumno of resultado.alumnos) {
+    assert.deepEqual(alumno.nota, { valor: SIN_DATO, origen: "ninguna", repetidor: false });
+    assert.deepEqual(alumno.ultimoCurso, {});
+    for (const fila of alumno.expediente) assert.equal(fila.especialidad, "");
+  }
+
+  // No se pide el detalle que no se sabe componer ni «Notas medias» a ciegas.
+  assert.deepEqual(
+    pedidos.filter((peticion) => peticion.pagina.startsWith("RegDetExpEle")),
+    []
+  );
+  assert.deepEqual(
+    pedidos.filter((peticion) => peticion.pagina === "RegNotaMediaExpAlu"),
+    []
+  );
+});
+
+test("solo las cuatro pantallas de siempre son obligatorias; si falta una, para y la nombra (A3, RU-01)", async () => {
+  const ruta = require("../../extension/seneca/ruta-alumno.js");
+  assert.deepEqual(generar.OBLIGATORIAS, ["RegMisAlu", "DatPersAlum", "RegExpEleTipExp", "RegNotaMediaExpAlu"]);
+  assert.deepEqual(
+    generar.NOMBRES.slice().sort(),
+    generar.OBLIGATORIAS.concat(["RegDetExpEle", "RegDetExpElePruAcc"]).sort()
+  );
+
+  const menu = (nombres) => ({
+    frameId: 2,
+    result: {
+      base: BASE,
+      origen: ORIGEN,
+      menu: true,
+      urls: Object.fromEntries(nombres.map((nombre) => [nombre, `../acciones/${nombre}?rndval=1`])),
+      error: "",
+    },
+  });
+
+  // Si Séneca no sabe componer las dos del detalle, la ruta sigue valiendo.
+  const sinDetalle = ruta.urlsResueltas(menu(generar.OBLIGATORIAS), generar.NOMBRES, generar.OBLIGATORIAS);
+  assert.equal(sinDetalle.ok, true);
+  assert.deepEqual(sinDetalle.faltan.slice().sort(), ["RegDetExpEle", "RegDetExpElePruAcc"]);
+
+  // Si falta una de las cuatro de siempre, no vale y se sabe cuál.
+  const sinFicha = ruta.urlsResueltas(
+    menu(generar.OBLIGATORIAS.filter((nombre) => nombre !== "DatPersAlum")),
+    generar.NOMBRES,
+    generar.OBLIGATORIAS
+  );
+  assert.equal(sinFicha.ok, false);
+  assert.deepEqual(sinFicha.faltan.slice().sort(), ["DatPersAlum", "RegDetExpEle", "RegDetExpElePruAcc"]);
+
+  // El aviso nombra las pantallas que faltan, nunca datos del alumnado.
+  assert.match(generar.avisoDePantallas(["DatPersAlum"]), /«Ficha del alumno»/);
+  assert.match(generar.avisoDePantallas(["DatPersAlum", "RegExpEleTipExp"]), /«Ficha del alumno» y «Expediente»/);
+  assert.equal(generar.avisoDePantallas(["DatPersAlum"]), generar.avisoDePantallas(["DatPersAlum"]));
+
+  // Y la orquestación para en seco, sin pedir nada.
+  const { resultado, pedidos } = await ejecutar({
+    direcciones: async () => ({
+      ok: true,
+      frameId: 1,
+      urls: { ficha: URLS.ficha, expediente: URLS.expediente, detalle: URLS.detalle, detallePruAcc: URLS.detallePruAcc, notas: URLS.notas },
+    }),
+  });
+  assert.equal(resultado.ok, false);
+  assert.equal(resultado.motivo, "direcciones");
+  assert.match(resultado.error, /«Alumnado del grupo»/);
+  assert.match(resultado.error, /Vuelve|Abre/);
+  assert.match(resultado.error, /No se ha generado ningún PDF/);
+  assert.equal(resultado.error.includes("Inventada"), false);
+  assert.deepEqual(pedidos, [], "sin las cuatro pantallas de siempre no se pide nada");
+});
+
+// --- Regla: el año académico se lee de su texto (A4; L29, L31) ---
+
+test("la media del curso anterior se calcula también con el año en «2022/2023» o «2022-23» (A4, L29, L31)", async () => {
+  const detalle = (annoAnterior, annoActual) =>
+    sintetico.detalleDeExpediente({
+      cursos: [
+        {
+          tipo: "1",
+          curso: "4ESO",
+          anno: annoAnterior,
+          estado: "Matriculado",
+          centro: "Centro A Uno",
+          materias: [materia("Matemáticas", "7"), materia("Lengua", "8")],
+        },
+        {
+          tipo: "2",
+          curso: "4ESO",
+          anno: annoActual,
+          estado: "Matriculado",
+          centro: "Centro A Dos",
+          materias: [materia("Matemáticas", "", "")],
+        },
+      ],
+    });
+
+  const calcular = async (annoAnterior, annoActual) => {
+    const { resultado } = await ejecutar({
+      pedir: async (url) =>
+        paginaDe(url) === "RegDetExpEle" && alumnoDe(url) === "420001"
+          ? ok(detalle(annoAnterior, annoActual))
+          : undefined,
+    });
+    return resultado.alumnos[0];
+  };
+
+  // Primer año con barra y segundo con guion: se toma el primer año de cuatro
+  // cifras del texto, así que el curso anterior es el del año anterior.
+  const conBarra = await calcular("2022/2023", "2023/2024");
+  assert.deepEqual(conBarra.nota, { valor: "7,50", origen: "calculada", repetidor: true });
+  assert.equal(conBarra.ultimoCurso.anno, "2022/2023");
+  assert.equal(conBarra.ultimoCurso.curso, "4ESO");
+
+  const conGuion = await calcular("2022-23", "2023-24");
+  assert.deepEqual(conGuion.nota, { valor: "7,50", origen: "calculada", repetidor: true });
+  assert.equal(conGuion.ultimoCurso.anno, "2022-23");
+});

@@ -22,6 +22,12 @@
 // de ciclo o bachillerato para leer la especialidad de su etiqueta «Curso»
 // (L42).
 //
+// Qué pantallas hacen falta (A3): las cuatro de la ruta por alumno (lista,
+// ficha, expediente y notas) son obligatorias; las dos del detalle del
+// expediente pueden faltar —Séneca no siempre las compone— y entonces el
+// informe sigue y solo se quedan sin dato la media, el último curso y la
+// especialidad, con «—» (RF-17).
+//
 // La construcción de las direcciones es la de Séneca (seneca/ruta-alumno.js) y
 // la lectura de cada pantalla, la de los adaptadores de T4
 // (seneca/informe-datos.js): aquí no se reimplementa ninguna de las dos.
@@ -34,8 +40,8 @@
 
   const { SIN_DATO } = informe;
 
-  // Las pantallas que necesita el informe: las de la ruta por alumno y el
-  // detalle del expediente (L23).
+  // Las pantallas que puede componer el menú de Séneca: las cuatro de la ruta
+  // por alumno y las dos del detalle del expediente (L23).
   const PAGINAS = { ...ruta.PAGINAS, ...ruta.PAGINAS_DETALLE };
   const NOMBRES = [
     PAGINAS.lista,
@@ -45,6 +51,24 @@
     PAGINAS.detallePruAcc,
     PAGINAS.notas,
   ];
+
+  // A3 (L33, L36): solo estas cuatro pantallas hacen falta siempre. Las dos del
+  // detalle son opcionales: si Séneca no sabe componerlas, el informe sigue y
+  // se degradan solo la media, el último curso y la especialidad (RF-17).
+  const OBLIGATORIAS = [PAGINAS.lista, PAGINAS.ficha, PAGINAS.expediente, PAGINAS.notas];
+  const CLAVES_OBLIGATORIAS = ["lista", "ficha", "expediente", "notas"];
+
+  // Cómo se llama cada pantalla de Séneca en el aviso al docente (RU-01). Son
+  // nombres de pantalla, nunca datos del alumnado (S6).
+  const ETIQUETAS_PANTALLA = {
+    lista: "Alumnado del grupo",
+    ficha: "Ficha del alumno",
+    expediente: "Expediente",
+    notas: "Notas medias",
+  };
+  const PANTALLAS = Object.fromEntries(
+    Object.entries(ETIQUETAS_PANTALLA).map(([clave, etiqueta]) => [PAGINAS[clave], etiqueta])
+  );
 
   // RF-19: en serie y con una pausa breve entre peticiones.
   const PAUSA_MS = 400;
@@ -73,9 +97,25 @@
 
   // --- Ayudantes puros ---
 
-  function numero(valor) {
-    const encontrado = Number(valor);
-    return Number.isFinite(encontrado) ? encontrado : 0;
+  // El aviso de una pantalla cuya dirección no se ha podido preparar: dice qué
+  // pantalla es y qué hacer, sin un solo dato del alumnado (A3, RU-01, S6).
+  function avisoDePantallas(faltan) {
+    const etiquetas = [];
+    for (const nombre of faltan || []) {
+      const etiqueta = PANTALLAS[nombre];
+      if (etiqueta && !etiquetas.includes(etiqueta)) etiquetas.push(etiqueta);
+    }
+    if (etiquetas.length === 0) return SIN_DIRECCIONES;
+    const citadas = etiquetas.map((etiqueta) => `«${etiqueta}»`);
+    const lista =
+      citadas.length === 1
+        ? citadas[0]
+        : `${citadas.slice(0, -1).join(", ")} y ${citadas[citadas.length - 1]}`;
+    const cuantas = citadas.length === 1 ? "la pantalla" : "las pantallas";
+    return (
+      `No se ha podido preparar ${cuantas} ${lista} de Séneca. Abre una pantalla de Séneca y pulsa «Generar PDF» otra vez. ` +
+      "No se ha generado ningún PDF."
+    );
   }
 
   // El texto del progreso (RU-04, design/system.md §7): «Alumno 7 de 26…».
@@ -158,7 +198,7 @@
   function ordenarPorAnno(filas) {
     return (filas || [])
       .map((fila, orden) => ({ fila, orden }))
-      .sort((a, b) => numero(a.fila.cAnno) - numero(b.fila.cAnno) || a.orden - b.orden)
+      .sort((a, b) => informe.primerAnno(a.fila.cAnno) - informe.primerAnno(b.fila.cAnno) || a.orden - b.orden)
       .map((cada) => cada.fila);
   }
 
@@ -177,6 +217,14 @@
   // valor de `OpEmergenteN` se añade tal cual (L23).
   function parametrosDeFila(alumno, emergente) {
     return `X_ALUMNO=${alumno}&${emergente.valor}`;
+  }
+
+  // La dirección del detalle que le toca a una fila (L23): la de pruebas de
+  // acceso si la fila trae PRUACC=1. Puede no existir (A3): entonces esa fila se
+  // queda sin detalle y no se pide nada.
+  function baseDeDetalle(urls, fila) {
+    const base = pruAccDe(fila && fila.emergente) ? urls.detallePruAcc : urls.detalle;
+    return typeof base === "string" ? base : "";
   }
 
   // La especialidad es la etiqueta «Curso» del último curso de su detalle
@@ -330,6 +378,13 @@
       }
       const urls = resuelto.urls;
 
+      // A3: las cuatro pantallas de siempre son obligatorias. Si falta una, se
+      // para y se dice cuál; las del detalle pueden faltar sin parar nada.
+      const faltan = CLAVES_OBLIGATORIAS.filter(
+        (clave) => typeof urls[clave] !== "string" || urls[clave] === ""
+      ).map((clave) => PAGINAS[clave]);
+      if (faltan.length > 0) return parar("direcciones", avisoDePantallas(faltan));
+
       // 1. La lista, sin parámetros, para leer el desplegable del grupo.
       const lista = await pedirPantalla(urls.lista);
       const opcion = ruta.opcionDeGrupo(lista.html, resultado.grupo);
@@ -391,9 +446,12 @@
         const previa = ordenadas.length > 1 ? ordenadas[ordenadas.length - 2] : null;
 
         // Detalle del curso que se cursa (RegDetExpEle / RegDetExpElePruAcc).
+        // A3: sin esa pantalla se sigue; solo se quedan sin dato la media, el
+        // último curso y la especialidad (RF-17).
+        const urlDelActual = baseDeDetalle(datos.urls, actual);
         const detalles = new Map();
-        const delActual = await pedirDetalle(alumno, actual);
-        detalles.set(actual.emergente.nombre, delActual);
+        const delActual = urlDelActual === "" ? "" : await pedirDetalle(alumno, actual);
+        if (delActual !== "") detalles.set(actual.emergente.nombre, delActual);
 
         // ¿Hay curso del año académico anterior en el detalle actual? Si lo
         // hay, la media se calcula con él (L29, L31); si no, es el primer
@@ -401,10 +459,13 @@
         const cursos = informe.cursosConCentro(delActual);
         const ultimo = cursos[cursos.length - 1];
         const hayAnterior =
-          ultimo !== undefined && cursos.some((cada) => numero(cada.anno) === numero(ultimo.anno) - 1);
+          ultimo !== undefined &&
+          cursos.some(
+            (cada) => informe.primerAnno(cada.anno) === informe.primerAnno(ultimo.anno) - 1
+          );
 
         let notasMedias = "";
-        if (!hayAnterior && previa) {
+        if (urlDelActual !== "" && !hayAnterior && previa) {
           const notas = await pedirPantalla(
             ruta.conParametros(
               datos.urls.notas,
@@ -423,6 +484,10 @@
         for (const fila of filas) {
           if (fila === actual) continue;
           if (!informe.esCicloOBachillerato(fila.estudios)) continue;
+          if (baseDeDetalle(datos.urls, fila) === "") {
+            especialidades.set(fila.emergente.nombre, "");
+            continue;
+          }
           const html = detalles.has(fila.emergente.nombre)
             ? detalles.get(fila.emergente.nombre)
             : await pedirDetalle(alumno, fila);
@@ -439,13 +504,14 @@
             estado: fila.estado,
             especialidad: especialidades.get(fila.emergente.nombre) || "",
           })),
-          ultimoCurso: ultimoCursoDe({ hayAnterior, cursos, previa, detalles }),
+          ultimoCurso: urlDelActual === "" ? {} : ultimoCursoDe({ hayAnterior, cursos, previa, detalles }),
           nota,
         };
       }
 
       async function pedirDetalle(alumno, fila) {
-        const base = pruAccDe(fila.emergente) ? contexto.urls.detallePruAcc : contexto.urls.detalle;
+        const base = baseDeDetalle(contexto.urls, fila);
+        if (base === "") return "";
         const respuesta = await pedirPantalla(ruta.conParametros(base, parametrosDeFila(alumno, fila.emergente)));
         return respuesta.html;
       }
@@ -477,7 +543,9 @@
     const { hayAnterior, cursos, previa, detalles } = datos || {};
     if (hayAnterior && Array.isArray(cursos) && cursos.length > 0) {
       const ultimo = cursos[cursos.length - 1];
-      const anterior = cursos.find((cada) => numero(cada.anno) === numero(ultimo.anno) - 1);
+      const anterior = cursos.find(
+        (cada) => informe.primerAnno(cada.anno) === informe.primerAnno(ultimo.anno) - 1
+      );
       if (anterior) return { curso: anterior.curso, anno: anterior.anno, centro: anterior.centro };
       return {};
     }
@@ -494,6 +562,10 @@
   const api = {
     PAGINAS,
     NOMBRES,
+    OBLIGATORIAS,
+    CLAVES_OBLIGATORIAS,
+    ETIQUETAS_PANTALLA,
+    PANTALLAS,
     PAUSA_MS,
     REINTENTOS,
     TEXTO_PREPARANDO,
@@ -508,11 +580,13 @@
     tituloDeInforme,
     textoDeProgreso,
     mensajeIncidencias,
+    avisoDePantallas,
     nombreDeArchivo,
     limpiarNombre,
     fechaEnIso,
     ordenarPorAnno,
     pruAccDe,
+    baseDeDetalle,
     parametrosDeFila,
     especialidadDe,
     ultimoCursoDe,

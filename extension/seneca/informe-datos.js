@@ -371,9 +371,16 @@
       .map((cada) => cada.curso);
   }
 
+  // El año académico se lee del texto que da Séneca (A4): el primer grupo de
+  // cuatro cifras, así que «2023» es 2023, «2022/2023» es 2022 y «2022-23»
+  // también 2022. Sin cuatro cifras no hay año: 0, nunca adivinado (RF-17).
+  function primerAnno(valor) {
+    const encontrado = /(\d{4})/.exec(String(valor === undefined || valor === null ? "" : valor));
+    return encontrado ? Number(encontrado[1]) : 0;
+  }
+
   function annoDe(curso) {
-    const numero = Number(curso && curso.anno);
-    return Number.isFinite(numero) ? numero : 0;
+    return primerAnno(curso && curso.anno);
   }
 
   // Los mismos cursos, con el centro donde se cursaron (col. 4 del detalle):
@@ -535,6 +542,8 @@
     normalizarNotaSeneca,
     notaNumerica,
     esSinReligion,
+    primerAnno,
+    annoDe,
   };
   if (enNode) module.exports = api;
   else raiz.SenecaInformeDatos = api;
