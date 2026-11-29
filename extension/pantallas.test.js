@@ -128,3 +128,21 @@ test("la pantalla «Informe inicial» explica en una frase qué incluye y avisa 
   assert.equal(vista.accion.motivo, MOTIVO_EN_DESARROLLO);
   assert.match(vista.accion.motivo, /^En desarrollo/);
 });
+
+// Revisión R3-001: la pantalla del grupo recibe la misma fila que pinta Inicio
+// (popup.js construye las filas con AlumnadoVista.vistaDesdeCarga) y debe
+// mostrar su número de alumnos, no «0 alumnos».
+test("la pantalla del grupo muestra los alumnos de la fila de Inicio que se pulsó", () => {
+  const { vistaDesdeCarga } = require("./alumnado-vista.js");
+  const filas = vistaDesdeCarga(
+    cargaConGrupos([
+      { grupo: "1BACA", materia: "TECN1", alumnos: 26, etiqueta: "1BACA - TECN1" },
+      { grupo: "2BACB", materia: "FISQ1", alumnos: 1, etiqueta: "2BACB - FISQ1" },
+    ])
+  ).grupos;
+
+  assert.deepEqual(
+    filas.map((fila) => [fila.textoAlumnos, vistaGrupo(fila).cuenta]),
+    [["26 alumnos", "26 alumnos"], ["1 alumno", "1 alumno"]]
+  );
+});

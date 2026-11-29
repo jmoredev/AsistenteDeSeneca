@@ -46,7 +46,30 @@
     }
   }
 
-  const api = { TEXTOS, pedir, estadoInicial, resolver };
+  // --- Navegación y teclado (R3-003) ---
+  //
+  // La confirmación se dibuja en Inicio, su pantalla. Dejarla abierta al irse
+  // a otra pantalla la dejaba colgada detrás: Escape cancelaba algo que no se
+  // veía y volver a Inicio la reabría tal cual. Elección (la más simple y
+  // consistente): cambiar de pantalla cierra la confirmación, y Escape solo la
+  // cancela si está a la vista; si no, Escape vuelve un paso.
+
+  const ESCAPE = { CANCELAR: "cancelar", VOLVER: "volver" };
+
+  // Al ir a cualquier pantalla, la confirmación abierta se cierra.
+  function alCambiarDePantalla() {
+    return estadoInicial();
+  }
+
+  // Qué hace Escape: cancelar la confirmación si está a la vista; si no,
+  // volver un paso (el panel no hace nada más si ya está en la raíz).
+  function alPulsarEscape(opciones) {
+    const confirmando = Boolean(opciones && opciones.confirmando);
+    const visible = Boolean(opciones && opciones.visible);
+    return confirmando && visible ? ESCAPE.CANCELAR : ESCAPE.VOLVER;
+  }
+
+  const api = { TEXTOS, ESCAPE, pedir, estadoInicial, alCambiarDePantalla, alPulsarEscape, resolver };
   if (typeof module === "object" && module.exports) module.exports = api;
   else raiz.OlvidarConfirmacion = api;
 })(globalThis);

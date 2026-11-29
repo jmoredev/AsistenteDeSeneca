@@ -17,9 +17,9 @@ const {
   verify,
   PLACEHOLDER
 } = require("./anonymize.js");
+const { grupoDeAlumnosBytes } = require("../tests/sintetico/pantallas-seneca.js");
 
 const HERRAMIENTA = path.join(__dirname, "anonymize.js");
-const FIXTURE = path.join(__dirname, "..", "tests", "fixtures", "grupos-de-alumnos.html");
 
 const CABECERAS = [
   "Alumnado de",
@@ -373,6 +373,11 @@ test("CLI: código 2 y mensaje en español si falta la captura", (t) => {
   const resultado = ejecutarCli([], dir);
   assert.equal(resultado.status, 2);
   assert.ok(resultado.stderr.includes("Uso:"), "sin mensaje de uso en español");
+  // S8: la ayuda dice que la salida es para uso local, nunca para el repositorio.
+  assert.ok(resultado.stderr.includes("solo para uso LOCAL"), "la ayuda no avisa de que es uso local");
+  assert.ok(resultado.stderr.includes("no se sube al repositorio"), "la ayuda no prohíbe subir la salida");
+  // La carpeta local se nombra en el ejemplo (S8: está ignorada por git).
+  assert.ok(resultado.stderr.includes("mi-pantalla.html"), "la ayuda no trae el ejemplo con la carpeta local");
 });
 
 test("CLI: código 2 si el archivo no existe o no tiene tabla de datos", (t) => {
@@ -418,11 +423,10 @@ test("CLI: escribe el fixture y sale con 0 cuando todo está limpio", (t) => {
   assert.equal(verify(fs.readFileSync(salida, "latin1")).ok, true);
 });
 
-test("fixture del repositorio: solo la tabla de datos y sin datos reales", (t) => {
-  if (!fs.existsSync(FIXTURE)) {
-    assert.fail("falta el fixture tests/fixtures/grupos-de-alumnos.html (genéralo con tools/anonymize.js)");
-  }
-  const html = fs.readFileSync(FIXTURE, "latin1");
+test("la pantalla sintética del generador pasa la verificación y solo trae la tabla de datos (S8)", () => {
+  // S8: en el repositorio no hay capturas. La pantalla que se prueba aquí la
+  // construye tests/sintetico/pantallas-seneca.js con datos inventados.
+  const html = grupoDeAlumnosBytes().toString("latin1");
 
   assert.equal(verify(html).ok, true, JSON.stringify(verify(html).problems));
   assert.equal((html.match(/<table\b/gi) || []).length, 1, "debe haber exactamente una tabla");

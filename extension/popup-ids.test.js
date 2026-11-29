@@ -41,6 +41,22 @@ test("«← Volver» es el primer control del documento y lleva ese rótulo (des
   assert.equal(/Atrás/.test(html), false);
 });
 
+test("ninguna clave se repite en el objeto `dom` de popup.js (R2-001)", () => {
+  // `dom` es un objeto literal: una clave repetida no falla, la segunda
+  // asignación sobrescribe la primera y el panel se queda con un elemento a
+  // medias (`inicioTitulo` estaba declarado dos veces).
+  const inicio = popup.indexOf("const dom = {");
+  assert.ok(inicio >= 0, "popup.js declara el objeto dom");
+  const fin = popup.indexOf("\n  };", inicio);
+  assert.ok(fin > inicio, "el objeto dom se cierra donde se espera");
+
+  const claves = Array.from(popup.slice(inicio, fin).matchAll(/^ {4}([A-Za-z_$][\w$]*):/gm), (m) => m[1]);
+  const repetidas = claves.filter((clave, i) => claves.indexOf(clave) !== i);
+
+  assert.deepEqual(repetidas, [], "una clave repetida en dom sobrescribe la anterior");
+  assert.ok(claves.length >= 40, "el objeto dom declara todos los elementos del panel");
+});
+
 test("los módulos que carga popup.html existen y las pantallas están todas (S1)", () => {
   const fuentes = Array.from(html.matchAll(/<script src="([^"]+)"><\/script>/g), (m) => m[1]);
   for (const fuente of fuentes) {

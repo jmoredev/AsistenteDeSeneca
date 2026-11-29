@@ -3,13 +3,13 @@
   "chosen": "01-cabecera-volver.html",
   "handoffs": {
     "01-cabecera-volver.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-11-27T10:56:34.352Z",
       "startedAt": "2026-11-27T10:56:48.377Z",
-      "implementedAt": null,
+      "implementedAt": "2026-11-27T11:13:26.219Z",
       "feature": "odd/tasks/informe-inicial.md",
-      "note": "T2: implementando la navegación por pantallas en la extensión (rama informe-inicial)."
+      "note": "Implementada en 660c6ce (109/109 tests); pendiente la prueba en vivo del propietario."
     }
   }
 }

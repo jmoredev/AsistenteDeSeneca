@@ -1,11 +1,17 @@
 #!/usr/bin/env node
 "use strict";
 
-// Anonimiza una página de Séneca guardada para que pueda ser un fixture de
-// test (RT-05 y RT-09 de REQUISITOS.md): ningún dato personal real entra en el
-// repositorio. Es una red de seguridad, no una garantía: quien captura la
+// Anonimiza una página de Séneca guardada para poder revisarla o compararla
+// en local (RT-05 y RT-09 de REQUISITOS.md): ningún dato personal real entra en
+// el repositorio. Es una red de seguridad, no una garantía: quien captura la
 // página debe darle además un repaso visual, sobre todo de nombres propios,
 // que ningún patrón detecta de forma fiable.
+//
+// La salida es para uso LOCAL, nunca para el repositorio (S8 y L10 de
+// odd/tasks/informe-inicial.md): la carpeta local de capturas está ignorada
+// por git y las capturas anonimizadas se quedan en el ordenador del docente.
+// Los tests construyen sus pantallas en código con datos inventados
+// (tests/sintetico/pantallas-seneca.js).
 //
 // Uso:
 //   node tools/anonymize.js <captura.html> [salida.html]
@@ -352,6 +358,14 @@ function verify(html) {
 
 // --- CLI ------------------------------------------------------------------
 
+// Texto de ayuda: la salida se queda en el ordenador del docente (S8).
+const USO = [
+  "Uso: node tools/anonymize.js <captura.html> [salida.html]",
+  "Ejemplo: node tools/anonymize.js fixtures-entrada/mi-captura.html tests/fixtures/mi-pantalla.html",
+  "Sin segundo argumento escribe <captura>.anon.html junto a la entrada.",
+  "La salida es solo para uso LOCAL: no se sube al repositorio.",
+].join("\n");
+
 function salidaPorDefecto(entrada) {
   return entrada.replace(/(\.html)?$/i, "") + ".anon.html";
 }
@@ -361,7 +375,7 @@ function main() {
   const destino = process.argv[3] || (entrada ? salidaPorDefecto(entrada) : "");
 
   if (!entrada) {
-    console.error("Uso: node tools/anonymize.js <captura.html> [salida.html]");
+    console.error(USO);
     process.exitCode = 2;
     return;
   }
@@ -400,6 +414,7 @@ function main() {
   console.log("Tablas de datos conservadas: " + fixture.tablas.length);
   console.log("Verificación: sin identificadores, tokens ni enlaces de riesgo.");
   console.log("AVISO: revisa visualmente nombres y apellidos; el script no los detecta de forma fiable.");
+  console.log("Uso local: no lo subas al repositorio (tests/fixtures/ está ignorada por git).");
 }
 
 module.exports = { anonymizeHtml, construirFixture, extraerTablasDeDatos, verify, PLACEHOLDER };

@@ -18,3 +18,9 @@ Thumbs.db
 # Capturas del docente: nunca entran al repositorio (RT-09)
 fixtures-entrada/
 *.anon.html
+
+# Capturas de pantallas de Séneca, ni siquiera anonimizadas (S8 y L10): si una
+# captura con datos de menores se colara, se quedaría en el historial para
+# siempre. Se quedan solo en local y los tests construyen su HTML en código
+# (tests/sintetico/pantallas-seneca.js).
+tests/fixtures/

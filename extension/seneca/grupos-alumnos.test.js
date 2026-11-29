@@ -1,18 +1,17 @@
 "use strict";
 
 // Adaptador de la pantalla «Grupo de alumnos/as» de Séneca (S1, S2, S3 y S4 de
-// odd/tasks/informes-alumnado-grupo.md). HTML sintético salvo el fixture, que
-// es la captura real anonimizada (Windows-1252, se lee como latin1).
+// odd/tasks/informes-alumnado-grupo.md). Todo el HTML es sintético: la página
+// completa la construye tests/sintetico/pantallas-seneca.js con datos
+// inventados (S8: ninguna captura de Séneca, ni anonimizada, vive en el
+// repositorio). Los bytes se piden en Windows-1252, como los manda Séneca.
 // Ejecutar: npm test   (o: node --test extension/seneca/grupos-alumnos.test.js)
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 
 const { extraerGrupos } = require("./grupos-alumnos.js");
-
-const FIXTURE = path.join(__dirname, "..", "..", "tests", "fixtures", "grupos-de-alumnos.html");
+const { grupoDeAlumnosBytes } = require("../../tests/sintetico/pantallas-seneca.js");
 
 const CABECERAS = ["Alumnado de", "Descripción personalizada", "Materia", "Actividad", "Fecha de creación"];
 
@@ -35,8 +34,8 @@ function alumnado(texto) {
   return `<span class="texto-SNC">${texto}</span>`;
 }
 
-test("el fixture de la pantalla da los 8 grupos en el orden de la tabla (S1, S2)", () => {
-  const html = fs.readFileSync(FIXTURE, "latin1");
+test("la pantalla sintética da los 8 grupos en el orden de la tabla (S1, S2, S8)", () => {
+  const html = grupoDeAlumnosBytes().toString("latin1");
 
   assert.deepEqual(extraerGrupos(html), {
     grupos: [

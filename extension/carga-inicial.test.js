@@ -8,13 +8,10 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 
 const Carga = require("./carga-inicial.js");
 const { extraerGrupos } = require("./seneca/grupos-alumnos.js");
-
-const FIXTURE = path.join(__dirname, "..", "tests", "fixtures", "grupos-de-alumnos.html");
+const { grupoDeAlumnosBytes } = require("../tests/sintetico/pantallas-seneca.js");
 
 const RELOJ = () => new Date(2025, 10, 27, 9, 5);
 
@@ -163,7 +160,8 @@ test("un adaptador o una petición que lanzan una excepción se anotan como erro
 });
 
 test("solo se guardan los datos de trabajo permitidos: ni HTML, ni URL, ni tokens (S7, D13)", async () => {
-  const html = fs.readFileSync(FIXTURE, "latin1");
+  // Pantalla sintética con la forma de la de Séneca (S8): 8 grupos inventados.
+  const html = grupoDeAlumnosBytes().toString("latin1");
 
   const carga = await Carga.ejecutarCarga({
     pedir: async () => ({ ok: true, html }),

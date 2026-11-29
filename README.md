@@ -26,7 +26,7 @@ Los requisitos completos están en [`REQUISITOS.md`](REQUISITOS.md).
 - Cada funcionalidad nueva se desarrolla en su propia rama:
   `feat/<nombre>` (funcionalidad) o `fix/<nombre>` (corrección).
 - Una funcionalidad se integra en `main` únicamente cuando está terminada y
-  comprobada (tests con fixtures anonimizados en verde).
+  comprobada (tests con pantallas sintéticas en verde).
 - Commits con formato [Conventional Commits]
   (https://www.conventionalcommits.org/es/): p. ej.
   `feat: exportar lista de clase a PDF`, `fix: detectar sesión caducada`.
@@ -101,7 +101,7 @@ confirmación (**Sí, borrar todo** o **Cancelar**) y, al confirmarla, los
 elimina del navegador —también el tamaño de texto elegido— y deja el panel
 como el primer día; ese botón aparece tanto en **Inicio** como en **Preparar
 la extensión** en cuanto hay algo guardado (aunque la carga anterior esté
-incompleta o sea de otra versión).
+incompleta, sea de otra versión o solo hayas cambiado el tamaño de texto).
 
 Si una carga nueva falla (por ejemplo, al pulsar **Actualizar datos**), los
 datos buenos de la carga anterior **no se pierden**: se siguen usando en
@@ -147,7 +147,9 @@ descarga de un informe: grupo → **Informe inicial** → **Descargar PDF**
 siempre el primer control del tabulador, mide 44 px de alto y está en el
 mismo sitio de todas las pantallas; también puedes volver con la tecla
 **Esc**. Al cambiar de pantalla, el foco se coloca en el título para que el
-lector de pantalla anuncie dónde estás.
+lector de pantalla anuncie dónde estás. Si la confirmación de **Olvidar
+todo** está a la vista, **Esc** la cancela; y cambiar de pantalla también la
+cierra, para que no se quede abierta detrás.
 
 Al final de **Inicio** tienes **Tamaño del texto** (**Normal**, **Grande**,
 **Muy grande**): cambia el tamaño de todo el panel sin tocar el ancho. Es una
@@ -166,24 +168,38 @@ sitio y las direcciones aparecen con los tokens tapados (`nav/<token>`). Si
 quieres compartir el resultado, revísalo antes y copia solo lo necesario.
 
 La lectura de cada pantalla vive en `extension/seneca/` (adaptadores como
-`grupos-alumnos.js`), código puro que se prueba en Node con los fixtures
-anonimizados de `tests/fixtures/` (por ejemplo `grupos-de-alumnos.html`).
+`grupos-alumnos.js`), código puro que se prueba en Node con pantallas
+sintéticas: las construye `tests/sintetico/pantallas-seneca.js` con datos
+inventados (`grupoDeAlumnos()` y, cuando importan los bytes de Windows-1252,
+`grupoDeAlumnosBytes()`). En el repositorio no hay ninguna captura de Séneca,
+ni siquiera anonimizada.
 
 ### Pasar una pantalla de Séneca al proyecto (sin exponer datos)
 
-1. En la pantalla de Séneca que interesa, copia la URL del navegador
-   (quita cualquier `;jsessionid=...` o token de sesión) y pásala por chat.
-2. Guarda la página con **Ctrl+S → «Solo HTML»** dentro de la carpeta
-   `fixtures-entrada/` (no se sube nunca a git).
-3. Conviértela en fixture:
+El HTML de las pantallas de Séneca **no entra en el repositorio**, ni siquiera
+anonimizado: si alguna vez se colara una captura con datos de menores, se
+quedaría en el historial de git para siempre. `tests/fixtures/` está ignorada
+por git y las capturas se quedan en el ordenador del docente.
+
+1. Guarda la página de Séneca con **Ctrl+S → «Solo HTML»** dentro de
+   `fixtures-entrada/` (carpeta ignorada por git: no se sube nunca).
+2. Si necesitas compartir esa pantalla, **anonimízala tú mismo** antes de
+   entregarla; nadie del proyecto lee capturas sin anonimizar. La herramienta
+   queda para uso local:
    `node tools/anonymize.js fixtures-entrada/mi-captura.html tests/fixtures/mi-pantalla.html`
-   El script conserva **solo las tablas de datos** (descarta cabecera con tu
-   nombre y centro, menús, scripts y tokens), respeta los acentos
-   (Windows-1252) y sustituye DNIs, NIE, teléfonos, correos y fotos. Si
-   detecta algo dudoso, no escribe nada y lo explica.
-4. Revisa visualmente el resultado por si quedara algún nombre de persona:
-   los nombres no se pueden detectar de forma fiable.
-5. Ejecuta `npm test` para comprobar que todo sigue en verde.
+   Conserva **solo las tablas de datos** (descarta cabecera con tu nombre y
+   centro, menús, scripts y tokens), respeta los acentos (Windows-1252) y
+   sustituye DNIs, NIE, teléfonos, correos y fotos. Si detecta algo dudoso, no
+   escribe nada y lo explica. Su ayuda y su salida avisan de que el resultado
+   es solo para uso local.
+3. Revisa visualmente el resultado por si quedara algún nombre de persona: los
+   nombres no se pueden detectar de forma fiable.
+4. Usa esa captura **solo en local** (leerla, compararla, abrirla en el
+   navegador). No la añadas a git: `tests/fixtures/` está ignorada a propósito.
+5. Lo que necesite un test se escribe en código con datos inventados en
+   `tests/sintetico/pantallas-seneca.js`, nunca copiando marcado de la captura.
+6. Ejecuta `npm test`: `tests/repositorio-sin-capturas.test.js` falla si algún
+   test vuelve a leer una captura de `tests/fixtures/`.
 
 Pendiente de la Fase 0 del documento de requisitos: validación con docentes
 reales de las pantallas exactas de Séneca por perfil.
