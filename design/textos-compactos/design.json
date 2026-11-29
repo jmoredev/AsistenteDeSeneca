@@ -1,0 +1,28 @@
+{
+  "title": "Textos compactos del panel",
+  "brief": "Reducir el texto explicativo del panel para llegar a los botones sin desplazarse: botón principal arriba y textos compactos con «¿Qué incluye?» en pantalla aparte (L2).",
+  "feature": "odd/tasks/panel-compacto.md",
+  "artboards": [
+    {
+      "file": "01-enlace-bajo-boton.html",
+      "title": "Enlace bajo el botón",
+      "tradeoff": "Lo más corto que cumple RF-05; el detalle queda a un clic",
+      "width": 2144,
+      "height": 860
+    },
+    {
+      "file": "02-resumen-por-apartados.html",
+      "title": "Resumen por apartados",
+      "tradeoff": "Se ve qué trae el PDF sin otra pantalla; ocupa más alto",
+      "width": 2144,
+      "height": 860
+    },
+    {
+      "file": "03-ayuda-en-cabecera.html",
+      "title": "Ayuda en la cabecera",
+      "tradeoff": "Cuerpo mínimo; «qué hace» deja de verse (choca con RF-05) y la cabecera crece con texto grande",
+      "width": 2144,
+      "height": 860
+    }
+  ]
+}

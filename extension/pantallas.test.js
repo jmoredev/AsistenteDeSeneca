@@ -10,12 +10,14 @@ const {
   AYUDA_GRUPOS,
   SECCION_GRUPOS,
   MOTIVO_SIN_GRUPO,
-  NOTA_FUTURAS,
+  MOTIVO_SIN_SENECA,
+  NOTA_PESTANA_NUEVA,
   TITULO_INFORME,
   urlInforme,
   vistaInicio,
   vistaGrupo,
   vistaInformeInicial,
+  vistaQueIncluye,
 } = require("./pantallas.js");
 
 function cargaConGrupos(grupos) {
@@ -63,16 +65,14 @@ test("Inicio sin grupos guardados lo dice en español y remite a «Actualizar da
   assert.equal(sinCarga.fecha, "");
 });
 
-test("la pantalla del grupo reúne sus opciones: «Informe inicial» disponible y el resto «Próximamente» con su motivo (S2)", () => {
+test("la pantalla del grupo reúne sus opciones: «Informe inicial» disponible y el resto «Próximamente» con su motivo (S2, S5)", () => {
   const vista = vistaGrupo({ etiqueta: "1BACA - TECN1", alumnos: 26 });
 
   assert.equal(vista.titulo, "1BACA - TECN1");
   assert.equal(vista.cuenta, "26 alumnos");
   assert.match(vista.notaDesde, /^Desde dónde: Grupos de alumnos\/as\.$/);
-  // El motivo de lo que aún no existe, en texto y a la vista (RU-04).
-  assert.equal(vista.notaFuturas, NOTA_FUTURAS);
-  assert.match(vista.notaFuturas, /Próximamente/);
-  assert.match(vista.notaFuturas, /aún no están disponibles/);
+  // S5: fuera el párrafo que explicaba «Próximamente»: cada botón ya lo dice.
+  assert.equal("notaFuturas" in vista, false);
 
   const informe = vista.opciones.find((opcion) => opcion.id === "informe-inicial");
   assert.equal(informe.etiqueta, "Informe inicial");
@@ -92,42 +92,101 @@ test("la pantalla del grupo reúne sus opciones: «Informe inicial» disponible 
     assert.ok(futura.nota.includes(futura.motivo));
   }
 
-  assert.match(vista.privacidad, /no se guardan/i);
-  assert.match(vista.privacidad, /no se envían/i);
+  // S5: la privacidad del grupo, más corta, con las mismas garantías (S6).
+  assert.equal(
+    vista.privacidad,
+    "Los datos del alumnado solo están en memoria mientras dura la tarea: no se guardan ni se envían a ningún sitio."
+  );
+  assert.match(vista.privacidad, /memoria/);
+  assert.match(vista.privacidad, /no se guardan/);
+  assert.match(vista.privacidad, /se envían/);
 });
 
-test("la pantalla «Informe inicial» explica en una frase qué incluye y avisa de que aún no hay grupo elegido (S3, S6)", () => {
+test("la pantalla «Informe inicial» deja el resumen en una frase, el enlace al detalle y la privacidad corta (S3, S5, S6)", () => {
   const vista = vistaInformeInicial();
 
   assert.equal(vista.titulo, TITULO_INFORME);
   assert.equal(vista.titulo, "Informe inicial");
 
-  // Una sola frase (S3) que nombra lo que incluye el informe.
+  // S5: una sola frase de 11 palabras, sin la explicación larga de antes.
+  assert.equal(vista.explicacion, "Ficha, datos médicos y expediente de cada alumno, con su nota media.");
   assert.equal(vista.explicacion.indexOf(". "), -1);
-  assert.match(vista.explicacion, /\.$/);
-  for (const dato of [
-    /nombre completo/,
-    /edad/,
-    /localidad y municipio de residencia/,
-    /emancipado/,
-    /alergias a medicamentos/,
-    /intolerancias alimenticias/,
-    /expediente electrónico/,
-    /nota media/,
-  ]) {
-    assert.match(vista.explicacion, dato);
-  }
 
-  // Nota de privacidad (S6): solo memoria, nada se guarda ni se envía.
+  // S5: el detalle completo vive en su pantalla, y este enlace la abre.
+  assert.equal(vista.detalle.id, "abrir-que-incluye");
+  assert.equal(vista.detalle.etiqueta, "¿Qué incluye el informe?");
+
+  // Nota de privacidad (S6) en 22 palabras: solo memoria, nada se guarda ni se envía.
+  assert.equal(
+    vista.privacidad,
+    "Los datos, también los de salud, solo están en memoria: no se guardan ni se envían. " +
+      "Solo salen en el PDF que descargas."
+  );
   assert.match(vista.privacidad, /memoria/);
   assert.match(vista.privacidad, /no se guardan/);
-  assert.match(vista.privacidad, /no se envían/);
+  assert.match(vista.privacidad, /se envían/);
 
   // «Generar PDF» existe, pero sin grupo no se ofrece y dice por qué.
   assert.equal(vista.accion.etiqueta, "Generar PDF");
   assert.equal(vista.accion.disponible, false);
   assert.equal(vista.accion.motivo, MOTIVO_SIN_GRUPO);
-  assert.match(vista.accion.motivo, /grupo/i);
+  assert.equal(vista.accion.nota, MOTIVO_SIN_GRUPO);
+});
+
+// --- S5: el detalle largo en su propia pantalla, «Qué incluye el informe» ---
+
+test("«Qué incluye el informe» dice los tres apartados del PDF, con sus listas y «Desde dónde» (S4, S5)", () => {
+  const vista = vistaQueIncluye();
+
+  assert.equal(vista.titulo, "Qué incluye el informe");
+  assert.equal(vista.intro, "Para cada alumno del grupo, tres apartados:");
+  assert.deepEqual(
+    vista.apartados.map((apartado) => apartado.titulo),
+    ["Datos personales", "Datos médicos", "Datos académicos"]
+  );
+  assert.deepEqual(vista.apartados[0].elementos, [
+    "Foto",
+    "Nombre completo y edad",
+    "Nacionalidad",
+    "Localidad y municipio de residencia",
+    "Si está emancipado",
+  ]);
+  assert.deepEqual(vista.apartados[1].elementos, [
+    "Enfermedades y tratamiento periódico",
+    "Alergias a medicamentos",
+    "Intolerancias alimenticias",
+    "Si no hay nada, lo dice",
+  ]);
+  assert.deepEqual(vista.apartados[2].elementos, [
+    "Expediente electrónico: centro, estudios y si ha titulado",
+    "Último curso realizado, con su centro y nota media",
+    "Especialidad, si es ciclo o bachillerato",
+    "Si es repetidor",
+  ]);
+  assert.equal(vista.desde, "Desde dónde: Grupos de alumnos/as.");
+  // Pantalla de solo lectura: sin acción principal (S5, design/system.md §4).
+  assert.equal(vista.accion, undefined);
+});
+
+// Revisión S5: lo que ya funcionaba de «Generar PDF» sigue igual.
+
+test("«Generar PDF» sigue diciendo el motivo exacto cuando no se ofrece (S5, T6)", () => {
+  const sinGrupo = vistaInformeInicial();
+  assert.equal(sinGrupo.accion.disponible, false);
+  assert.equal(sinGrupo.accion.motivo, MOTIVO_SIN_GRUPO);
+  assert.equal(sinGrupo.accion.nota, MOTIVO_SIN_GRUPO);
+
+  const sinSeneca = vistaInformeInicial({ grupo: "1ESOA", materia: "MATE1" }, { enSeneca: false });
+  assert.equal(sinSeneca.accion.disponible, false);
+  assert.equal(sinSeneca.accion.motivo, MOTIVO_SIN_SENECA);
+  assert.equal(sinSeneca.accion.nota, MOTIVO_SIN_SENECA);
+
+  // Y disponible, la nota dice que el PDF se genera en una pestaña nueva (S5).
+  const listo = vistaInformeInicial({ grupo: "1ESOA", materia: "MATE1" });
+  assert.equal(listo.accion.disponible, true);
+  assert.equal(listo.accion.motivo, "");
+  assert.equal(listo.accion.nota, NOTA_PESTANA_NUEVA);
+  assert.equal(listo.accion.nota, "Se genera en una pestaña nueva.");
 });
 
 // --- T6: «Generar PDF» abre el informe en su propia pestaña (S2, S7, RU-02) ---

@@ -4,7 +4,8 @@
 // elegida en L8: cabecera fija con «← Volver» y el título como ubicación).
 //
 // Es una pila de pantallas: la raíz es Inicio y desde ella se entra en el
-// grupo y en «Informe inicial». Volver sube un solo paso. Código puro: sin
+// grupo, en «Informe inicial» y en «Qué incluye el informe» (S5 de
+// odd/tasks/panel-compacto.md). Volver sube un solo paso. Código puro: sin
 // DOM, sin `chrome.*` y sin red; el panel lo usa para saber qué pantalla
 // enseñar y a qué elemento devolver el foco (design/system.md §9).
 //
@@ -14,9 +15,12 @@
 (function (raiz) {
   const TITULO_INICIO = "Inicio";
   const TITULO_INFORME = "Informe inicial";
+  // El detalle largo de una utilidad vive en su propia pantalla, nunca en un
+  // desplegable (S3, S5; design/system.md §0 y §4).
+  const TITULO_QUE_INCLUYE = "Qué incluye el informe";
 
   // Pantallas del flujo. Inicio no se apila: es la raíz y no tiene «Volver».
-  const PANTALLAS = ["grupo", "informe-inicial"];
+  const PANTALLAS = ["grupo", "informe-inicial", "que-incluye"];
 
   function entradaInicio() {
     return { pantalla: "inicio", grupo: "", origen: "" };
@@ -44,6 +48,7 @@
     const pantalla = actual(estado);
     if (pantalla.pantalla === "grupo") return pantalla.grupo;
     if (pantalla.pantalla === "informe-inicial") return TITULO_INFORME;
+    if (pantalla.pantalla === "que-incluye") return TITULO_QUE_INCLUYE;
     return TITULO_INICIO;
   }
 
@@ -76,6 +81,7 @@
   const api = {
     TITULO_INICIO,
     TITULO_INFORME,
+    TITULO_QUE_INCLUYE,
     PANTALLAS,
     crear,
     actual,

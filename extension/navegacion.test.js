@@ -7,7 +7,17 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { crear, actual, esRaiz, profundidad, titulo, ir, volver } = require("./navegacion.js");
+const {
+  TITULO_QUE_INCLUYE,
+  PANTALLAS,
+  crear,
+  actual,
+  esRaiz,
+  profundidad,
+  titulo,
+  ir,
+  volver,
+} = require("./navegacion.js");
 
 test("el panel empieza en Inicio, que es la raíz y no lleva «Volver» (S1)", () => {
   const estado = crear();
@@ -66,4 +76,43 @@ test("una pantalla desconocida, un grupo sin nombre o la propia raíz no se apil
   assert.equal(ir(estado, { pantalla: "inicio" }), estado);
   assert.equal(ir(estado, {}), estado);
   assert.equal(profundidad(estado), 1);
+});
+
+// --- S5: «Qué incluye el informe», una pantalla más del flujo ---
+
+test("«Qué incluye el informe» se apila con su título y «Volver» regresa al enlace que la abrió (S5)", () => {
+  let estado = crear();
+  estado = ir(estado, { pantalla: "grupo", grupo: "1BACA - TECN1", origen: "grupo-3" });
+  estado = ir(estado, { pantalla: "informe-inicial", origen: "informe-inicial" });
+  estado = ir(estado, { pantalla: "que-incluye", origen: "abrir-que-incluye" });
+
+  assert.equal(PANTALLAS.includes("que-incluye"), true);
+  assert.equal(profundidad(estado), 4);
+  assert.equal(titulo(estado), "Qué incluye el informe");
+  assert.equal(titulo(estado), TITULO_QUE_INCLUYE);
+
+  const vuelta = volver(estado);
+  assert.equal(vuelta.desde.pantalla, "que-incluye");
+  // El foco vuelve al enlace «¿Qué incluye el informe?» (design/system.md §9).
+  assert.equal(vuelta.desde.origen, "abrir-que-incluye");
+  assert.equal(titulo(vuelta.estado), "Informe inicial");
+  assert.equal(profundidad(vuelta.estado), 3);
+});
+
+// Revisión S5: el recorrido de hoy (Inicio → Grupo → Informe inicial y
+// vuelta) no cambia.
+
+test("Inicio → Grupo → Informe inicial y «Volver» dos veces vuelve a la raíz (S1, S5)", () => {
+  let estado = crear();
+  estado = ir(estado, { pantalla: "grupo", grupo: "1BACA - TECN1", origen: "grupo-3" });
+  estado = ir(estado, { pantalla: "informe-inicial", origen: "informe-inicial" });
+
+  const alGrupo = volver(estado);
+  assert.equal(alGrupo.desde.origen, "informe-inicial");
+  assert.equal(titulo(alGrupo.estado), "1BACA - TECN1");
+
+  const aInicio = volver(alGrupo.estado);
+  assert.equal(aInicio.desde.origen, "grupo-3");
+  assert.equal(esRaiz(aInicio.estado), true);
+  assert.equal(titulo(aInicio.estado), "Inicio");
 });

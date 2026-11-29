@@ -131,14 +131,31 @@ Sin sombras: la jerarquía se construye con borde, color y espacio (mantenido).
 
 | Nivel | Aspecto | Cuándo | Regla |
 | --- | --- | --- | --- |
-| **Principal** | Relleno `--acento`, texto blanco 600, alto 56 px, ancho completo | El siguiente paso del flujo | **Una sola por pantalla**, siempre la primera acción después del texto |
+| **Principal** | Relleno `--acento`, texto blanco 600, alto 56 px, ancho completo | El siguiente paso del flujo | **Una sola por pantalla** y **siempre la primera acción**, antes de la explicación (S2) |
 | **Secundaria** | Fondo blanco, borde 2 px `--acento`, texto `--acento`, alto 48 px | Alternativas y salidas («Volver», «Cancelar», «Reintentar» cuando no es el siguiente paso) | Nunca dos secundarias que hagan lo mismo |
-| **Terciaria** | Texto subrayado `--texto-suave` 16 px, alto 44 px | Utilidades poco frecuentes («Diagnóstico»), enlace a «Desde dónde» | No se usa para la tarea principal |
+| **Terciaria** | Texto subrayado `--texto-suave` 16 px, alto 44 px | Utilidades poco frecuentes («Diagnóstico»), enlace a «Desde dónde», enlace al detalle de una utilidad | No se usa para la tarea principal |
 | **Deshabilitada** | `--deshabilitado-fondo`, texto `--deshabilitado-texto`, borde `--deshabilitado-borde` | Utilidad aún no disponible | Siempre con el motivo en texto: «Próximamente: aún no está disponible»; en la nota de un botón de 320 px se abrevia «Próximamente.» |
 | **Destructiva** | Fondo blanco, borde 2 px y texto `--error` | «Olvidar todo» | **Ver pregunta al propietario**: se propone confirmación en la propia pantalla («Sí, borrar todo» / «Cancelar») porque RP-08 pide borrado instantáneo y hay que decidir cuál manda |
 
 Ninguna acción se ofrece sin texto: los iconos son opcionales y siempre
 acompañados de su etiqueta (RU-03). No hay controles solo-icono.
+
+**La acción va primero.** El botón principal abre la pantalla por debajo de la
+cabecera y la explicación queda debajo de él, nunca encima: el docente llega
+al botón que quiere sin desplazarse, y quien necesite el texto lo tiene al
+lado (S2). «Generar PDF» lleva su nota en el propio botón —qué pasará, «Se
+genera en una pestaña nueva.», o por qué no se ofrece—; después va una sola
+frase de lo que hace la utilidad; después, si hace falta más, el enlace al
+detalle; y al final la privacidad, separada por un filete de `--linea`, que es
+decorativo y no delimita ningún control (§2).
+
+**El detalle largo vive en su propia pantalla.** Lo que no cabe en una frase
+—qué incluye el informe, qué datos toca, «Desde dónde»— no se queda en la
+pantalla de la acción ni se esconde en un desplegable: va en una pantalla
+«¿Qué incluye…?» que se abre con un enlace terciario y se cierra con
+«← Volver», que devuelve el foco al enlace que la abrió (§9). Esa pantalla no
+tiene acción principal: solo se lee. Ejemplo implementado: «Informe inicial» →
+«¿Qué incluye el informe?» (S3, S5).
 
 ## 5. Navegación: «Volver» y ubicación
 
@@ -214,7 +231,7 @@ Cada utilidad nombra siempre en qué estado está, con su rótulo visible:
 
 | Estado | Rótulo visible | Qué muestra | Componente |
 | --- | --- | --- | --- |
-| 1. Lista para usar | (sin rótulo: se ve el botón principal) | Qué hace (una frase), «Desde dónde: menús de Séneca», opciones, acción principal | Texto + lista de opciones |
+| 1. Lista para usar | (sin rótulo: se ve el botón principal) | La acción principal primero; debajo, qué hace (una frase), «Desde dónde: menús de Séneca», las opciones y el enlace «¿Qué incluye…?» al detalle | Texto + lista de opciones |
 | 2. Trabajando | «Generando el informe» + «Leyendo 7 de 26 alumnos…» | Contador y barra de avance, «Puedes cancelar cuando quieras», «Cancelar» | Bloque `.estado-trabajando` (`aria-live="polite"`) |
 | 3. Resultado | «Informe listo» en `--exito` | Vista previa, nombre del archivo, «Descargar PDF» (principal) y «Cancelar» (secundaria) | Bloque `.estado-resultado` sobre `--exito-fondo` |
 | 4. Error | «No se pudo generar el informe» en `--error` | Qué pasó, qué hacer y qué no se ha perdido; «Reintentar» y «Volver» | Bloque `.estado-error` (`role="alert"`) |

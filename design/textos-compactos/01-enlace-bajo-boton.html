@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>01 · Enlace bajo el botón</title><style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#e8f0fe;color:#1a1a1a}
+.intro{max-width:1100px;padding:32px 32px 0}
+.intro h1{margin:0 0 8px;font-size:1.625rem;line-height:1.25}
+.intro p{margin:0 0 8px;font-size:1rem;line-height:1.5;color:#444444}
+.lienzo{display:flex;gap:32px;padding:24px 32px 48px;align-items:flex-start}
+figure{margin:0;width:320px;flex:0 0 320px}
+figcaption{margin-top:12px;font-size:0.875rem;line-height:1.5;color:#444444}
+figcaption strong{display:block;margin-bottom:4px;font-size:1rem;color:#1a1a1a}
+.panel{--raiz:16px;
+  --fuente-xs:calc(var(--raiz)*.875);--fuente-sm:var(--raiz);--fuente-md:calc(var(--raiz)*1.125);
+  --fuente-lg:calc(var(--raiz)*1.375);--fuente-xl:calc(var(--raiz)*1.625);
+  --e4:calc(var(--raiz)*.25);--e8:calc(var(--raiz)*.5);--e12:calc(var(--raiz)*.75);--e16:var(--raiz);--e24:calc(var(--raiz)*1.5);
+  --o-min:calc(var(--raiz)*2.75);--o-sec:calc(var(--raiz)*3);--o-pri:calc(var(--raiz)*3.5);
+  width:320px;height:580px;display:flex;flex-direction:column;background:#ffffff;border:1px solid #c5d2dc;
+  font-size:var(--fuente-md);line-height:1.55;overflow:hidden}
+.panel.muy-grande{--raiz:24px}
+.cabecera{flex:0 0 auto;padding:var(--e12);border-bottom:1px solid #c5d2dc}
+.fila-cabecera{display:flex;flex-wrap:wrap;gap:var(--e8);justify-content:space-between;margin-bottom:var(--e8)}
+.titulo-pantalla{margin:0;font-size:var(--fuente-lg);line-height:1.3;font-weight:700}
+.cuerpo{flex:1 1 auto;min-height:0;padding:var(--e12);overflow-y:auto;overflow-x:hidden}
+.pie{flex:0 0 auto;padding:var(--e8) var(--e12);border-top:1px solid #c5d2dc}
+.pie p{margin:0;font-size:var(--fuente-xs);line-height:1.5;color:#444444}
+.nombre{margin:0 0 var(--e4);font-size:var(--fuente-xl);line-height:1.25;font-weight:700}
+.seccion{margin:var(--e24) 0 var(--e8);font-size:var(--fuente-md);font-weight:600}
+.seccion.primera{margin-top:var(--e8)}
+.sub,.nota{margin:0 0 var(--e8);font-size:var(--fuente-sm);color:#444444}
+.explicacion{margin:0 0 var(--e16)}
+.resumen{margin:var(--e4) 0 var(--e4)}
+.apartados{margin:var(--e4) 0 var(--e8);padding:0;list-style:none;font-size:var(--fuente-sm)}
+.apartados li{margin:0 0 var(--e4)}
+.lista{margin:0 0 var(--e8);padding-left:1.2em;font-size:var(--fuente-sm)}
+.lista li{margin:0 0 var(--e4)}
+.boton{display:flex;flex-direction:column;justify-content:center;width:100%;font-family:inherit;text-align:left;
+  border-radius:8px;cursor:pointer;margin:0 0 8px;font-size:var(--fuente-md);font-weight:600;line-height:1.4}
+.primario{min-height:var(--o-pri);padding:var(--e12) var(--e16);border:2px solid #2e556d;background:#2e556d;color:#ffffff}
+.primario:hover{background:#244457;border-color:#244457}
+.secundario{min-height:var(--o-sec);padding:var(--e8) var(--e16);border:2px solid #2e556d;background:#ffffff;color:#2e556d}
+.secundario:hover{background:#f5f9fd}
+.secundario:disabled{border-color:#7a7a7a;background:#ececec;color:#4a4a4a;cursor:not-allowed}
+.volver,.ayuda{width:auto;align-items:center;min-height:var(--o-min);min-width:var(--o-min);padding:var(--e8) var(--e16);
+  margin:0;border:2px solid #2e556d;background:#ffffff;color:#2e556d;text-align:center}
+.volver:hover,.ayuda:hover{background:#f5f9fd}
+.terciario{display:flex;align-items:center;min-height:var(--o-min);padding:var(--e8) 0;margin:0 0 var(--e8);border:0;background:none;
+  color:#444444;font-family:inherit;font-size:var(--fuente-sm);text-decoration:underline;cursor:pointer;text-align:left}
+.nota-boton{display:block;margin-top:2px;font-size:var(--fuente-sm);font-weight:400;line-height:1.5}
+.privacidad{margin:var(--e8) 0 0;padding-top:var(--e8);border-top:1px solid #c5d2dc;font-size:var(--fuente-sm);color:#444444}
+:focus-visible{outline:3px solid #1b7da2;outline-offset:2px;box-shadow:0 0 0 2px #ffffff}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<header class="intro"><h1>01 · Enlace bajo el botón</h1><p>El botón va primero; debajo, una frase de lo que hace y un enlace «¿Qué incluye el informe?» a una pantalla con el detalle. Lo más corto que sigue cumpliendo RF-05.</p><p>Panel real de 320 × 580 px, cabecera y pie fijos, con los tokens de <code>design/system.md</code>. Grupo y datos inventados.</p></header>
+<main class="lienzo">
+<figure><section class="panel" aria-label="Informe inicial"><header class="cabecera"><div class="fila-cabecera"><button class="boton volver" type="button">← Volver</button></div><h2 class="titulo-pantalla">Informe inicial</h2></header><main class="cuerpo"><p class="explicacion">Un PDF con cada alumno del grupo: nombre completo, edad, localidad y municipio de residencia, si está emancipado, datos médicos (enfermedades, tratamiento periódico, alergias a medicamentos e intolerancias alimenticias), su expediente electrónico (centro, estudios y si ha titulado) y la nota media de la última enseñanza cursada que no sea la actual.</p><p class="nota">Los datos del alumnado, también los de salud, solo están en memoria mientras dura la tarea: no se guardan en el navegador, no se registran y no se envían a ningún sitio. Solo salen en el PDF cuando lo descargas.</p><button class="boton primario" type="button">Generar PDF</button></main><footer class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></footer></section><figcaption><strong>Antes · Informe inicial</strong>Hoy: 92 palabras antes del botón. «Generar PDF» queda por debajo del borde y hay que desplazarse para verlo.</figcaption></figure>
+<figure><section class="panel" aria-label="Inicio"><main class="cuerpo"><h1 class="nombre">Ayudante de Séneca</h1><p class="sub">Séneca detectado: la extensión está activa.</p><h2 class="seccion">Preparar la extensión</h2><button class="boton primario" type="button">Cargar datos</button><p class="explicacion">La extensión lee algunos datos de Séneca una sola vez y los guarda solo en este navegador. No se envían a ningún sitio y puedes borrarlos cuando quieras.</p></main><footer class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></footer></section><figcaption><strong>Inicio · primer uso</strong>«Cargar datos» sube arriba; las dos frases de RU-05 quedan debajo, sin cambiar (la tercera es el pie).</figcaption></figure>
+<figure><section class="panel" aria-label="1ESOA - MATE1"><header class="cabecera"><div class="fila-cabecera"><button class="boton volver" type="button">← Volver</button></div><h2 class="titulo-pantalla">1ESOA - MATE1</h2></header><main class="cuerpo"><p class="sub">26 alumnos</p><button class="boton primario" type="button">Informe inicial<span class="nota-boton">Datos de cada alumno en un PDF.</span></button><p class="nota">Desde dónde: Grupos de alumnos/as.</p><button class="boton secundario" type="button" disabled>Boletín de notas<span class="nota-boton">Próximamente.</span></button><button class="boton secundario" type="button" disabled>Listado de faltas<span class="nota-boton">Próximamente.</span></button><p class="privacidad">Los datos del alumnado solo están en memoria mientras dura la tarea: no se guardan ni se envían a ningún sitio.</p></main><footer class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></footer></section><figcaption><strong>Grupo</strong>Las opciones ya iban primero. Se quita la nota de «Próximamente» (cada botón ya lo dice) y la privacidad baja de 32 a 20 palabras.</figcaption></figure>
+<figure><section class="panel" aria-label="Informe inicial"><header class="cabecera"><div class="fila-cabecera"><button class="boton volver" type="button">← Volver</button></div><h2 class="titulo-pantalla">Informe inicial</h2></header><main class="cuerpo"><button class="boton primario" type="button">Generar PDF<span class="nota-boton">Se genera en una pestaña nueva.</span></button><p class="resumen">Ficha, datos médicos y expediente de cada alumno, con su nota media.</p><button class="terciario" type="button">¿Qué incluye el informe?</button><p class="privacidad">Los datos, también los de salud, solo están en memoria: no se guardan ni se envían. Solo salen en el PDF que descargas.</p></main><footer class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></footer></section><figcaption><strong>Después · Informe inicial</strong>Botón arriba, una frase de 11 palabras, el enlace y la privacidad en 22 palabras. Cabe entero sin desplazarse.</figcaption></figure>
+<figure><section class="panel" aria-label="Qué incluye el informe"><header class="cabecera"><div class="fila-cabecera"><button class="boton volver" type="button">← Volver</button></div><h2 class="titulo-pantalla">Qué incluye el informe</h2></header><main class="cuerpo"><p class="nota">Para cada alumno del grupo, tres apartados:</p><h3 class="seccion primera">Datos personales</h3><ul class="lista"><li>Foto</li><li>Nombre completo y edad</li><li>Nacionalidad</li><li>Localidad y municipio de residencia</li><li>Si está emancipado</li></ul><h3 class="seccion">Datos médicos</h3><ul class="lista"><li>Enfermedades y tratamiento periódico</li><li>Alergias a medicamentos</li><li>Intolerancias alimenticias</li><li>Si no hay nada, lo dice</li></ul><h3 class="seccion">Datos académicos</h3><ul class="lista"><li>Expediente electrónico: centro, estudios y si ha titulado</li><li>Último curso realizado, con su centro y nota media</li><li>Especialidad, si es ciclo o bachillerato</li><li>Si es repetidor</li></ul><p class="nota">Desde dónde: Grupos de alumnos/as.</p></main><footer class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></footer></section><figcaption><strong>«¿Qué incluye el informe?»</strong>Pantalla nueva, de solo lectura: el detalle completo, en listas para leer de un vistazo. Se vuelve con «← Volver».</figcaption></figure>
+<figure><section class="panel muy-grande" aria-label="Informe inicial"><header class="cabecera"><div class="fila-cabecera"><button class="boton volver" type="button">← Volver</button></div><h2 class="titulo-pantalla">Informe inicial</h2></header><main class="cuerpo"><button class="boton primario" type="button">Generar PDF<span class="nota-boton">Se genera en una pestaña nueva.</span></button><p class="resumen">Ficha, datos médicos y expediente de cada alumno, con su nota media.</p><button class="terciario" type="button">¿Qué incluye el informe?</button><p class="privacidad">Los datos, también los de salud, solo están en memoria: no se guardan ni se envían. Solo salen en el PDF que descargas.</p></main><footer class="pie"><p>Herramienta independiente, sin relación oficial con la Consejería de Educación de la Junta de Andalucía. Nada sale de tu navegador.</p></footer></section><figcaption><strong>Después · «Muy grande»</strong>Con el texto al 150 % el botón sigue a la vista; lo que se desplaza es la ayuda, no la acción.</figcaption></figure>
+</main>
+</body></html>

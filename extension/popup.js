@@ -6,10 +6,11 @@
 // guarda solo en `chrome.storage.local`, nunca se sincroniza ni se envía.
 //
 // El panel navega por pantallas (S1 de odd/tasks/informe-inicial.md): Inicio
-// (raíz, con los grupos), Grupo e «Informe inicial», con una cabecera fija
-// «← Volver» y el título como ubicación (dirección 01, L8). La pila vive en
-// navegacion.js y los textos en pantallas.js, ambos puros y probados en Node;
-// aquí solo se pinta y se conectan los botones.
+// (raíz, con los grupos), Grupo, «Informe inicial» y «Qué incluye el informe»
+// (S5 de odd/tasks/panel-compacto.md), con una cabecera fija «← Volver» y el
+// título como ubicación (dirección 01, L8). La pila vive en navegacion.js y
+// los textos en pantallas.js, ambos puros y probados en Node; aquí solo se
+// pinta y se conectan los botones.
 
 // La detección del host y la lectura de la pestaña viven en sitio-seneca.js:
 // solo `seneca.juntadeandalucia.es`, y sin errores sin capturar si la consulta
@@ -175,7 +176,6 @@ function conectarPanel(tab, tamanoGuardado) {
     listadoFaltas: document.getElementById("listado-faltas"),
     listadoFaltasEtiqueta: document.getElementById("listado-faltas-etiqueta"),
     listadoFaltasNota: document.getElementById("listado-faltas-nota"),
-    grupoFuturas: document.getElementById("grupo-futuras"),
     grupoPrivacidad: document.getElementById("grupo-privacidad"),
 
     // Pantalla «Informe inicial».
@@ -185,6 +185,13 @@ function conectarPanel(tab, tamanoGuardado) {
     generarPdf: document.getElementById("generar-pdf"),
     generarPdfEtiqueta: document.getElementById("generar-pdf-etiqueta"),
     generarPdfNota: document.getElementById("generar-pdf-nota"),
+    abrirQueIncluye: document.getElementById("abrir-que-incluye"),
+
+    // Pantalla «Qué incluye el informe» (S5): solo lectura.
+    pantallaQueIncluye: document.getElementById("pantalla-que-incluye"),
+    queIncluyeIntro: document.getElementById("que-incluye-intro"),
+    queIncluyeApartados: document.getElementById("que-incluye-apartados"),
+    queIncluyeDesde: document.getElementById("que-incluye-desde"),
   };
 
   // Una sección por pantalla, para no repetir la lista en cada pintado.
@@ -192,6 +199,7 @@ function conectarPanel(tab, tamanoGuardado) {
     inicio: dom.pantallaInicio,
     grupo: dom.pantallaGrupo,
     "informe-inicial": dom.pantallaInforme,
+    "que-incluye": dom.pantallaQueIncluye,
   };
 
   let navegacion = Navegacion.crear(); // pila de pantallas (navegacion.js)
@@ -232,21 +240,47 @@ function conectarPanel(tab, tamanoGuardado) {
     dom.ayuda.textContent = Pantallas.AYUDA_GRUPOS;
 
     pintarOpcionesDeGrupo();
+    pintarQueIncluye();
     // La pantalla del informe se pinta con el grupo elegido al entrar; aquí
     // queda sin grupo, que es su estado inicial (T6).
     pintarInformeInicial(null);
   }
 
-  // Pantalla «Informe inicial»: la explicación (S3), la privacidad (S6) y la
-  // acción principal. «Generar PDF» solo se habilita con un grupo elegido en
-  // Séneca y abre el informe en su propia pestaña (T6).
+  // Pantalla «Informe inicial»: la acción principal (con su nota), el resumen
+  // en una frase, el enlace al detalle y la privacidad (S2, S3, S5, S6).
+  // «Generar PDF» solo se habilita con un grupo elegido en Séneca y abre el
+  // informe en su propia pestaña (T6).
   function pintarInformeInicial(grupo) {
     const informe = Pantallas.vistaInformeInicial(grupo);
-    dom.informeExplicacion.textContent = informe.explicacion;
-    dom.informePrivacidad.textContent = informe.privacidad;
     dom.generarPdfEtiqueta.textContent = informe.accion.etiqueta;
-    dom.generarPdfNota.textContent = informe.accion.motivo;
+    dom.generarPdfNota.textContent = informe.accion.nota;
     dom.generarPdf.disabled = !informe.accion.disponible;
+    dom.informeExplicacion.textContent = informe.explicacion;
+    dom.abrirQueIncluye.textContent = informe.detalle.etiqueta;
+    dom.informePrivacidad.textContent = informe.privacidad;
+  }
+
+  // Pantalla «Qué incluye el informe» (S5): el detalle completo, en apartados
+  // con sus listas, y «Desde dónde». Sin acción principal: es solo lectura.
+  function pintarQueIncluye() {
+    const modelo = Pantallas.vistaQueIncluye();
+    dom.queIncluyeIntro.textContent = modelo.intro;
+    dom.queIncluyeApartados.textContent = "";
+    for (const apartado of modelo.apartados) {
+      const titulo = document.createElement("h2");
+      titulo.className = "seccion";
+      titulo.textContent = apartado.titulo;
+
+      const lista = document.createElement("ul");
+      lista.className = "lista";
+      for (const elemento of apartado.elementos) {
+        const item = document.createElement("li");
+        item.textContent = elemento;
+        lista.append(item);
+      }
+      dom.queIncluyeApartados.append(titulo, lista);
+    }
+    dom.queIncluyeDesde.textContent = modelo.desde;
   }
 
   // Opciones de la pantalla del grupo: la de hoy y las futuras con su motivo.
@@ -600,7 +634,6 @@ function conectarPanel(tab, tamanoGuardado) {
     grupoElegido = grupo;
     dom.grupoCuenta.textContent = modelo.cuenta;
     dom.grupoDesde.textContent = modelo.notaDesde;
-    dom.grupoFuturas.textContent = modelo.notaFuturas;
     dom.grupoPrivacidad.textContent = modelo.privacidad;
     irA("grupo", { grupo: modelo.titulo, origen });
   }
@@ -608,6 +641,12 @@ function conectarPanel(tab, tamanoGuardado) {
   function abrirInformeInicial() {
     pintarInformeInicial(grupoElegido);
     irA("informe-inicial", { origen: dom.informeInicial.id });
+  }
+
+  // «¿Qué incluye el informe?»: el detalle largo, en su propia pantalla (S5).
+  // «Volver» devuelve el foco a este enlace por el `origen` de la pila.
+  function abrirQueIncluye() {
+    irA("que-incluye", { origen: dom.abrirQueIncluye.id });
   }
 
   // «Generar PDF»: abre el informe en una pestaña NUEVA de la extensión, con la
@@ -655,6 +694,7 @@ function conectarPanel(tab, tamanoGuardado) {
   dom.cancelar.addEventListener("click", cancelarOlvidar);
   dom.volver.addEventListener("click", volver);
   dom.informeInicial.addEventListener("click", abrirInformeInicial);
+  dom.abrirQueIncluye.addEventListener("click", abrirQueIncluye);
   dom.generarPdf.addEventListener("click", generarInforme);
   for (const [clave, boton] of Object.entries(dom.tamano)) {
     boton.addEventListener("click", () => elegirTamano(clave));
