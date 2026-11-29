@@ -525,8 +525,7 @@ test("una petición fallida se reintenta dos veces; si no hay forma, ese alumno 
 
 // --- Regla: la foto, solo de Séneca y solo si es una imagen (S6, L13) ---
 
-test("la foto solo se pide si su dirección es de Séneca y solo se usa si la respuesta es una imagen (S6, L13)", async () => {
-  const unaSola = { lista: sintetico.listaDeAlumnos({ alumnos: 1 }) };
+test("la foto solo se pide si su dirección es de Séneca y solo se usa si la respuesta es una imagen (S6, L13)", async () => {  const unaSola = { lista: sintetico.listaDeAlumnos({ alumnos: 1 }) };
 
   // 1) Un src de otro origen no se pide: no se envía nada fuera de Séneca.
   const ajeno = await ejecutar({
@@ -550,6 +549,113 @@ test("la foto solo se pide si su dirección es de Séneca y solo se usa si la re
   assert.equal(buena.imagenes.length, 1);
   assert.equal(buena.imagenes[0].includes("/seneca/jsp/fotos/"), true);
   assert.deepEqual(buena.resultado.alumnos[0].foto, PNG);
+});
+
+// --- Regla: la foto se reconoce por su tipo o por su firma (L47) ---
+
+// Firmas de los formatos que puede servir Séneca (los primeros bytes bastan).
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
+const GIF = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00]);
+const WEBP = new Uint8Array([
+  0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c,
+]);
+const HTML = new Uint8Array(Buffer.from("<!doctype html><html><body>hola</body></html>", "latin1"));
+
+function respuestaFoto(tipo, bytes) {
+  return { ok: true, estado: 200, tipo, bytes, motivo: null, error: null };
+}
+
+test("la foto se acepta por su tipo o por su firma: Séneca puede contestar application/octet-stream o sin tipo (L47)", async () => {
+  const unaSola = { lista: sintetico.listaDeAlumnos({ alumnos: 1 }) };
+  const conFoto = (tipo, bytes) =>
+    ejecutar({ ...unaSola, pedirImagen: async () => respuestaFoto(tipo, bytes) });
+
+  // application/octet-stream con la firma de un JPEG: es la foto y se usa.
+  const octet = await conFoto("application/octet-stream", JPEG);
+  assert.equal(octet.imagenes.length, 1);
+  assert.deepEqual(octet.resultado.alumnos[0].foto, JPEG);
+
+  // Sin tipo (`""`) también manda la firma; y vale cualquier formato conocido.
+  for (const bytes of [JPEG, PNG, GIF, WEBP]) {
+    const sinTipo = await conFoto("", bytes);
+    assert.deepEqual(sinTipo.resultado.alumnos[0].foto, bytes, `la firma ${bytes[0]} tiene que valer sin tipo`);
+  }
+
+  // Una respuesta que dice image/* se acepta aunque la firma no se reconozca
+  // (el formato lo decide luego el motor, que es quien lo entiende).
+  const diceImagen = await conFoto("image/jpeg", new Uint8Array([1, 2, 3, 4]));
+  assert.deepEqual(diceImagen.resultado.alumnos[0].foto, new Uint8Array([1, 2, 3, 4]));
+
+  // Un cuerpo HTML no es una imagen, ni con tipo genérico ni sin tipo.
+  for (const tipo of ["text/html", "text/html;charset=ISO-8859-1", "application/octet-stream", ""]) {
+    const html = await conFoto(tipo, HTML);
+    assert.equal(html.resultado.alumnos[0].foto, null, `un cuerpo HTML con tipo «${tipo}» no es una foto`);
+    assert.equal(html.resultado.error, "");
+  }
+
+  // Una foto enorme no se queda en memoria (tope de 5 MB).
+  const enorme = new Uint8Array(generar.MAX_BYTES_FOTO + 1);
+  enorme.set([0xff, 0xd8, 0xff], 0);
+  const grande = await conFoto("image/jpeg", enorme);
+  assert.equal(grande.resultado.alumnos[0].foto, null);
+  assert.equal(grande.resultado.ok, true, "una foto demasiado grande no tumba el informe");
+});
+
+test("la dirección de la foto se descodifica antes de resolverla contra la ficha (L47, L21)", async () => {
+  // El `src` real es relativo, con consulta y con entidades HTML (`&amp;` y
+  // `&#38;`): sin descodificarlas, «#» abre el fragmento y la consulta se pierde.
+  const ficha = fichaDe("420001").replace(
+    /src="[^"]*"/,
+    'src="../fotos/2024/900123/foto.jsp?x=1&amp;y=2&#38;z=3"'
+  );
+  const { resultado, imagenes } = await ejecutar({
+    lista: sintetico.listaDeAlumnos({ alumnos: 1 }),
+    pedir: async (url) => (paginaDe(url) === "DatPersAlum" ? ok(ficha) : undefined),
+  });
+
+  assert.equal(resultado.ok, true);
+  assert.equal(imagenes.length, 1);
+  assert.equal(imagenes[0], `${ORIGEN}/seneca/jsp/fotos/2024/900123/foto.jsp?x=1&y=2&z=3`);
+  assert.equal(/&amp;|&#38;/.test(imagenes[0]), false);
+});
+
+// --- Regla: un detalle opcional que falla no vacía al alumno (R3-002, A3) ---
+
+test("si falla el detalle del expediente solo se quedan sin dato la media, el último curso y la especialidad (R3-002, A3, RF-17)", async () => {
+  const { resultado } = await ejecutar({
+    pedir: async (url) =>
+      paginaDe(url).startsWith("RegDetExpEle") && alumnoDe(url) === "420001"
+        ? { ok: false, estado: 500, html: "", motivo: "http", error: "Séneca respondió con un error (HTTP 500)." }
+        : undefined,
+  });
+
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(resultado.incidencias, [], "el alumno se ha leído: no es una incidencia");
+
+  const ana = resultado.alumnos[0];
+  // Lo que no depende del detalle sigue entero: los datos personales, la foto
+  // y el expediente.
+  assert.equal(ana.ficha.nombreCompleto, "Ana Inventada A");
+  assert.equal(ana.ficha.edad, "15");
+  assert.equal(ana.foto instanceof Uint8Array, true);
+  assert.equal(ana.expediente.length, 2);
+  assert.deepEqual(ana.expediente.map((fila) => [fila.centro, fila.estudios, fila.estado]), [
+    ["Centro A Uno", "ESO", "Titula"],
+    ["Centro A Dos", "4ESO", "*"],
+  ]);
+
+  // Lo único que se degrada es lo que solo vive en el detalle (L40, RF-17).
+  assert.deepEqual(ana.nota, { valor: SIN_DATO, origen: "ninguna", repetidor: false });
+  assert.deepEqual(ana.ultimoCurso, {});
+  for (const fila of ana.expediente) assert.equal(fila.especialidad, "");
+
+  // Los demás alumnos se leen completos.
+  assert.equal(resultado.alumnos[2].ficha.nombreCompleto, "Carla Inventada C");
+  assert.deepEqual(resultado.alumnos[2].expediente.map((fila) => fila.especialidad), [
+    "1.º GM - Informática",
+    "1.º BACH - Ciencias",
+    "",
+  ]);
 });
 
 // --- Regla: el nombre del archivo (RF-21) ---

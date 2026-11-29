@@ -18,7 +18,9 @@
 // Estructuras (solo lo que documenta la funcionalidad):
 //   L16, L21  ficha (`DatPersAlum`): campos, pestaña médica e `img#B_FOTO`.
 //   L23, L34  expediente (`RegExpEleTipExp`): una fila por enseñanza, con su
-//             `OpEmergenteN` FUERA de la tabla.
+//             `OpEmergenteN` FUERA de la tabla y sus columnas (Centro,
+//             Estudios, Estado) leídas por el TEXTO de la cabecera, que lleva
+//             delante la casilla de selección (L47).
 //   L30       detalle (`RegDetExpEle`): cols. 0-4 agrupadas con `rowspan`,
 //             cols. 5-9 una fila por materia.
 //   L26, L37  «Notas medias» (`RegNotaMediaExpAlu`): una fila por media.
@@ -244,6 +246,33 @@
 
   // --- Expediente (`RegExpEleTipExp`, L23, L34) ---
 
+  // Cabeceras de las tres columnas del expediente que van al informe, tal y
+  // como las pinta Séneca (L47): la tabla real lleva delante la columna de la
+  // casilla («Seleccionar»), que no es un dato y se ignora. Se busca por el
+  // TEXTO de la cabecera (sin tildes, mayúsculas ni espacios de más) porque
+  // leer por posición desplazaba todo una columna.
+  const COLUMNAS_EXPEDIENTE = [
+    ["centro", "centro"],
+    ["estudios", "estudios"],
+    ["estado", "estado"],
+  ];
+
+  // Índice de cada columna en la cabecera de la tabla; -1 si no está.
+  function columnasDeExpediente(cabeceras) {
+    const indices = {};
+    for (const [campo, esperada] of COLUMNAS_EXPEDIENTE) {
+      indices[campo] = (cabeceras || []).findIndex((cabecera) => normalizar(cabecera) === esperada);
+    }
+    return indices;
+  }
+
+  // El texto de una celda; si su cabecera no está en la tabla, el hueco se
+  // señala (RF-17) en vez de tomar la columna de al lado.
+  function celdaDeExpediente(celdas, columna) {
+    if (columna < 0) return SIN_DATO;
+    return limpiar(celdas[columna]);
+  }
+
   // Una fila por enseñanza: las tres columnas de la tabla (Centro, Estudios y
   // Estado) y el `OpEmergenteN` que está fuera de ella, emparejado por el
   // número de fila como ya hace ruta-alumno.js. La última fila es la enseñanza
@@ -252,6 +281,7 @@
     const emergentes = opEmergentes(html);
     const tabla = tablasDeDatos(html).find((candidata) => candidata.filas.length > 0);
     if (!tabla) return [];
+    const columnas = columnasDeExpediente(tabla.cabeceras);
 
     const filas = [];
     tabla.filas.forEach((celdas, indice) => {
@@ -261,9 +291,9 @@
       const cAnno = cAnnoDeValor(emergente.valor);
       if (cAnno === "") return;
       filas.push({
-        centro: limpiar(celdas[0]),
-        estudios: limpiar(celdas[1]),
-        estado: limpiar(celdas[2]),
+        centro: celdaDeExpediente(celdas, columnas.centro),
+        estudios: celdaDeExpediente(celdas, columnas.estudios),
+        estado: celdaDeExpediente(celdas, columnas.estado),
         cAnno,
         emergente,
       });

@@ -24,9 +24,9 @@ test("la lista sale en el orden de la tabla con su etiqueta y su número de alum
     avisos: [],
     vacio: "",
     grupos: [
-      { etiqueta: "1ESOA - MATE1", alumnos: 28, textoAlumnos: "28 alumnos" },
-      { etiqueta: "2BACB - FISQ1", alumnos: 7, textoAlumnos: "7 alumnos" },
-      { etiqueta: "4ESOY - MUSI1", alumnos: 1, textoAlumnos: "1 alumno" },
+      { grupo: "1ESOA", materia: "MATE1", etiqueta: "1ESOA - MATE1", alumnos: 28, textoAlumnos: "28 alumnos" },
+      { grupo: "2BACB", materia: "FISQ1", etiqueta: "2BACB - FISQ1", alumnos: 7, textoAlumnos: "7 alumnos" },
+      { grupo: "4ESOY", materia: "MUSI1", etiqueta: "4ESOY - MUSI1", alumnos: 1, textoAlumnos: "1 alumno" },
     ],
   });
 });
@@ -98,8 +98,8 @@ test("con los grupos guardados, Alumnado pinta la misma lista y los mismos aviso
     avisos: ["Fila 2: la materia «Química» no coincide con la de «Alumnado de»."],
     vacio: "",
     grupos: [
-      { etiqueta: "1ESOA - MATE1", alumnos: 28, textoAlumnos: "28 alumnos" },
-      { etiqueta: "2BACB - FISQ1", alumnos: 7, textoAlumnos: "7 alumnos" },
+      { grupo: "1ESOA", materia: "MATE1", etiqueta: "1ESOA - MATE1", alumnos: 28, textoAlumnos: "28 alumnos" },
+      { grupo: "2BACB", materia: "FISQ1", etiqueta: "2BACB - FISQ1", alumnos: 7, textoAlumnos: "7 alumnos" },
     ],
   });
 });
@@ -123,4 +123,24 @@ test("sin carga guardada, Alumnado lo explica y remite a «Actualizar datos» (S
   assert.equal(vacia.error, SIN_CARGA);
   assert.match(vacia.error, /Actualizar datos/);
   assert.deepEqual(vistaDesdeCarga(cargaGuardada(undefined)), vacia);
+});
+
+// --- Regla: la fila de Inicio lleva grupo y materia hasta «Generar PDF» (T6) ---
+
+test("la fila de un grupo guardado habilita «Generar PDF» en el Informe inicial (T6)", () => {
+  const Pantallas = require("./pantallas.js");
+  const vista = vistaDesdeCarga(
+    cargaGuardada({
+      ok: true,
+      datos: { grupos: [{ grupo: "1SMR", materia: "DASPGM", alumnos: 28, etiqueta: "1SMR - DASPGM" }] },
+      avisos: [],
+      error: "",
+    })
+  );
+  const fila = vista.grupos[0];
+  assert.equal(fila.grupo, "1SMR");
+  assert.equal(fila.materia, "DASPGM");
+  const informe = Pantallas.vistaInformeInicial(fila);
+  assert.equal(informe.accion.disponible, true);
+  assert.equal(informe.accion.motivo, "");
 });

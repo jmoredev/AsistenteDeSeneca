@@ -198,6 +198,16 @@ test("datosParaPlantilla entrega las fotos como imágenes del motor, con su exte
   assert.equal(conJpeg.datos.alumnos[0].foto, "/fotos/alumno-1.jpg");
   assert.deepEqual(Object.keys(conJpeg.imagenes), ["/fotos/alumno-1.jpg"]);
 
+  // También se reconoce lo que el informe acepta como imagen (L47): GIF y WebP.
+  const GIF = new Uint8Array(Buffer.from("GIF89a\x01\x00\x01\x00", "latin1"));
+  const WEBP = new Uint8Array(Buffer.from("RIFF\x24\x00\x00\x00WEBPVP8L", "latin1"));
+  const conGif = plantilla.datosParaPlantilla(GRUPO, [alumno({ foto: GIF })], { fecha: "2026-11-27" });
+  assert.equal(conGif.datos.alumnos[0].foto, "/fotos/alumno-1.gif");
+  assert.deepEqual(conGif.imagenes, { "/fotos/alumno-1.gif": GIF });
+  const conWebp = plantilla.datosParaPlantilla(GRUPO, [alumno({ foto: WEBP })], { fecha: "2026-11-27" });
+  assert.equal(conWebp.datos.alumnos[0].foto, "/fotos/alumno-1.webp");
+  assert.deepEqual(conWebp.imagenes, { "/fotos/alumno-1.webp": WEBP });
+
   // Sin bytes, o con un formato que no se reconoce, no hay foto: la plantilla
   // pone su recuadro de «—».
   for (const foto of [null, undefined, new Uint8Array([1, 2, 3, 4])]) {

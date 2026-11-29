@@ -32,6 +32,9 @@
       avisos,
       vacio: grupos.length === 0 ? VACIO : "",
       grupos: grupos.map((g) => ({
+        // `grupo` y `materia` viajan con la fila hasta «Generar PDF» (T6).
+        grupo: String((g && g.grupo) || ""),
+        materia: String((g && g.materia) || ""),
         etiqueta: String((g && g.etiqueta) || ""),
         alumnos: Number((g && g.alumnos) || 0),
         textoAlumnos: textoAlumnos((g && g.alumnos) || 0),

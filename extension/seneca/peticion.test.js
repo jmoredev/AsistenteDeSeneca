@@ -470,7 +470,7 @@ test("PRESERVE: obtenerPantalla mantiene su informe y su petición tras T10 (S3,
 
 // --- T6: un GET que devuelve bytes (la foto), con las mismas salvaguardas ---
 
-const { pedirBytes, leerBytes, bytesDeBase64, MENSAJE_PESTANA } = require("./peticion.js");
+const { pedirBytes, leerBytes, bytesDeBase64, tipoDeImagen, MENSAJE_PESTANA } = require("./peticion.js");
 
 // Un PNG inventado: solo la firma del formato.
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
@@ -510,6 +510,32 @@ test("bytesDeBase64 devuelve los mismos bytes que se codificaron (RP-07)", () =>
   assert.deepEqual(bytesDeBase64(""), new Uint8Array(0));
   assert.deepEqual(bytesDeBase64(Buffer.from(PNG).toString("base64")), PNG);
   assert.deepEqual(bytesDeBase64(null), new Uint8Array(0));
+});
+
+test("tipoDeImagen reconoce la firma de los formatos de foto y nada más (L47)", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+  const gif89 = new Uint8Array(Buffer.from("GIF89a\x01\x00\x01\x00", "latin1"));
+  const gif87 = new Uint8Array(Buffer.from("GIF87a\x01\x00\x01\x00", "latin1"));
+  const webp = new Uint8Array(Buffer.from("RIFF\x24\x00\x00\x00WEBPVP8L", "latin1"));
+
+  assert.equal(tipoDeImagen(jpeg), "JPEG");
+  assert.equal(tipoDeImagen(PNG), "PNG");
+  assert.equal(tipoDeImagen(gif89), "GIF");
+  assert.equal(tipoDeImagen(gif87), "GIF");
+  assert.equal(tipoDeImagen(webp), "WebP");
+
+  // Un cuerpo que no es una imagen, o que no llega, no se reconoce.
+  for (const basura of [
+    new Uint8Array(0),
+    new Uint8Array([1, 2, 3, 4]),
+    new Uint8Array(Buffer.from("<!doctype html><html></html>", "latin1")),
+    new Uint8Array(Buffer.from("RIFF\x24\x00\x00\x00WAVEfmt ", "latin1")),
+    null,
+    undefined,
+    "texto",
+  ]) {
+    assert.equal(tipoDeImagen(basura), "", `no es una imagen: ${JSON.stringify(basura)}`);
+  }
 });
 
 test("la foto se pide con un GET sin POST, sin seguir saltos a ciegas y con la respuesta en base64 (RF-15, RP-07, R3-003)", async () => {

@@ -8,7 +8,10 @@
 // L23 —lista (`RegMisAlu`), ficha (`DatPersAlum`), expediente
 // (`RegExpEleTipExp`) y notas medias (`RegNotaMediaExpAlu`)— con un GET por
 // paso, en serie y con una pausa breve entre ellos, y solo dice si Séneca
-// contesta por GET con la pantalla esperada.
+// contesta por GET con la pantalla esperada. Al leer la ficha prueba además la
+// foto UNA vez por el mismo camino de bytes que usa el informe y añade una
+// sola línea con su estado HTTP, su tipo, su tamaño y el formato detectado
+// (L47).
 //
 // Cómo se construyen las direcciones (L22, código de Séneca): la función
 // `top.inferior.menu.llamada(nombre, parametros, false)` devuelve
@@ -23,7 +26,8 @@
 // final con los tokens tapados, qué campos y tablas aparecen y cuántos— y
 // jamás un valor del alumnado: ni nombres, ni fechas, ni localidades, ni texto
 // médico, ni notas, ni la foto (de ella, solo la forma de su `src`, con los
-// dígitos y los tokens tapados). Nada sale del navegador.
+// dígitos y los tokens tapados, y —al pedirla— el estado, el tipo, el tamaño y
+// el formato: nunca la imagen ni la dirección). Nada sale del navegador.
 //
 // Las salvaguardas de la petición son las de siempre (seneca/peticion.js): un
 // único GET desde el marco de Séneca, origen comprobado antes de pedir y sobre
@@ -97,6 +101,9 @@
     "Solo encuentro la función de Séneca en marcos que no son de Séneca; no se ha pedido nada.";
   const AVISO_BLOQUEO = "La dirección de este paso no es de Séneca; no se ha pedido nada.";
   const SIN_LEER = "No se han podido leer los datos guardados. Cierra y vuelve a abrir el panel.";
+  const SIN_FOTO = "sin foto en la ficha.";
+  const FOTO_AJENA = "la dirección de la foto no es de Séneca; no se ha pedido nada.";
+  const FOTO_NO_IMAGEN = "no es imagen";
 
   // Nombre de cada paso en las líneas de error («✖ Paso 5 (RegExpEleTipExp): …»).
   const ETIQUETAS = {
@@ -129,16 +136,21 @@
     return valor === undefined ? "" : desescapar(valor);
   }
 
-  // Las entidades básicas del HTML: un `value` con «&amp;» es el «&» de una
-  // consulta, no un texto que haya que enviar tal cual.
+  // Las entidades del HTML: un `value` con «&amp;» es el «&» de una consulta y
+  // un `src` con «&#38;» es ese mismo «&» (L47), no un texto que haya que
+  // enviar tal cual. Se descodifica en UNA pasada, para no comerse dos veces
+  // un «&amp;amp;».
+  const ENTIDADES = { lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", amp: "&" };
+  const RE_ENTIDAD = /&(lt|gt|quot|apos|nbsp|amp|#\d{1,7}|#x[0-9a-f]{1,6});/gi;
+
   function desescapar(texto) {
-    return String(texto)
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, '"')
-      .replace(/&#0*39;|&apos;/g, "'")
-      .replace(/&nbsp;/g, "\u00a0")
-      .replace(/&amp;/g, "&");
+    return String(texto).replace(RE_ENTIDAD, (entidad, nombre) => {
+      const clave = String(nombre).toLowerCase();
+      if (!clave.startsWith("#")) return ENTIDADES[clave];
+      const codigo = clave.startsWith("#x") ? parseInt(clave.slice(2), 16) : parseInt(clave.slice(1), 10);
+      if (!Number.isFinite(codigo) || codigo < 0 || codigo > 0x10ffff) return entidad;
+      return String.fromCodePoint(codigo);
+    });
   }
 
   function tieneClase(clases, buscada) {
@@ -410,6 +422,16 @@
     return { presente: false, forma: "" };
   }
 
+  // La dirección de la foto, ya sin entidades HTML y utilizable tal cual (L47):
+  // solo se usa para pedirla; nunca se muestra ni se registra (S6).
+  function srcDeFoto(html) {
+    for (const imagen of String(html).matchAll(RE_IMG)) {
+      if (atributo(imagen[1], "id") !== "B_FOTO") continue;
+      return desescapar(atributo(imagen[1], "src")).trim();
+    }
+    return "";
+  }
+
   // Forma de una dirección de imagen: esquema y ruta, con los tokens y los
   // números tapados. Nunca la dirección completa (podría identificar al
   // alumnado) y nunca se descarga.
@@ -558,6 +580,37 @@
     return `✖ Paso ${numero} (${ETIQUETAS[numero]}): ${motivo}`;
   }
 
+  // La línea de la foto (L47): estado, tipo, tamaño y formato detectado, o el
+  // motivo por el que no se ha podido leer. Nunca la imagen ni su dirección
+  // (S6): no hay ningún dato del alumnado en esta línea.
+  function lineaDeLaFoto(respuesta) {
+    if (!respuesta || !respuesta.ok) {
+      const motivo = respuesta && respuesta.error ? respuesta.error : peticion.ERROR_INESPERADO;
+      return `   foto: ✖ ${enmascarar(motivo)}`;
+    }
+    const bytes = respuesta.bytes instanceof Uint8Array ? respuesta.bytes : new Uint8Array(0);
+    const tipo = String(respuesta.tipo || "").trim() || "sin tipo";
+    const formato = peticion.tipoDeImagen(bytes) || FOTO_NO_IMAGEN;
+    return `   foto: HTTP ${respuesta.estado} · ${tipo} · ${bytes.length} bytes · ${formato}`;
+  }
+
+  // Un único GET a la foto de la ficha, por el mismo camino de bytes que usa el
+  // informe (L47): la dirección se resuelve contra la ficha, tiene que ser de
+  // Séneca y no se sigue ningún salto a ciegas (RP-07, R3-003).
+  async function probarFoto(tabId, frameId, urlFicha, html) {
+    const src = srcDeFoto(html);
+    if (src === "") return `   foto: ${SIN_FOTO}`;
+    const resuelta = urlDe(src, urlFicha);
+    if (!resuelta.ok) return `   foto: ✖ ${FOTO_AJENA}`;
+    let respuesta = null;
+    try {
+      respuesta = await peticion.pedirBytes(tabId, frameId, resuelta.url);
+    } catch (e) {
+      return `   foto: ✖ ${peticion.ERROR_INESPERADO}`;
+    }
+    return lineaDeLaFoto(respuesta);
+  }
+
   // --- Orquestación (necesita chrome.scripting) ---
 
   // Devuelve { ok, lineas, error }. `alPaso(linea)` recibe cada línea según se
@@ -676,6 +729,11 @@
       decir(lineaDeFicha(ficha, presencia));
       decir(lineaDeCampos(presencia));
 
+      // Paso 4b: la foto, una vez y por el mismo camino de bytes que el informe
+      // (L47). Solo se informa de su estado, tipo, tamaño y formato.
+      await esperar(ESPERA_ENTRE_PASOS_MS);
+      decir(await probarFoto(tabId, resuelto.frameId, urlFicha, ficha.html));
+
       // Paso 5: el expediente, con el mismo OpEmergente del alumno.
       const urlExpediente = conParametros(
         resuelto.urls[PAGINAS.expediente],
@@ -756,6 +814,9 @@
     aluUniDe,
     presenciaFicha,
     formaDeSrc,
+    srcDeFoto,
+    lineaDeLaFoto,
+    probarFoto,
     filasDeExpediente,
     elegirEnsenanzaAnterior,
     valorOculto,

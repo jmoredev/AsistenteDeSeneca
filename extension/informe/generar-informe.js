@@ -37,6 +37,7 @@
   const ruta = enNode ? require("../seneca/ruta-alumno.js") : raiz.SenecaRutaAlumno;
   const informe = enNode ? require("../seneca/informe-datos.js") : raiz.SenecaInformeDatos;
   const grupos = enNode ? require("../seneca/grupos-alumnos.js") : raiz.SenecaGruposAlumnos;
+  const peticion = enNode ? require("../seneca/peticion.js") : raiz.SenecaPeticion;
 
   const { SIN_DATO } = informe;
 
@@ -74,6 +75,8 @@
   const PAUSA_MS = 400;
   // RF-19: dos reintentos como mucho por petición fallida, sin bucles.
   const REINTENTOS = 2;
+  // Tope de la foto (L47): una imagen mayor que esto no se queda en memoria.
+  const MAX_BYTES_FOTO = 5 * 1024 * 1024;
 
   const TEXTO_PREPARANDO = "Preparando el informe…";
 
@@ -346,7 +349,17 @@
     }
 
     // La foto no puede tumbar el informe: si no se puede leer, su hueco queda
-    // para la plantilla (S6, RF-17).
+    // para la plantilla (S6, RF-17). Vale como imagen lo que Séneca dice
+    // (`image/*`) y también lo que dicen sus bytes (JPEG, PNG, GIF o WebP):
+    // puede contestar `application/octet-stream` o no decir el tipo (L47).
+    function esImagen(respuesta) {
+      const bytes = respuesta.bytes;
+      if (!(bytes instanceof Uint8Array) || bytes.length === 0) return false;
+      if (bytes.length > MAX_BYTES_FOTO) return false;
+      const tipo = String(respuesta.tipo || "").trim().toLowerCase();
+      return tipo.startsWith("image/") || peticion.tipoDeImagen(bytes) !== "";
+    }
+
     async function pedirFoto(url) {
       let respuesta = null;
       try {
@@ -357,10 +370,7 @@
       }
       if (FATALES.includes(respuesta.motivo)) fatal(respuesta.motivo, respuesta.error || SIN_DIRECCIONES);
       if (!respuesta.ok) return null;
-      const tipo = String(respuesta.tipo || "").toLowerCase();
-      if (!tipo.startsWith("image/")) return null;
-      const bytes = respuesta.bytes;
-      return bytes instanceof Uint8Array && bytes.length > 0 ? bytes : null;
+      return esImagen(respuesta) ? respuesta.bytes : null;
     }
 
     try {
@@ -431,7 +441,8 @@
         const ficha = informe.datosDeFicha((await pedirPantalla(urlFicha)).html);
 
         // Foto (L13, L21): solo si la hay, solo de Séneca y solo imágenes. Su
-        // dirección se resuelve contra la de la ficha y nunca sale de Séneca.
+        // dirección se descodifica y se resuelve contra la de la ficha (L47) y
+        // nunca sale de Séneca.
         const foto = await fotoDe(ficha.foto, urlFicha);
 
         // Expediente (RegExpEleTipExp): una fila por enseñanza (L34).
@@ -447,10 +458,11 @@
 
         // Detalle del curso que se cursa (RegDetExpEle / RegDetExpElePruAcc).
         // A3: sin esa pantalla se sigue; solo se quedan sin dato la media, el
-        // último curso y la especialidad (RF-17).
+        // último curso y la especialidad (RF-17). Si la petición falla, se
+        // degrada exactamente lo mismo y el alumno sigue entero (R3-002).
         const urlDelActual = baseDeDetalle(datos.urls, actual);
         const detalles = new Map();
-        const delActual = urlDelActual === "" ? "" : await pedirDetalle(alumno, actual);
+        const delActual = urlDelActual === "" ? "" : await pedirDetalleOpcional(alumno, actual);
         if (delActual !== "") detalles.set(actual.emergente.nombre, delActual);
 
         // ¿Hay curso del año académico anterior en el detalle actual? Si lo
@@ -465,7 +477,7 @@
           );
 
         let notasMedias = "";
-        if (urlDelActual !== "" && !hayAnterior && previa) {
+        if (delActual !== "" && !hayAnterior && previa) {
           const notas = await pedirPantalla(
             ruta.conParametros(
               datos.urls.notas,
@@ -490,7 +502,7 @@
           }
           const html = detalles.has(fila.emergente.nombre)
             ? detalles.get(fila.emergente.nombre)
-            : await pedirDetalle(alumno, fila);
+            : await pedirDetalleOpcional(alumno, fila);
           detalles.set(fila.emergente.nombre, html);
           especialidades.set(fila.emergente.nombre, especialidadDe(html));
         }
@@ -504,7 +516,7 @@
             estado: fila.estado,
             especialidad: especialidades.get(fila.emergente.nombre) || "",
           })),
-          ultimoCurso: urlDelActual === "" ? {} : ultimoCursoDe({ hayAnterior, cursos, previa, detalles }),
+          ultimoCurso: delActual === "" ? {} : ultimoCursoDe({ hayAnterior, cursos, previa, detalles }),
           nota,
         };
       }
@@ -516,9 +528,22 @@
         return respuesta.html;
       }
 
+      // El detalle es opcional (A3): si tras los reintentos no llega, se queda
+      // sin dato solo lo que vive en él (R3-002). La sesión caducada, la
+      // pestaña cerrada y la cancelación sí paran (RF-18, RF-23).
+      async function pedirDetalleOpcional(alumno, fila) {
+        try {
+          return await pedirDetalle(alumno, fila);
+        } catch (e) {
+          if (e && (e.cancelado || e.fatal)) throw e;
+          return "";
+        }
+      }
+
       async function fotoDe(foto, base) {
         if (!foto || !foto.hay || !foto.src) return null;
-        const resuelta = ruta.urlDe(foto.src, base);
+        // Las entidades HTML del `src` se descodifican antes de resolverlo (L47).
+        const resuelta = ruta.urlDe(ruta.desescapar(foto.src), base);
         if (!resuelta.ok || !resuelta.url) return null;
         return pedirFoto(resuelta.url);
       }
@@ -568,6 +593,7 @@
     PANTALLAS,
     PAUSA_MS,
     REINTENTOS,
+    MAX_BYTES_FOTO,
     TEXTO_PREPARANDO,
     SIN_GRUPO,
     SIN_GRUPO_EN_LISTA,

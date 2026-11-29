@@ -417,3 +417,20 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   la sesión a caducado y que vuelva a intentarlo. El pdf debe de descargarse
   solo al terminar». Cierra A1 (sin PDF parcial; aviso reformulado) y A2
   (descarga automática al terminar, ya era así).
+- **L46** Revisión nativa de T6 `review-ded989ccbdd70411` (rango `41f0e1b..2b8ee6e`)
+  aprobada; avisos pendientes: R3-001 (fallo de red en la lista rechaza en vez
+  de devolver error estructurado), R3-002 (fallo de un detalle opcional vacía
+  todo el alumno en vez de degradar), R3-003 (Cancelar no corta la
+  compilación), R3-004 (sin test del mapeo de direcciones de la página).
+  Prueba en vivo del propietario: «Generar PDF» salía siempre desactivado
+  porque la fila de Inicio (`alumnado-vista.js`) no llevaba `grupo`/`materia`;
+  corregido con test del camino completo.
+- **L47** (verbatim, prueba en vivo): «La foto no sale en el documento / Por otro
+  lado cada sección debe de diferenciarse mejor, se usa el mismo tipo de texto
+  para Datos personales que para el campo Edad / En los datos académicos en el
+  apartado de Centro sale vacío, en Estudios sale el centro, Especialidad sale
+  vacía y en Estado salen los Estudios». Causa del desplazamiento (cabeceras de
+  la captura 5): la tabla es Seleccionar (checkbox) | Centro | Estudios |
+  Estado; el adaptador leía por posición 0/1/2. La especialidad dependía de
+  reconocer ciclo/bachillerato en Estudios. Foto: src real anonimizado en las
+  capturas; HAY_FOTO=S.

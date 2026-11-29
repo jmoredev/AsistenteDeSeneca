@@ -145,8 +145,7 @@
   // --- Partes puras: las mismas corren en el panel y en los tests de Node ---
 
   // Base64 -> bytes, sin depender de la página (sirve en Node y en el panel).
-  function bytesDeBase64(texto) {
-    const limpio = typeof texto === "string" ? texto : "";
+  function bytesDeBase64(texto) {    const limpio = typeof texto === "string" ? texto : "";
     if (limpio === "") return new Uint8Array(0);
     if (typeof atob === "function") {
       const binario = atob(limpio);
@@ -155,6 +154,39 @@
       return bytes;
     }
     return new Uint8Array(Buffer.from(limpio, "base64"));
+  }
+
+  // Formato de una imagen por su firma (los primeros bytes): Séneca no siempre
+  // dice el tipo correcto —a veces contesta `application/octet-stream` o nada—,
+  // así que los bytes son la última palabra (L47). Devuelve «JPEG», «PNG»,
+  // «GIF», «WebP» o «» si no es ninguna de las imágenes que sabemos leer.
+  function tipoDeImagen(bytes) {
+    if (!(bytes instanceof Uint8Array)) return "";
+    const datos = bytes;
+    if (datos.length >= 3 && datos[0] === 0xff && datos[1] === 0xd8 && datos[2] === 0xff) return "JPEG";
+    if (
+      datos.length >= 8 &&
+      datos[0] === 0x89 &&
+      datos[1] === 0x50 &&
+      datos[2] === 0x4e &&
+      datos[3] === 0x47 &&
+      datos[4] === 0x0d &&
+      datos[5] === 0x0a &&
+      datos[6] === 0x1a &&
+      datos[7] === 0x0a
+    ) {
+      return "PNG";
+    }
+    if (datos.length >= 6) {
+      const cabecera = String.fromCharCode(datos[0], datos[1], datos[2], datos[3], datos[4], datos[5]);
+      if (cabecera === "GIF87a" || cabecera === "GIF89a") return "GIF";
+    }
+    if (datos.length >= 12) {
+      const riff = String.fromCharCode(datos[0], datos[1], datos[2], datos[3]);
+      const formato = String.fromCharCode(datos[8], datos[9], datos[10], datos[11]);
+      if (riff === "RIFF" && formato === "WEBP") return "WebP";
+    }
+    return "";
   }
 
   // Bytes -> base64 dentro de la función inyectada (no ve este módulo).
@@ -467,6 +499,7 @@
     leerBytes,
     pedirBytes,
     bytesDeBase64,
+    tipoDeImagen,
     vistaIntacta,
     localizarEnlace,
   };
