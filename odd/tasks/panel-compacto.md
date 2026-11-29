@@ -59,7 +59,7 @@ piden los requisitos. Maquetas primero; código solo con la dirección elegida.
 | ID | Spec | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 | S1-S4 | maquetas en `design/textos-compactos/` (gentle-design); elección del propietario | 36deffe · elegida la 01 (L4) |
-| T2 | S2-S5 | implementar la dirección elegida: textos, orden, pantalla «¿Qué incluye?», tests y `design/system.md` §4 | pendiente |
+| T2 | S2-S5 | implementar la dirección elegida: textos, orden, pantalla «¿Qué incluye?», tests y `design/system.md` §4 | a5bcb27 (L5) |
 | T3 | S1 | prueba en vivo del propietario | pendiente |
 
 ## Log
@@ -95,3 +95,11 @@ piden los requisitos. Maquetas primero; código solo con la dirección elegida.
 - **L4** Elección del propietario: «01 · Enlace bajo el botón (recomendada)».
   Elegida `01-enlace-bajo-boton.html`; `02-resumen-por-apartados.html` y
   `03-ayuda-en-cabecera.html` quedan como alternativas. Traspaso a T2 (S5).
+- **L5** T2 en `a5bcb27` (worker, test primero: 13 tests en rojo antes de
+  implementar; 282/282 al final, comprobado también por el orquestador). Textos de
+  S5 byte-exactos; pantalla nueva `que-incluye` en `navegacion.js`; `.privacidad`
+  (filete `--linea`) y `.lista` en `popup.css`; §4 y §7 de `design/system.md`
+  con la acción primero. La aserción de privacidad pasa de `/no se envían/` a
+  `/se envían/` porque S5 dice «ni se envían». Evaluación: riesgo medio,
+  revisión nativa no debida. Falta la prueba en vivo (T3); el retorno del foco
+  al enlace no se prueba en un navegador real.
