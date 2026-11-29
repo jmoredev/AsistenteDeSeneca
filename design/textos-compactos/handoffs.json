@@ -3,13 +3,13 @@
   "chosen": "01-enlace-bajo-boton.html",
   "handoffs": {
     "01-enlace-bajo-boton.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-11-29T17:26:09.201Z",
       "startedAt": "2026-11-29T17:26:14.459Z",
-      "implementedAt": null,
+      "implementedAt": "2026-11-29T17:35:26.759Z",
       "feature": "odd/tasks/panel-compacto.md",
-      "note": "T2 de odd/tasks/panel-compacto.md"
+      "note": "a5bcb27 · 282/282 tests · falta prueba en vivo"
     }
   }
 }

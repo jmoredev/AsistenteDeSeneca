@@ -60,7 +60,7 @@ piden los requisitos. Maquetas primero; código solo con la dirección elegida.
 | --- | --- | --- | --- |
 | T1 | S1-S4 | maquetas en `design/textos-compactos/` (gentle-design); elección del propietario | 36deffe · elegida la 01 (L4) |
 | T2 | S2-S5 | implementar la dirección elegida: textos, orden, pantalla «¿Qué incluye?», tests y `design/system.md` §4 | a5bcb27 (L5) |
-| T3 | S1 | prueba en vivo del propietario | pendiente |
+| T3 | S1 | prueba en vivo del propietario | superada (L6) |
 
 ## Log
 
@@ -103,3 +103,5 @@ piden los requisitos. Maquetas primero; código solo con la dirección elegida.
   `/se envían/` porque S5 dice «ni se envían». Evaluación: riesgo medio,
   revisión nativa no debida. Falta la prueba en vivo (T3); el retorno del foco
   al enlace no se prueba en un navegador real.
+- **L6** Prueba en vivo del propietario (verbatim): «Está todo perfecto». T3
+  superada; feature cerrada a falta de PR (stacked sobre `informe-inicial`).
