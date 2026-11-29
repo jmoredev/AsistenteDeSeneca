@@ -4,13 +4,20 @@
 // carga inicial de datos (S7 y D13) y utilidades. Nada sale del navegador: la
 // carga lee Séneca en segundo plano (seneca/peticion.js) y su resultado se
 // guarda solo en `chrome.storage.local`, nunca se sincroniza ni se envía.
+//
+// El panel navega por pantallas (S1 de odd/tasks/informe-inicial.md): Inicio
+// (raíz, con los grupos), Grupo e «Informe inicial», con una cabecera fija
+// «← Volver» y el título como ubicación (dirección 01, L8). La pila vive en
+// navegacion.js y los textos en pantallas.js, ambos puros y probados en Node;
+// aquí solo se pinta y se conectan los botones.
 
 // La detección del host y la lectura de la pestaña viven en sitio-seneca.js:
 // solo `seneca.juntadeandalucia.es`, y sin errores sin capturar si la consulta
 // de pestañas falla (T9).
 
-// Almacenamiento local de la propia extensión (RP-04, D13): solo la clave de
-// la carga inicial, borrable con «Olvidar todo» (RP-08).
+// Almacenamiento local de la propia extensión (RP-04, D13): la carga inicial y
+// el ajuste de tamaño de texto (RU-06), las dos claves de almacen-local.js,
+// borrables con «Olvidar todo» (RP-08).
 const Almacen = {
   async leer() {
     const guardado = await chrome.storage.local.get(CargaInicial.CLAVE);
@@ -20,13 +27,30 @@ const Almacen = {
     await chrome.storage.local.set({ [CargaInicial.CLAVE]: carga });
   },
   async borrar() {
-    await chrome.storage.local.remove(CargaInicial.CLAVE);
+    // Una sola función borra todas las claves: «Olvidar todo» no deja nada.
+    await AlmacenLocal.borrarTodo(chrome.storage.local);
+  },
+  async leerPreferencia() {
+    const guardado = await chrome.storage.local.get(PreferenciaTexto.CLAVE);
+    return guardado ? guardado[PreferenciaTexto.CLAVE] : null;
+  },
+  async guardarPreferencia(valor) {
+    await chrome.storage.local.set({ [PreferenciaTexto.CLAVE]: valor });
   },
 };
+
+// El tamaño del texto es una preferencia del panel, no de Séneca: se aplica
+// antes de saber si la pestaña es de Séneca (RU-06).
+async function aplicarTamanoGuardado() {
+  const tamano = await PreferenciaTexto.leer({ leer: Almacen.leerPreferencia });
+  document.documentElement.style.fontSize = PreferenciaTexto.raizDe(tamano);
+  return tamano;
+}
 
 async function main() {
   const estado = document.getElementById("estado");
   const aviso = document.getElementById("aviso");
+  const tamanoGuardado = await aplicarTamanoGuardado();
 
   // `chrome.tabs.query` puede fallar o no traer pestaña o dirección: se
   // explica en español en vez de dejar un error sin capturar (T9, RF-24).
@@ -52,7 +76,7 @@ async function main() {
   // El diagnóstico se conecta antes de leer el almacén y no depende de la
   // carga inicial: su salida es la misma que antes (T7, T10).
   conectarDiagnostico(tab);
-  const panel = conectarCarga(tab);
+  const panel = conectarPanel(tab, tamanoGuardado);
   await panel.iniciar();
 }
 
@@ -71,44 +95,195 @@ function conectarDiagnostico(tab) {
   });
 }
 
-// Carga inicial (S7) y utilidades. La petición a Séneca se sigue haciendo con
-// `SenecaPeticion.obtenerPantalla`, en serie y solo al cargar o actualizar.
-function conectarCarga(tab) {
+// Carga inicial (S7), pantallas (S1) y utilidades. La petición a Séneca se
+// sigue haciendo con `SenecaPeticion.obtenerPantalla`, en serie y solo al
+// cargar o actualizar.
+function conectarPanel(tab, tamanoGuardado) {
   const dom = {
+    // Cabecera fija de las pantallas que no son la raíz.
+    cabecera: document.getElementById("cabecera"),
+    volver: document.getElementById("volver"),
+    cabeceraTitulo: document.getElementById("cabecera-titulo"),
+
+    // Inicio.
+    pantallaInicio: document.getElementById("pantalla-inicio"),
+    inicioTitulo: document.getElementById("inicio-titulo"),
+    inicioTitulo: document.getElementById("inicio-titulo"),
     progreso: document.getElementById("carga-progreso"),
     fallos: document.getElementById("carga-fallos"),
     mensaje: document.getElementById("carga-mensaje"),
     primerUso: document.getElementById("primer-uso"),
+    primerUsoTitulo: document.getElementById("primer-uso-titulo"),
+    primerUsoExplicacion: document.getElementById("primer-uso-explicacion"),
     cargar: document.getElementById("cargar-datos"),
-    menu: document.getElementById("menu"),
+    inicioDatos: document.getElementById("inicio-datos"),
     fecha: document.getElementById("carga-fecha"),
+    gruposTitulo: document.getElementById("inicio-grupos-titulo"),
+    ayuda: document.getElementById("inicio-ayuda"),
+    avisos: document.getElementById("alumnado-avisos"),
+    error: document.getElementById("alumnado-error"),
+    lista: document.getElementById("alumnado-lista"),
+    vacio: document.getElementById("alumnado-vacio"),
+    confirmacion: document.getElementById("olvidar-confirmacion"),
+    pregunta: document.getElementById("olvidar-pregunta"),
+    confirmar: document.getElementById("olvidar-confirmar"),
+    cancelar: document.getElementById("olvidar-cancelar"),
+    utilidades: document.getElementById("inicio-utilidades"),
     actualizar: document.getElementById("actualizar-datos"),
     actualizarEtiqueta: document.getElementById("actualizar-datos-etiqueta"),
     olvidar: document.getElementById("olvidar-todo"),
     olvidarEtiqueta: document.getElementById("olvidar-todo-etiqueta"),
     olvidarPrimerUso: document.getElementById("olvidar-todo-primer-uso"),
-    alumnado: document.getElementById("alumnado"),
-    avisos: document.getElementById("alumnado-avisos"),
-    error: document.getElementById("alumnado-error"),
-    lista: document.getElementById("alumnado-lista"),
-    vacio: document.getElementById("alumnado-vacio"),
-    seleccion: document.getElementById("alumnado-seleccion"),
+    olvidarPrimerUsoEtiqueta: document.getElementById("olvidar-todo-primer-uso-etiqueta"),
+    tamano: {
+      normal: document.getElementById("tamano-normal"),
+      grande: document.getElementById("tamano-grande"),
+      "muy-grande": document.getElementById("tamano-muy-grande"),
+    },
+    tamanoAviso: document.getElementById("tamano-aviso"),
+
+    // Pantalla del grupo.
+    pantallaGrupo: document.getElementById("pantalla-grupo"),
+    grupoCuenta: document.getElementById("grupo-cuenta"),
+    informeInicial: document.getElementById("informe-inicial"),
+    informeInicialEtiqueta: document.getElementById("informe-inicial-etiqueta"),
+    informeInicialNota: document.getElementById("informe-inicial-nota"),
+    grupoDesde: document.getElementById("grupo-desde"),
+    boletinNotas: document.getElementById("boletin-notas"),
+    boletinNotasEtiqueta: document.getElementById("boletin-notas-etiqueta"),
+    boletinNotasNota: document.getElementById("boletin-notas-nota"),
+    listadoFaltas: document.getElementById("listado-faltas"),
+    listadoFaltasEtiqueta: document.getElementById("listado-faltas-etiqueta"),
+    listadoFaltasNota: document.getElementById("listado-faltas-nota"),
+    grupoFuturas: document.getElementById("grupo-futuras"),
+    grupoPrivacidad: document.getElementById("grupo-privacidad"),
+
+    // Pantalla «Informe inicial».
+    pantallaInforme: document.getElementById("pantalla-informe"),
+    informeExplicacion: document.getElementById("informe-explicacion"),
+    informePrivacidad: document.getElementById("informe-privacidad"),
+    generarPdf: document.getElementById("generar-pdf"),
+    generarPdfEtiqueta: document.getElementById("generar-pdf-etiqueta"),
+    generarPdfNota: document.getElementById("generar-pdf-nota"),
   };
 
+  // Una sección por pantalla, para no repetir la lista en cada pintado.
+  const pantallas = {
+    inicio: dom.pantallaInicio,
+    grupo: dom.pantallaGrupo,
+    "informe-inicial": dom.pantallaInforme,
+  };
+
+  let navegacion = Navegacion.crear(); // pila de pantallas (navegacion.js)
   let carga = null; // última carga guardada (o null si no hay ninguna útil)
   let progreso = []; // estado de cada elemento mientras se carga
-  let vista = null; // lo último pintado en Alumnado
-  let elegido = ""; // selección en memoria, sin almacenamiento
-  let ocupado = false; // hay una carga en marcha
+  let vista = null; // lo último pintado en Inicio
+  let ocupado = false; // hay una carga o un borrado en marcha
   let errorGuardado = ""; // aviso si el navegador no dejó guardar
   let errorLectura = ""; // aviso si no se pudo leer lo guardado (S8.4)
   let lecturaFallida = false; // no se sabe qué hay guardado: no se escribe encima
   let conservada = false; // la última carga falló y se mantienen los datos anteriores
   let avisoConservada = ""; // qué falló y de cuándo son los datos que se mantienen
+  let confirmandoOlvidar = false; // «Olvidar todo» está pidiendo confirmación (RP-08)
+  let origenOlvidar = ""; // botón que abrió la confirmación, para devolverle el foco
+  let tamanoTexto = PreferenciaTexto.normalizar(tamanoGuardado); // RU-06
 
-  dom.cargar.textContent = CargaInicial.TEXTO_CARGAR;
-  dom.actualizarEtiqueta.textContent = CargaInicial.TEXTO_ACTUALIZAR;
-  dom.olvidarEtiqueta.textContent = CargaInicial.TEXTO_OLVIDAR;
+  dom.mensaje.hidden = true;
+  pintarTextosFijos();
+  aplicarTamanoTexto(tamanoTexto);
+
+  // Textos que no dependen de los datos, con los ayudantes ya probados.
+  function pintarTextosFijos() {
+    dom.primerUsoTitulo.textContent = CargaInicial.TITULO_PRIMER_USO;
+    dom.primerUsoExplicacion.textContent = CargaInicial.EXPLICACION_PRIMER_USO;
+    dom.cargar.textContent = CargaInicial.TEXTO_CARGAR;
+    dom.actualizarEtiqueta.textContent = CargaInicial.TEXTO_ACTUALIZAR;
+    dom.olvidarEtiqueta.textContent = CargaInicial.TEXTO_OLVIDAR;
+    dom.olvidarPrimerUsoEtiqueta.textContent = CargaInicial.TEXTO_OLVIDAR;
+
+    const textos = OlvidarConfirmacion.TEXTOS;
+    dom.pregunta.textContent = textos.pregunta;
+    dom.confirmar.textContent = textos.confirmar;
+    dom.cancelar.textContent = textos.cancelar;
+
+    dom.gruposTitulo.textContent = Pantallas.SECCION_GRUPOS;
+    dom.ayuda.textContent = Pantallas.AYUDA_GRUPOS;
+
+    pintarOpcionesDeGrupo();
+    const informe = Pantallas.vistaInformeInicial();
+    dom.informeExplicacion.textContent = informe.explicacion;
+    dom.informePrivacidad.textContent = informe.privacidad;
+    dom.generarPdfEtiqueta.textContent = informe.accion.etiqueta;
+    dom.generarPdfNota.textContent = informe.accion.motivo;
+    // T5 y T6 aún no existen: la acción se ve, pero no finge un resultado.
+    dom.generarPdf.disabled = !informe.accion.disponible;
+  }
+
+  // Opciones de la pantalla del grupo: la de hoy y las futuras con su motivo.
+  function pintarOpcionesDeGrupo() {
+    const porId = new Map(Pantallas.opcionesGrupo().map((opcion) => [opcion.id, opcion]));
+    const destinos = [
+      [dom.informeInicial, dom.informeInicialEtiqueta, dom.informeInicialNota, "informe-inicial"],
+      [dom.boletinNotas, dom.boletinNotasEtiqueta, dom.boletinNotasNota, "boletin-notas"],
+      [dom.listadoFaltas, dom.listadoFaltasEtiqueta, dom.listadoFaltasNota, "listado-faltas"],
+    ];
+    for (const [boton, etiqueta, nota, id] of destinos) {
+      const opcion = porId.get(id);
+      etiqueta.textContent = opcion.etiqueta;
+      // En un botón de 320 px la nota se abrevia, como pide el sistema (§4).
+      nota.textContent = opcion.disponible ? opcion.nota : Pantallas.NOTA_PROXIMAMENTE;
+      boton.disabled = !opcion.disponible;
+    }
+  }
+
+  // --- Pantallas y navegación (S1) ---
+
+  function pintarPantalla(opciones) {
+    const actual = Navegacion.actual(navegacion);
+    for (const [nombre, seccion] of Object.entries(pantallas)) {
+      seccion.hidden = nombre !== actual.pantalla;
+    }
+    const raiz = Navegacion.esRaiz(navegacion);
+    // En Inicio no hay «Volver»: es la raíz (§5).
+    dom.cabecera.hidden = raiz;
+    dom.cabeceraTitulo.textContent = raiz ? "" : Navegacion.titulo(navegacion);
+    // Al cambiar de pantalla el foco va al título, para que el lector de
+    // pantalla anuncie dónde estamos (§9).
+    if (!raiz && opciones && opciones.foco) dom.cabeceraTitulo.focus();
+  }
+
+  function irA(pantalla, datos) {
+    if (ocupado) return;
+    const activo = document.activeElement;
+    const origen = (datos && datos.origen) || (activo && activo.id) || "";
+    navegacion = Navegacion.ir(navegacion, {
+      pantalla,
+      grupo: (datos && datos.grupo) || "",
+      origen,
+    });
+    pintarPantalla({ foco: true });
+  }
+
+  // «Volver» nunca se oculta ni se deshabilita y sube un solo paso (§5).
+  function volver() {
+    const resultado = Navegacion.volver(navegacion);
+    if (!resultado.desde) return;
+    navegacion = resultado.estado;
+    pintarPantalla();
+    enfocar(resultado.desde.origen);
+  }
+
+  // Devuelve el foco al elemento que abrió la pantalla y, si ya no existe,
+  // al título de la pantalla en la que estamos.
+  function enfocar(id) {
+    const elemento = id ? document.getElementById(id) : null;
+    if (elemento && typeof elemento.focus === "function" && !elemento.hidden) {
+      elemento.focus();
+      return;
+    }
+    if (Navegacion.esRaiz(navegacion)) dom.inicioTitulo.focus();
+    else dom.cabeceraTitulo.focus();
+  }
 
   // --- Carga inicial ---
 
@@ -135,15 +310,16 @@ function conectarCarga(tab) {
   function pintarCarga() {
     const completa = CargaInicial.estaCompleta(carga);
     dom.primerUso.hidden = completa;
-    dom.menu.hidden = !completa;
-    // «Olvidar todo» (RP-08) se ofrece también en «Preparar la extensión» en
-    // cuanto haya algo guardado, aunque la carga esté incompleta o sea de otra
-    // versión del formato (T9). Si no se pudo leer el almacén también se
-    // ofrece: borrar nunca sobrescribe lo que hay guardado (S8.4).
-    dom.olvidarPrimerUso.hidden = !CargaInicial.hayDatosQueOlvidar(carga) && !lecturaFallida;
+    // Inicio: los grupos sustituyen a «Preparar la extensión» (S2, RU-02).
+    dom.inicioDatos.hidden = !completa;
+    dom.utilidades.hidden = !completa;
 
     if (completa) {
       dom.fecha.textContent = CargaInicial.textoCargadoEl(carga.cargadoEl);
+      vista = AlumnadoVista.vistaDesdeCarga(carga);
+    } else {
+      dom.fecha.textContent = "";
+      vista = null;
     }
 
     // Qué falló (o si el navegador no dejó guardar), para poder reintentar.
@@ -152,10 +328,10 @@ function conectarCarga(tab) {
     dom.fallos.textContent = partes.join(" ");
     dom.fallos.hidden = partes.length === 0;
     dom.cargar.textContent = fallos.length === 0 ? CargaInicial.TEXTO_CARGAR : CargaInicial.TEXTO_REINTENTAR;
-    // Con los datos anteriores conservados el menú sigue visible: se ofrece
-    // «Reintentar» aquí, porque «Cargar datos» está en «Preparar la extensión».
 
     pintarProgreso();
+    pintarAlumnado();
+    pintarConfirmacion();
   }
 
   async function cargarDatos() {
@@ -218,45 +394,92 @@ function conectarCarga(tab) {
     // panel lo dice como siempre.
     if (sinCarga && !conservada) errorGuardado = CargaInicial.MENSAJE_SIN_CARGA;
 
-    // Con la carga completa el progreso deja paso al menú.
+    // Con la carga completa el progreso deja paso a los grupos.
     if (CargaInicial.estaCompleta(carga)) progreso = [];
 
     ocupado = false;
     bloquear(false);
     pintarCarga();
 
-    if (CargaInicial.estaCompleta(carga)) dom.alumnado.focus();
+    // Los datos nuevos se leen en Inicio, así que la pila vuelve a la raíz.
+    navegacion = Navegacion.crear();
+    pintarPantalla();
+    if (CargaInicial.estaCompleta(carga)) enfocarPrimerGrupo();
     else dom.cargar.focus();
   }
 
-  async function olvidarTodo() {
+  function enfocarPrimerGrupo() {
+    const primera = dom.lista.querySelector("button.fila-grupo");
+    if (primera) primera.focus();
+    else dom.actualizar.focus();
+  }
+
+  // --- «Olvidar todo» con confirmación (RP-08) ---
+
+  function pintarConfirmacion() {
+    const hayQueOlvidar = CargaInicial.hayDatosQueOlvidar(carga) || lecturaFallida;
+    dom.confirmacion.hidden = !confirmandoOlvidar;
+    // Al pedir confirmación, los dos botones que la abren desaparecen.
+    dom.olvidar.hidden = confirmandoOlvidar;
+    dom.olvidarPrimerUso.hidden = confirmandoOlvidar || !hayQueOlvidar;
+    dom.actualizar.disabled = ocupado || lecturaFallida || confirmandoOlvidar;
+  }
+
+  function pedirOlvidar(origen) {
     if (ocupado) return;
+    origenOlvidar = origen;
+    confirmandoOlvidar = OlvidarConfirmacion.pedir().confirmando;
+    pintarConfirmacion();
+    dom.confirmar.focus();
+  }
+
+  function cancelarOlvidar() {
+    confirmandoOlvidar = OlvidarConfirmacion.estadoInicial().confirmando;
+    pintarConfirmacion();
+    enfocar(origenOlvidar);
+  }
+
+  async function confirmarOlvidar() {
+    if (ocupado) return;
+    confirmandoOlvidar = false;
+    await olvidarTodo();
+  }
+
+  async function olvidarTodo() {
     ocupado = true;
     bloquear(true);
     try {
-      const resultado = await CargaInicial.olvidar({ borrar: Almacen.borrar });
-      carga = resultado.carga;
-      elegido = resultado.seleccion;
-      vista = null;
-      progreso = [];
-      errorGuardado = "";
-      conservada = false;
-      avisoConservada = "";
-      // Tras borrar de verdad ya no hay nada que proteja el guardado de la
-      // lectura fallida: se vuelve a poder cargar (S8.4).
-      lecturaFallida = false;
-      errorLectura = "";
+      const resultado = await OlvidarConfirmacion.resolver({
+        accion: "confirmar",
+        carga,
+        borrar: Almacen.borrar,
+      });
+      if (resultado.borrado) {
+        carga = resultado.carga;
+        vista = null;
+        progreso = [];
+        errorGuardado = "";
+        conservada = false;
+        avisoConservada = "";
+        // Tras borrar de verdad ya no hay nada que proteja el guardado de la
+        // lectura fallida: se vuelve a poder cargar (S8.4).
+        lecturaFallida = false;
+        errorLectura = "";
+        // El borrado se llevó también el ajuste de tamaño: vuelve a Normal.
+        aplicarTamanoTexto(PreferenciaTexto.POR_DEFECTO);
+        dom.tamanoAviso.hidden = true;
+        dom.tamanoAviso.textContent = "";
+        navegacion = Navegacion.crear();
+      }
       dom.mensaje.textContent = resultado.mensaje;
-      dom.mensaje.hidden = false;
-      reiniciarAlumnado();
-    } catch (e) {
-      dom.mensaje.textContent = CargaInicial.MENSAJE_SIN_BORRAR;
-      dom.mensaje.hidden = false;
+      dom.mensaje.hidden = resultado.mensaje === "";
     } finally {
       ocupado = false;
       bloquear(false);
       pintarCarga();
+      pintarPantalla();
       if (!CargaInicial.estaCompleta(carga)) dom.cargar.focus();
+      else enfocarPrimerGrupo();
     }
   }
 
@@ -268,24 +491,21 @@ function conectarCarga(tab) {
     dom.actualizar.disabled = si || lecturaFallida;
     dom.olvidar.disabled = si;
     dom.olvidarPrimerUso.disabled = si;
-    dom.alumnado.disabled = si;
+    dom.confirmar.disabled = si;
+    dom.cancelar.disabled = si;
   }
 
-  // --- Alumnado: lee los grupos de la carga guardada, sin pedir a Séneca ---
-
-  function pintarSeleccion() {
-    dom.seleccion.hidden = elegido === "";
-    dom.seleccion.textContent = elegido === "" ? "" : AlumnadoVista.textoSeleccion(elegido);
-  }
+  // --- Inicio: los grupos de la carga guardada, sin pedir nada a Séneca ---
 
   function pintarLista() {
     dom.lista.textContent = "";
     if (!vista) return;
-    for (const grupo of vista.grupos) {
-      const opcion = document.createElement("button");
-      opcion.type = "button";
-      opcion.className = "grupo";
-      opcion.setAttribute("aria-pressed", String(grupo.etiqueta === elegido));
+    vista.grupos.forEach((grupo, indice) => {
+      const fila = document.createElement("button");
+      fila.type = "button";
+      fila.className = "fila-grupo";
+      // Id propio para que «Volver» devuelva el foco a esta fila (§9).
+      fila.id = `grupo-${indice}`;
 
       const etiqueta = document.createElement("span");
       etiqueta.className = "grupo-etiqueta";
@@ -295,16 +515,10 @@ function conectarCarga(tab) {
       cuenta.className = "grupo-alumnos";
       cuenta.textContent = grupo.textoAlumnos;
 
-      opcion.append(etiqueta, cuenta);
-      opcion.addEventListener("click", () => {
-        elegido = grupo.etiqueta;
-        for (const otra of dom.lista.querySelectorAll("button.grupo")) {
-          otra.setAttribute("aria-pressed", String(otra === opcion));
-        }
-        pintarSeleccion();
-      });
-      dom.lista.append(opcion);
-    }
+      fila.append(etiqueta, cuenta);
+      fila.addEventListener("click", () => abrirGrupo(grupo, fila.id));
+      dom.lista.append(fila);
+    });
   }
 
   function pintarAlumnado() {
@@ -326,29 +540,71 @@ function conectarCarga(tab) {
 
     pintarLista();
     dom.lista.hidden = !vista || vista.grupos.length === 0;
-    pintarSeleccion();
   }
 
   function reiniciarAlumnado() {
     vista = null;
-    elegido = "";
     pintarAlumnado();
   }
 
-  function abrirAlumnado() {
+  function abrirGrupo(grupo, origen) {
     if (ocupado) return;
-    // Sin petición a Séneca: los grupos ya están en la carga guardada (S7).
-    vista = AlumnadoVista.vistaDesdeCarga(carga);
-    pintarAlumnado();
-    const primera = dom.lista.querySelector("button.grupo");
-    if (primera) primera.focus();
+    const modelo = Pantallas.vistaGrupo(grupo);
+    dom.grupoCuenta.textContent = modelo.cuenta;
+    dom.grupoDesde.textContent = modelo.notaDesde;
+    dom.grupoFuturas.textContent = modelo.notaFuturas;
+    dom.grupoPrivacidad.textContent = modelo.privacidad;
+    irA("grupo", { grupo: modelo.titulo, origen });
+  }
+
+  function abrirInformeInicial() {
+    irA("informe-inicial", { origen: dom.informeInicial.id });
+  }
+
+  // --- Tamaño del texto (RU-06) ---
+
+  function aplicarTamanoTexto(id) {
+    tamanoTexto = PreferenciaTexto.normalizar(id);
+    // Solo cambia la raíz: todo el panel está en rem (§11).
+    document.documentElement.style.fontSize = PreferenciaTexto.raizDe(tamanoTexto);
+    for (const [clave, boton] of Object.entries(dom.tamano)) {
+      boton.textContent = PreferenciaTexto.etiquetaDe(clave);
+      boton.setAttribute("aria-pressed", String(clave === tamanoTexto));
+    }
+  }
+
+  async function elegirTamano(id) {
+    const resultado = await PreferenciaTexto.guardar(id, { guardar: Almacen.guardarPreferencia });
+    aplicarTamanoTexto(resultado.valor);
+    dom.tamanoAviso.textContent = resultado.guardado ? "" : PreferenciaTexto.MENSAJE_SIN_GUARDAR;
+    dom.tamanoAviso.hidden = resultado.guardado;
   }
 
   dom.cargar.addEventListener("click", cargarDatos);
   dom.actualizar.addEventListener("click", cargarDatos);
-  dom.olvidar.addEventListener("click", olvidarTodo);
-  dom.olvidarPrimerUso.addEventListener("click", olvidarTodo);
-  dom.alumnado.addEventListener("click", abrirAlumnado);
+  dom.olvidar.addEventListener("click", () => pedirOlvidar(dom.olvidar.id));
+  dom.olvidarPrimerUso.addEventListener("click", () => pedirOlvidar(dom.olvidarPrimerUso.id));
+  dom.confirmar.addEventListener("click", confirmarOlvidar);
+  dom.cancelar.addEventListener("click", cancelarOlvidar);
+  dom.volver.addEventListener("click", volver);
+  dom.informeInicial.addEventListener("click", abrirInformeInicial);
+  for (const [clave, boton] of Object.entries(dom.tamano)) {
+    boton.addEventListener("click", () => elegirTamano(clave));
+  }
+  // Escape también vuelve un paso (y cancela la confirmación): teclado completo
+  // sin ratón (§9).
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    if (confirmandoOlvidar) {
+      evento.preventDefault();
+      cancelarOlvidar();
+      return;
+    }
+    if (!Navegacion.esRaiz(navegacion)) {
+      evento.preventDefault();
+      volver();
+    }
+  });
 
   return {
     async iniciar() {
@@ -360,6 +616,7 @@ function conectarCarga(tab) {
       errorLectura = leida.mensaje;
       bloquear(false);
       pintarCarga();
+      pintarPantalla();
     },
   };
 }

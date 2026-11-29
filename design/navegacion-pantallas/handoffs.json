@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-cabecera-volver.html",
+  "handoffs": {
+    "01-cabecera-volver.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-11-27T10:56:34.352Z",
+      "startedAt": "2026-11-27T10:56:48.377Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/informe-inicial.md",
+      "note": "T2: implementando la navegación por pantallas en la extensión (rama informe-inicial)."
+    }
+  }
+}

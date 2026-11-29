@@ -7,7 +7,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { VACIO, SIN_CARGA, vistaDeGrupos, vistaDesdeCarga, textoSeleccion } = require("./alumnado-vista.js");
+const { VACIO, SIN_CARGA, vistaDeGrupos, vistaDesdeCarga } = require("./alumnado-vista.js");
 
 test("la lista sale en el orden de la tabla con su etiqueta y su número de alumnos (S1)", () => {
   const vista = vistaDeGrupos({
@@ -55,13 +55,6 @@ test("un error del adaptador se muestra como mensaje, sin lista (RU-04, RF-24)",
     grupos: [],
     vacio: "",
   });
-});
-
-test("el texto de la selección avisa de que las opciones de informes llegarán pronto (S1)", () => {
-  assert.equal(
-    textoSeleccion("1ESOA - MATE1"),
-    "Seleccionado: 1ESOA - MATE1. Las opciones de informes llegarán pronto."
-  );
 });
 
 test("sin grupos se explica en español y se nombra la pantalla de Séneca (S1)", () => {

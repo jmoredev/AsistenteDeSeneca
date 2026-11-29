@@ -1,18 +1,60 @@
-/* Accessible, large-type panel. WCAG AA contrast (RU-03). */
+/* Panel de la extensión: pantallas con «Volver» según design/system.md y la
+   maqueta elegida (design/navegacion-pantallas/01-cabecera-volver.html, L8).
+   Todo el texto, el espacio y los objetivos van en rem para que el ajuste de
+   tamaño (RU-06) escale a la vez, salvo el ancho del panel, que es fijo (§11,
+   §12). Sin sombras: la jerarquía se hace con borde, color y espacio. */
 
 :root {
   --fondo: #ffffff;
   --texto: #1a1a1a;
   --texto-suave: #444444;
   --acento: #1d4e89;
+  --acento-hover: #173f6f;
+  --superficie: #f4f6f9;
+  --tenue: #eef2f8;
+  --linea: #c8d0dc;
+  --borde-control: #6b7a8d;
   --error: #8a1c1c;
   --error-fondo: #fdecec;
-  --borde: #c8d0dc;
+  --aviso-fondo: #fff3cd;
+  --aviso-borde: #8a6d00;
+  --deshabilitado-texto: #4a4a4a;
+  --deshabilitado-fondo: #ececec;
+  --deshabilitado-borde: #7a7a7a;
+  --foco: #0b3d6b;
+
+  --fuente-xs: 0.875rem;
+  --fuente-sm: 1rem;
+  --fuente-md: 1.125rem;
+  --fuente-lg: 1.375rem;
+  --fuente-xl: 1.625rem;
+
+  --esp-4: 0.25rem;
+  --esp-8: 0.5rem;
+  --esp-12: 0.75rem;
+  --esp-16: 1rem;
+  --esp-24: 1.5rem;
+  --esp-32: 2rem;
+
+  --radio-control: 0.5rem;
+  --radio-bloque: 0.375rem;
+  --grosor-control: 2px;
+  --objetivo-min: 2.75rem;
+  --objetivo-secundario: 3rem;
+  --objetivo-primario: 3.5rem;
+  --objetivo-fila: 4.25rem;
+  --separacion-objetivos: 0.5rem;
+  --movimiento: 120ms;
+
+  /* El ancho del panel no cambia con el tamaño del texto (§11). */
+  --ancho-panel: 320px;
+  --alto-panel-max: 580px;
 }
 
-:focus-visible {
-  outline: 3px solid #0b3d6b;
-  outline-offset: 2px;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 /* Class rules below set `display`; without this, elements with the
@@ -21,101 +63,300 @@
   display: none !important;
 }
 
+/* El foco se ve siempre: anillo de 3 px con 2 px de hueco blanco para que no
+   toque un relleno azul (§9). */
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--fondo);
+}
+
 body {
-  font-family: system-ui, "Segoe UI", Arial, sans-serif;
-  background: var(--fondo);
-  color: var(--texto);
-  width: 320px;
+  width: var(--ancho-panel);
   margin: 0;
-  padding: 12px;
-  font-size: 105%;
-  line-height: 1.45;
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  font-size: var(--fuente-md);
+  line-height: 1.55;
+  color: var(--texto);
+  background: var(--fondo);
 }
 
-h1 {
-  font-size: 1.15rem;
-  margin: 0 0 4px;
+/* Alto natural hasta 580 px: por encima se desplaza solo el cuerpo y la
+   cabecera con «Volver» y el pie legal quedan fijos (§12). */
+#panel {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--alto-panel-max);
 }
 
-h2 {
-  font-size: 1.05rem;
-  margin: 12px 0 4px;
-  color: var(--acento);
+/* --- Cabecera fija de las pantallas que no son Inicio (§5) --- */
+
+.cabecera {
+  flex: 0 0 auto;
+  padding: var(--esp-12);
+  border-bottom: 1px solid var(--linea);
+  background: var(--fondo);
 }
 
-h3 {
-  font-size: 1rem;
-  margin: 8px 0 4px;
-  color: var(--texto-suave);
+.cabecera .volver {
+  margin-bottom: var(--esp-8);
 }
 
-#estado {
-  margin: 0 0 8px;
-  color: var(--texto-suave);
+.titulo-pantalla {
+  margin: 0;
+  font-size: var(--fuente-lg);
+  line-height: 1.3;
+  font-weight: 700;
 }
 
-.aviso {
-  background: #fff3cd;
-  border: 1px solid #b08d00;
-  border-radius: 6px;
-  padding: 8px;
-}
-
-.tarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  text-align: left;
-  font-size: 1rem;
-  padding: 10px 12px;
-  margin: 4px 0;
-  border: 2px solid var(--acento);
-  border-radius: 8px;
-  background: var(--acento);
-  color: #ffffff;
-  cursor: pointer;
-}
-
-.tarea:disabled {
-  background: #e9e9e9;
-  color: #555555;
-  border-color: #999999;
-  cursor: not-allowed;
-}
-
-.tarea .nota {
-  display: block;
-  font-size: 0.85rem;
-  color: inherit;
-  opacity: 0.9;
-  margin-top: 2px;
-}
-
-.diagnostico {
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 0.8rem;
-  background: #f4f6f9;
-  border: 1px solid #c8d0dc;
-  border-radius: 6px;
-  padding: 8px;
-  max-height: 320px;
+.cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--esp-12);
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
-/* Selector «Grupo - Materia» (T5, S1) y carga inicial (T10, S7) */
+footer {
+  flex: 0 0 auto;
+  padding: var(--esp-8) var(--esp-12);
+  border-top: 1px solid var(--linea);
+}
+
+footer p {
+  margin: 0;
+  font-size: var(--fuente-xs);
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+/* --- Texto --- */
+
+.nombre-herramienta {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--fuente-xl);
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.seccion {
+  margin: var(--esp-24) 0 var(--esp-8);
+  font-size: var(--fuente-md);
+  font-weight: 600;
+}
+
+.sub {
+  margin: 0 0 var(--esp-8);
+  font-size: var(--fuente-sm);
+  color: var(--texto-suave);
+}
+
+.nota {
+  margin: 0 0 var(--esp-8);
+  font-size: var(--fuente-sm);
+  color: var(--texto-suave);
+}
+
+.explicacion {
+  margin: 0 0 var(--esp-16);
+}
+
+.fecha {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--fuente-xs);
+  color: var(--texto-suave);
+}
+
+.vacio {
+  margin: 0 0 var(--esp-8);
+  font-size: var(--fuente-sm);
+  color: var(--texto-suave);
+}
+
+.nota-boton {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fuente-sm);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* --- Controles: una acción principal por pantalla (§4) --- */
+
+.primario,
+.secundario,
+.destructivo,
+.terciario,
+.volver,
+.tamano-opcion,
+.fila-grupo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  border-radius: var(--radio-control);
+  cursor: pointer;
+  transition: background-color var(--movimiento) ease;
+}
+
+.primario {
+  min-height: var(--objetivo-primario);
+  margin: 0 0 var(--separacion-objetivos);
+  padding: var(--esp-12) var(--esp-16);
+  border: var(--grosor-control) solid var(--acento);
+  background: var(--acento);
+  color: var(--fondo);
+  font-size: var(--fuente-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.primario:hover {
+  background: var(--acento-hover);
+  border-color: var(--acento-hover);
+}
+
+.secundario {
+  min-height: var(--objetivo-secundario);
+  margin: 0 0 var(--separacion-objetivos);
+  padding: var(--esp-8) var(--esp-16);
+  border: var(--grosor-control) solid var(--acento);
+  background: var(--fondo);
+  color: var(--acento);
+  font-size: var(--fuente-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.secundario:hover {
+  background: var(--tenue);
+}
+
+.destructivo {
+  min-height: var(--objetivo-secundario);
+  margin: 0 0 var(--separacion-objetivos);
+  padding: var(--esp-8) var(--esp-16);
+  border: var(--grosor-control) solid var(--error);
+  background: var(--fondo);
+  color: var(--error);
+  font-size: var(--fuente-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.destructivo:hover {
+  background: var(--error-fondo);
+}
+
+.terciario {
+  min-height: var(--objetivo-min);
+  padding: var(--esp-8) 0;
+  border: 0;
+  background: none;
+  color: var(--texto-suave);
+  font-size: var(--fuente-sm);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.volver {
+  align-self: flex-start;
+  align-items: center;
+  width: auto;
+  min-width: var(--objetivo-min);
+  min-height: var(--objetivo-min);
+  padding: var(--esp-8) var(--esp-16);
+  border: var(--grosor-control) solid var(--acento);
+  background: var(--fondo);
+  color: var(--acento);
+  font-size: var(--fuente-md);
+  font-weight: 600;
+  text-align: center;
+}
+
+.volver:hover {
+  background: var(--tenue);
+}
+
+/* Una utilidad todavía no disponible se ve deshabilitada y dice por qué. */
+button:disabled {
+  border-color: var(--deshabilitado-borde);
+  background: var(--deshabilitado-fondo);
+  color: var(--deshabilitado-texto);
+  cursor: not-allowed;
+}
+
+/* --- Fila «Grupo - Materia» (RU-02: el grupo se elige en Inicio) --- */
+
+.grupos {
+  margin: 0;
+}
+
+.fila-grupo {
+  min-height: var(--objetivo-fila);
+  margin: 0 0 var(--separacion-objetivos);
+  padding: var(--esp-12) var(--esp-16);
+  border: var(--grosor-control) solid var(--acento);
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: var(--fuente-md);
+}
+
+.fila-grupo:hover {
+  background: var(--tenue);
+}
+
+.grupo-etiqueta {
+  font-weight: 600;
+}
+
+.grupo-alumnos {
+  margin-top: 2px;
+  font-size: var(--fuente-sm);
+  color: var(--texto-suave);
+}
+
+/* --- Tamaño del texto (RU-06): el elegido se marca por borde y aria-pressed --- */
+
+.tamano {
+  display: flex;
+  gap: var(--esp-8);
+  margin: 0 0 var(--esp-16);
+}
+
+.tamano-opcion {
+  flex: 1 1 0;
+  align-items: center;
+  min-height: var(--objetivo-min);
+  padding: var(--esp-8) var(--esp-4);
+  border: var(--grosor-control) solid var(--borde-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: var(--fuente-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+.tamano-opcion[aria-pressed="true"] {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+/* --- Bloques de estado y avisos (RU-04) --- */
 
 .progreso {
-  margin: 6px 0;
-  padding: 8px;
-  border: 1px solid var(--borde);
-  border-radius: 6px;
-  background: #f4f6f9;
+  margin: 0 0 var(--esp-16);
+  padding: var(--esp-12);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
 }
 
 .progreso-linea {
-  margin: 2px 0;
-  font-size: 0.9rem;
+  margin: 0 0 var(--esp-4);
+  font-size: var(--fuente-sm);
 }
 
 .progreso-cargando {
@@ -126,130 +367,66 @@ h3 {
   color: var(--error);
 }
 
-.explicacion {
-  margin: 6px 0 8px;
-}
-
-.carga-fecha {
-  margin: 4px 0 6px;
-  color: var(--texto-suave);
-}
-
-.secundario .nota {
-  display: block;
-  font-size: 0.8rem;
-  color: inherit;
-  opacity: 0.85;
-  margin-top: 2px;
-}
-
-.vacio {
-  margin: 6px 0;
-  color: var(--texto-suave);
+.aviso {
+  margin: 0 0 var(--esp-8);
+  padding: var(--esp-8);
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--radio-bloque);
+  background: var(--aviso-fondo);
+  font-size: var(--fuente-sm);
 }
 
 .avisos {
-  margin: 6px 0;
+  margin: 0 0 var(--esp-8);
 }
 
 .avisos .aviso {
-  margin: 4px 0;
-  font-size: 0.9rem;
+  margin: 0 0 var(--esp-4);
 }
 
 .error {
-  margin: 6px 0;
-  background: var(--error-fondo);
+  margin: 0 0 var(--esp-8);
+  padding: var(--esp-8);
   border: 1px solid var(--error);
+  border-radius: var(--radio-bloque);
+  background: var(--error-fondo);
   color: var(--error);
-  border-radius: 6px;
-  padding: 8px;
+  font-size: var(--fuente-sm);
 }
 
-.secundario {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  font-size: 1rem;
-  margin: 4px 0;
-  padding: 8px 12px;
-  border: 2px solid var(--acento);
-  border-radius: 8px;
-  background: #ffffff;
-  color: var(--acento);
-  cursor: pointer;
+/* --- Confirmación de «Olvidar todo» (RP-08) --- */
+
+.confirmacion {
+  margin: 0 0 var(--esp-16);
+  padding: var(--esp-16);
+  border: var(--grosor-control) solid var(--error);
+  border-radius: var(--radio-bloque);
+  background: var(--error-fondo);
 }
 
-.secundario:hover {
-  background: #eef2f8;
-}
-
-.secundario:disabled {
-  color: #555555;
-  border-color: #999999;
-  cursor: not-allowed;
-}
-
-.grupos {
-  margin: 6px 0;
-}
-
-.grupo {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 44px;
-  text-align: left;
-  font-size: 1rem;
-  margin: 4px 0;
-  padding: 8px 12px;
-  border: 2px solid var(--acento);
-  border-radius: 8px;
-  background: #ffffff;
-  color: var(--texto);
-  cursor: pointer;
-}
-
-.grupo:hover {
-  background: #eef2f8;
-}
-
-.grupo[aria-pressed="true"] {
-  background: var(--acento);
-  color: #ffffff;
-}
-
-.grupo-etiqueta {
-  display: block;
+.confirmacion-pregunta {
+  margin: 0 0 var(--esp-12);
+  color: var(--error);
+  font-size: var(--fuente-sm);
   font-weight: 600;
 }
 
-.grupo-alumnos {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--texto-suave);
-  margin-top: 2px;
+/* --- Diagnóstico (utilidad terciaria; solo se lee aquí, S6) --- */
+
+.diagnostico {
+  margin: var(--esp-8) 0 0;
+  padding: var(--esp-8);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+  font-size: var(--fuente-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
-.grupo[aria-pressed="true"] .grupo-alumnos {
-  color: #ffffff;
-}
-
-.seleccion {
-  margin: 6px 0;
-  font-size: 0.95rem;
-  border-left: 4px solid var(--acento);
-  padding-left: 8px;
-}
-
-footer {
-  margin-top: 12px;
-  border-top: 1px solid #dddddd;
-  padding-top: 8px;
-}
-
-footer p {
-  font-size: 0.8rem;
-  color: var(--texto-suave);
-  margin: 0;
+/* El movimiento solo cambia colores y se apaga si se pide (§10). */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

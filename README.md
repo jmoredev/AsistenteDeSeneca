@@ -77,7 +77,8 @@ temporal…**.
   tampoco el resto de `juntadeandalucia.es`.
 - `activeTab` y `scripting`: leer en segundo plano la pantalla de Séneca que ya
   tienes abierta, desde su propio marco, sin moverte de ella.
-- `storage`: guardar solo la carga inicial en este navegador (ver más abajo).
+- `storage`: guardar en este navegador solo la carga inicial y el tamaño de
+texto elegido (ver más abajo).
 
 No pide `tabs`, ni historial, ni acceso a «todos los sitios web», ni permiso de
 descargas (todavía no hay descargas).
@@ -90,19 +91,22 @@ inicial leyendo algunos datos de tu cuenta (hoy, tus «Grupos de alumnos/as»)
 para no tener que pedirlos a Séneca cada vez. Esos datos se guardan **solo en
 este navegador** (`chrome.storage.local`), nunca se sincronizan ni se envían a
 ningún sitio, y no incluyen datos personales del alumnado: solo grupo, materia
-y número de alumnos. Al terminar verás la fecha de la carga y el botón
-**Actualizar datos**, que vuelve a leerlos cuando quieras.
+y número de alumnos. Al terminar, **Inicio** muestra la fecha de la carga y la
+lista de tus grupos como «Grupo - Materia» con su número de alumnos;
+**Actualizar datos** vuelve a leerlos cuando quieras.
 
 Si desinstalas la extensión, esos datos se borran con ella. También puedes
-borrarlos en cualquier momento con **Olvidar todo**, que los elimina del
-navegador y deja el panel como el primer día; ese botón aparece tanto en el
-menú normal como en **Preparar la extensión** en cuanto hay algo guardado
-(aunque la carga anterior esté incompleta o sea de otra versión).
+borrarlos en cualquier momento con **Olvidar todo**, que primero pide
+confirmación (**Sí, borrar todo** o **Cancelar**) y, al confirmarla, los
+elimina del navegador —también el tamaño de texto elegido— y deja el panel
+como el primer día; ese botón aparece tanto en **Inicio** como en **Preparar
+la extensión** en cuanto hay algo guardado (aunque la carga anterior esté
+incompleta o sea de otra versión).
 
 Si una carga nueva falla (por ejemplo, al pulsar **Actualizar datos**), los
-datos buenos de la carga anterior **no se pierden**: se siguen usando en el
-menú y en Alumnado, y el panel dice qué elemento falló y de cuándo son los
-datos que se mantienen; para volver a intentarlo, pulsa **Actualizar datos**.
+datos buenos de la carga anterior **no se pierden**: se siguen usando en
+Inicio, y el panel dice qué elemento falló y de cuándo son los datos que se
+mantienen; para volver a intentarlo, pulsa **Actualizar datos**.
 Lo mismo pasa si el navegador no deja guardar la carga nueva (por ejemplo, sin
 espacio): se mantienen los datos anteriores, con su fecha, y el panel lo dice.
 
@@ -117,14 +121,38 @@ tiene «Grupos de alumnos/as» y añadir otro elemento es una entrada más en
 `extension/carga-inicial.js`, declarando qué campos de cada fila se pueden
 guardar (sin esa lista no se guarda ninguna fila).
 
-### Elegir «Grupo - Materia»
+### Las pantallas del panel
 
-Con Séneca abierto, pulsa el icono de la extensión y entra en **Informes →
-Alumnado**: el panel muestra tus grupos como «Grupo - Materia» con el número
-de alumnos, leídos de la carga inicial guardada (así no se pide nada a Séneca
-cada vez), y te deja elegir uno. Todo ocurre dentro de tu navegador; las
-opciones de informes para el grupo elegido llegarán más adelante. Si los
-grupos no se cargaron, el panel lo explica y te remite a **Actualizar datos**.
+El panel funciona como una sucesión de pantallas (nada de desplegables):
+
+1. **Inicio** (la raíz): si aún no has cargado datos, **Preparar la
+extensión** con **Cargar datos**; si ya están cargados, la fecha de la carga
+y tus grupos como «Grupo - Materia» con su número de alumnos, leídos de lo
+guardado (así no se pide nada a Séneca cada vez). Aquí están también
+**Actualizar datos**, **Olvidar todo**, el **tamaño del texto** y el
+diagnóstico. Si los grupos no se cargaron, el panel lo explica y te remite a
+**Actualizar datos**.
+2. **Grupo**: elige un grupo y entras en su pantalla. La cabecera dice en qué
+grupo estás y **← Volver** te devuelve justo a donde estabas. Dentro,
+**Informe inicial** abre la pantalla del informe; las demás opciones
+(**Boletín de notas**, **Listado de faltas**) se ven deshabilitadas con la
+nota «Próximamente»: todavía no existen.
+3. **Informe inicial**: explica en una frase qué incluirá el informe, recuerda
+que esos datos —también los de salud— solo están en memoria y, de momento,
+**Generar PDF** aparece **en desarrollo**: no genera ningún archivo.
+
+El flujo está pensado para **tres clics** desde que abres el panel hasta la
+descarga de un informe: grupo → **Informe inicial** → **Descargar PDF**
+(RU-02); hoy el último paso aún no genera el archivo. **← Volver** es
+siempre el primer control del tabulador, mide 44 px de alto y está en el
+mismo sitio de todas las pantallas; también puedes volver con la tecla
+**Esc**. Al cambiar de pantalla, el foco se coloca en el título para que el
+lector de pantalla anuncie dónde estás.
+
+Al final de **Inicio** tienes **Tamaño del texto** (**Normal**, **Grande**,
+**Muy grande**): cambia el tamaño de todo el panel sin tocar el ancho. Es una
+preferencia de uso sin datos del alumnado, se guarda solo en este navegador y
+**Olvidar todo** la borra como todo lo demás.
 
 ### Diagnóstico de conexión (prueba en vivo)
 
