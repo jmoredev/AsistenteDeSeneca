@@ -103,6 +103,8 @@
   // `redirect: "manual"` no se sigue ningún salto a ciegas (R3-003): si Séneca
   // redirige, se hace un segundo GET siguiendo el salto y quien llama comprueba
   // el origen final antes de leer nada. Sin método: siempre GET (RP-07).
+  // Como toda función inyectada, viaja SOLA: su cuerpo no puede usar nada de
+  // este módulo (L52), así que el base64 se codifica aquí dentro.
   async function leerBytes(url, esperaMs) {
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), esperaMs);
@@ -116,6 +118,12 @@
       // Con `manual` un salto llega como respuesta opaca, sin cuerpo.
       if (r.type === "opaqueredirect" || r.status === 0) return { opaca: true };
       const bytes = new Uint8Array(await r.arrayBuffer());
+      // Bytes -> base64 sin salirse de esta función: `btoa` es global.
+      let binario = "";
+      const trozo = 0x8000;
+      for (let i = 0; i < bytes.length; i += trozo) {
+        binario += String.fromCharCode.apply(null, bytes.subarray(i, i + trozo));
+      }
       return {
         opaca: false,
         salto: {
@@ -123,7 +131,7 @@
           estado: r.status,
           ok: r.ok,
           tipo: r.headers.get("content-type") || "",
-          base64: aBase64(bytes),
+          base64: btoa(binario),
         },
       };
     };
@@ -187,16 +195,6 @@
       if (riff === "RIFF" && formato === "WEBP") return "WebP";
     }
     return "";
-  }
-
-  // Bytes -> base64 dentro de la función inyectada (no ve este módulo).
-  function aBase64(bytes) {
-    let binario = "";
-    const trozo = 0x8000;
-    for (let i = 0; i < bytes.length; i += trozo) {
-      binario += String.fromCharCode.apply(null, bytes.subarray(i, i + trozo));
-    }
-    return btoa(binario);
   }
 
   function origenPermitido(url) {
@@ -496,12 +494,15 @@
     textoDePaso,
     obtenerPantalla,
     pedirDireccion,
+    // Inyectadas en la página: se exportan para que los tests comprueben que
+    // viajan solas (L52).
+    localizarEnlace,
+    sondear,
     leerBytes,
     pedirBytes,
     bytesDeBase64,
     tipoDeImagen,
     vistaIntacta,
-    localizarEnlace,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else raiz.SenecaPeticion = api;

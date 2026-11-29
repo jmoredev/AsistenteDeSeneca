@@ -14,19 +14,27 @@
 // fallida. Si una respuesta es la pantalla de acceso, se para en seco (RF-18).
 // El docente puede cancelar entre peticiones con un `AbortSignal` (RF-23).
 //
-// Qué se pide por alumno (L23): ficha → foto (solo si HAY_FOTO=S, si su
-// dirección es de Séneca y si la respuesta es una imagen) → expediente →
-// detalle del curso que se cursa (RegDetExpEle o, con PRUACC=1,
-// RegDetExpElePruAcc) → notas medias de la enseñanza anterior cuando el curso
-// actual es el primero de la suya (L25, L29, L31, L37) → detalle de cada fila
-// de ciclo o bachillerato para leer la especialidad de su etiqueta «Curso»
-// (L42).
+// Qué se pide por alumno (L23, L48): ficha → foto (solo si HAY_FOTO=S, si su
+// dirección es de Séneca y si la respuesta es una imagen) → expediente → el
+// detalle de CADA fila del expediente (RegDetExpEle o, con PRUACC=1,
+// RegDetExpElePruAcc), en orden de año, para el año de finalización de la fila
+// (L48) y la especialidad de los ciclos y bachilleratos (L42) → notas medias de
+// la enseñanza anterior cuando la enseñanza actual no tiene ningún curso
+// superado (L49, L25, L27, L37).
+//
+// Cuál es la enseñanza actual lo dice el año académico elegido en la lista del
+// grupo, no la última fila del expediente (L51): se está cursando la fila de
+// ese año, y entre varias manda la que no es de régimen especial. La enseñanza
+// anterior es la terminada más reciente que tampoco lo es. Sin ninguna fila en
+// curso, la media y el último curso salen del curso superado más reciente de
+// todo el expediente y, cuando no hay ninguno, de la media de Séneca de la
+// última enseñanza terminada que no es de régimen especial.
 //
 // Qué pantallas hacen falta (A3): las cuatro de la ruta por alumno (lista,
-// ficha, expediente y notas) son obligatorias; las dos del detalle del
-// expediente pueden faltar —Séneca no siempre las compone— y entonces el
-// informe sigue y solo se quedan sin dato la media, el último curso y la
-// especialidad, con «—» (RF-17).
+// ficha, expediente y notas) son obligatorias; las del detalle del expediente
+// pueden faltar —Séneca no siempre las compone— y entonces el informe sigue y
+// solo se quedan sin dato lo que vive en ellas (la media, el último curso, la
+// especialidad y el año de finalización), con «—» (RF-17).
 //
 // La construcción de las direcciones es la de Séneca (seneca/ruta-alumno.js) y
 // la lectura de cada pantalla, la de los adaptadores de T4
@@ -77,6 +85,10 @@
   const REINTENTOS = 2;
   // Tope de la foto (L47): una imagen mayor que esto no se queda en memoria.
   const MAX_BYTES_FOTO = 5 * 1024 * 1024;
+
+  // La enseñanza que se está cursando no ha terminado: su año de finalización
+  // es «En curso» y no lleva la marca de no titulada (L48, L51).
+  const EN_CURSO = "En curso";
 
   const TEXTO_PREPARANDO = "Preparando el informe…";
 
@@ -236,6 +248,14 @@
     const cursos = informe.cursosConCentro(html || "");
     const ultimo = cursos[cursos.length - 1];
     return ultimo ? ultimo.curso : "";
+  }
+
+  // El año de finalización de una fila es el de la ÚLTIMA entrada de su
+  // detalle, con el texto que da Séneca (L48).
+  function finalizacionDe(html) {
+    const cursos = informe.cursosDelDetalle(html || "");
+    const ultimo = cursos[cursos.length - 1];
+    return ultimo ? ultimo.anno : "";
   }
 
   // Un alumno que no se ha podido leer: todo vacío, para que la plantilla
@@ -412,6 +432,7 @@
 
       const contexto = {
         urls,
+        base: resuelto.base,
         aluUni: ruta.aluUniDe(opcion.valor),
         cAnno: curso.valor,
       };
@@ -441,9 +462,10 @@
         const ficha = informe.datosDeFicha((await pedirPantalla(urlFicha)).html);
 
         // Foto (L13, L21): solo si la hay, solo de Séneca y solo imágenes. Su
-        // dirección se descodifica y se resuelve contra la de la ficha (L47) y
-        // nunca sale de Séneca.
-        const foto = await fotoDe(ficha.foto, urlFicha);
+        // `src` es relativo al documento del marco de Séneca (`/seneca/jsp/…`),
+        // así que se resuelve contra esa base y no contra la dirección de la
+        // ficha (L52); nunca sale de Séneca.
+        const foto = await fotoDe(ficha.foto, datos.base);
 
         // Expediente (RegExpEleTipExp): una fila por enseñanza (L34).
         const expediente = await pedirPantalla(ruta.conParametros(datos.urls.expediente, emergente.valor));
@@ -453,72 +475,116 @@
         if (alumno === "") falloDeAlumno();
 
         const ordenadas = ordenarPorAnno(filas);
-        const actual = ordenadas[ordenadas.length - 1];
-        const previa = ordenadas.length > 1 ? ordenadas[ordenadas.length - 2] : null;
 
-        // Detalle del curso que se cursa (RegDetExpEle / RegDetExpElePruAcc).
-        // A3: sin esa pantalla se sigue; solo se quedan sin dato la media, el
-        // último curso y la especialidad (RF-17). Si la petición falla, se
-        // degrada exactamente lo mismo y el alumno sigue entero (R3-002).
-        const urlDelActual = baseDeDetalle(datos.urls, actual);
+        // El detalle de CADA fila (L48), en orden de año: de ahí salen el año
+        // de finalización de cada enseñanza, la especialidad de los ciclos y
+        // bachilleratos (L42) y, con el de la fila actual, la media y el último
+        // curso (L49). A3: el detalle es opcional; si no llega, solo se degrada
+        // lo que vive en él (R3-002).
         const detalles = new Map();
-        const delActual = urlDelActual === "" ? "" : await pedirDetalleOpcional(alumno, actual);
-        if (delActual !== "") detalles.set(actual.emergente.nombre, delActual);
-
-        // ¿Hay curso del año académico anterior en el detalle actual? Si lo
-        // hay, la media se calcula con él (L29, L31); si no, es el primer
-        // curso de la enseñanza y se lee la media de Séneca (L25, L37).
-        const cursos = informe.cursosConCentro(delActual);
-        const ultimo = cursos[cursos.length - 1];
-        const hayAnterior =
-          ultimo !== undefined &&
-          cursos.some(
-            (cada) => informe.primerAnno(cada.anno) === informe.primerAnno(ultimo.anno) - 1
-          );
-
-        let notasMedias = "";
-        if (delActual !== "" && !hayAnterior && previa) {
-          const notas = await pedirPantalla(
-            ruta.conParametros(
-              datos.urls.notas,
-              ruta.parametrosDeNotas({ alumno, emergente: previa.emergente })
-            )
-          );
-          notasMedias = notas.html;
-        }
-
-        const nota = informe.resolverNotaMedia({ detalleActual: delActual, notasMediasAnterior: notasMedias });
-
-        // La especialidad está en el detalle de cada ciclo o bachillerato
-        // (L42): se pide el de las demás filas que la tienen. La fila del
-        // curso actual no la necesita: su curso ya va en `ultimoCurso`.
-        const especialidades = new Map();
-        for (const fila of filas) {
-          if (fila === actual) continue;
-          if (!informe.esCicloOBachillerato(fila.estudios)) continue;
+        for (const fila of ordenadas) {
           if (baseDeDetalle(datos.urls, fila) === "") {
-            especialidades.set(fila.emergente.nombre, "");
+            detalles.set(fila.emergente.nombre, "");
             continue;
           }
-          const html = detalles.has(fila.emergente.nombre)
-            ? detalles.get(fila.emergente.nombre)
-            : await pedirDetalleOpcional(alumno, fila);
-          detalles.set(fila.emergente.nombre, html);
-          especialidades.set(fila.emergente.nombre, especialidadDe(html));
+          detalles.set(fila.emergente.nombre, await pedirDetalleOpcional(alumno, fila));
+        }
+
+        const detalleDe = (fila) => (fila ? detalles.get(fila.emergente.nombre) || "" : "");
+        const cursosDe = (fila) => informe.cursosConCentro(detalleDe(fila));
+
+        // L51: la enseñanza que se cursa es la del año académico elegido en la
+        // lista del grupo —el de su fila y/o el de la última entrada de su
+        // detalle—, no la última de la tabla. La anterior es la terminada más
+        // reciente que no es de régimen especial.
+        const conAnno = ordenadas.map((fila) => ({ ...fila, annoDetalle: finalizacionDe(detalleDe(fila)) }));
+        // Las filas del informe conservan el orden de la pantalla del
+        // expediente; el año del detalle se busca por el nombre del campo de
+        // cada fila (L34).
+        const porNombre = new Map(conAnno.map((fila) => [fila.emergente.nombre, fila]));
+        const { actual, previa } = informe.elegirEnsenanzas(conAnno, {
+          annoActual: datos.cAnno,
+          cursosDe,
+        });
+
+        // La media es la del último curso superado de la enseñanza actual. Si
+        // no hay ninguna «en curso» (L51), la del curso superado más reciente
+        // de todo el expediente y, cuando no hay ninguno, la de Séneca de la
+        // última enseñanza terminada (L49, L25, L37).
+        let cursos = [];
+        let superado = null;
+        let filaDeLaMedia = actual;
+        let notasMedias = "";
+
+        if (actual) {
+          cursos = cursosDe(actual);
+          superado = informe.cursoSuperadoDe(cursos);
+          // Solo se pide «Notas medias» cuando la enseñanza actual no tiene
+          // ningún curso superado y su detalle se conoce (L29, L49).
+          if (detalleDe(actual) !== "" && !superado && previa) notasMedias = await pedirNotasDe(alumno, previa);
+        } else {
+          const reciente = informe.ensenanzaSuperadaMasReciente(conAnno, cursosDe);
+          if (reciente) {
+            filaDeLaMedia = reciente.fila;
+            cursos = reciente.cursos;
+            superado = reciente.superado;
+          } else if (previa) {
+            notasMedias = await pedirNotasDe(alumno, previa);
+          }
+        }
+
+        const nota = filaDeLaMedia
+          ? informe.resolverNotaMedia({
+              detalleActual: detalleDe(filaDeLaMedia),
+              notasMediasAnterior: notasMedias,
+              estudios: filaDeLaMedia.estudios,
+            })
+          : informe.notaDeSeneca(notasMedias);
+
+        // La especialidad está en el detalle de cada ciclo o bachillerato
+        // (L42): la fila del curso actual no la necesita, su curso ya va en
+        // `ultimoCurso`.
+        const especialidades = new Map();
+        for (const fila of conAnno) {
+          if (fila === actual) continue;
+          if (!informe.esCicloOBachillerato(fila.estudios)) continue;
+          especialidades.set(fila.emergente.nombre, especialidadDe(detalleDe(fila)));
         }
 
         return {
           ficha,
           foto,
-          expediente: filas.map((fila) => ({
-            centro: fila.centro,
-            estudios: fila.estudios,
-            estado: fila.estado,
-            especialidad: especialidades.get(fila.emergente.nombre) || "",
-          })),
-          ultimoCurso: delActual === "" ? {} : ultimoCursoDe({ hayAnterior, cursos, previa, detalles }),
+          expediente: filas.map((fila) => {
+            // L51: la fila del año académico actual se está cursando y su año
+            // de finalización es «En curso»; las terminadas llevan el de la
+            // última entrada de su detalle (L48).
+            const enCurso = informe.esFilaEnCurso(porNombre.get(fila.emergente.nombre) || fila, datos.cAnno);
+            return {
+              centro: fila.centro,
+              estudios: fila.estudios,
+              estado: fila.estado,
+              especialidad: especialidades.get(fila.emergente.nombre) || "",
+              finalizacion: enCurso ? EN_CURSO : finalizacionDe(detalleDe(fila)),
+            };
+          }),
+          ultimoCurso: ultimoCursoDe({
+            cursos,
+            superado,
+            // La enseñanza anterior solo cuenta cuando hay una actual: sin
+            // ella, el último curso es el superado más reciente encontrado.
+            anterior: actual ? previa : null,
+            detalles,
+          }),
           nota,
         };
+      }
+
+      // «Notas medias» de la enseñanza anterior (L25, L27, L37).
+      async function pedirNotasDe(alumno, fila) {
+        const respuesta = await pedirPantalla(
+          ruta.conParametros(contexto.urls.notas, ruta.parametrosDeNotas({ alumno, emergente: fila.emergente }))
+        );
+        return respuesta.html;
       }
 
       async function pedirDetalle(alumno, fila) {
@@ -542,8 +608,11 @@
 
       async function fotoDe(foto, base) {
         if (!foto || !foto.hay || !foto.src) return null;
-        // Las entidades HTML del `src` se descodifican antes de resolverlo (L47).
-        const resuelta = ruta.urlDe(ruta.desescapar(foto.src), base);
+        // El navegador resolvería el `src` relativo de la foto contra el
+        // documento del marco de Séneca (`/seneca/jsp/…`), no contra la
+        // dirección de la ficha (`/seneca/acciones/<token>`) (L52); sin base
+        // conocida, contra las páginas de Séneca (ver `ruta.baseDeFoto`).
+        const resuelta = ruta.urlDeFoto(foto.src, base);
         if (!resuelta.ok || !resuelta.url) return null;
         return pedirFoto(resuelta.url);
       }
@@ -560,28 +629,20 @@
     }
   }
 
-  // El último curso realizado con su centro (L40). Si la media se ha calculado,
-  // es el curso del año anterior del detalle actual; si es la de Séneca, el
-  // último curso del detalle de la fila anterior (cuando se ha pedido) y, si
-  // no, el centro y los estudios de esa fila.
+  // El último curso realizado con su centro (L40, L49, L51): el último curso
+  // superado de la enseñanza actual; si no hay ninguno, el último superado de
+  // la enseñanza anterior, que se lee de su detalle (L49), y sin él «—». Sin
+  // enseñanza actual, es el superado más reciente de todo el expediente, que la
+  // orquestación pasa ya elegido.
   function ultimoCursoDe(datos) {
-    const { hayAnterior, cursos, previa, detalles } = datos || {};
-    if (hayAnterior && Array.isArray(cursos) && cursos.length > 0) {
-      const ultimo = cursos[cursos.length - 1];
-      const anterior = cursos.find(
-        (cada) => informe.primerAnno(cada.anno) === informe.primerAnno(ultimo.anno) - 1
-      );
-      if (anterior) return { curso: anterior.curso, anno: anterior.anno, centro: anterior.centro };
-      return {};
-    }
-    if (!previa) return {};
-    const delDetalle = detalles && detalles.get(previa.emergente.nombre);
-    if (delDetalle) {
-      const cursosDeLaFila = informe.cursosConCentro(delDetalle);
-      const ultimo = cursosDeLaFila[cursosDeLaFila.length - 1];
-      if (ultimo) return { curso: ultimo.curso, anno: ultimo.anno, centro: ultimo.centro };
-    }
-    return { curso: previa.estudios, anno: previa.cAnno, centro: previa.centro };
+    const { cursos, superado, anterior, detalles } = datos || {};
+    const de = (curso) => ({ curso: curso.curso, anno: curso.anno, centro: curso.centro || "" });
+    if (superado) return de(superado);
+    if (!anterior) return {};
+    const delDetalle = detalles && detalles.get(anterior.emergente.nombre);
+    if (!delDetalle) return {};
+    const superadoPrevio = informe.cursoSuperadoDe(informe.cursosConCentro(delDetalle));
+    return superadoPrevio ? de(superadoPrevio) : {};
   }
 
   const api = {
@@ -594,6 +655,7 @@
     PAUSA_MS,
     REINTENTOS,
     MAX_BYTES_FOTO,
+    EN_CURSO,
     TEXTO_PREPARANDO,
     SIN_GRUPO,
     SIN_GRUPO_EN_LISTA,
@@ -615,6 +677,7 @@
     baseDeDetalle,
     parametrosDeFila,
     especialidadDe,
+    finalizacionDe,
     ultimoCursoDe,
     alumnoVacio,
   };

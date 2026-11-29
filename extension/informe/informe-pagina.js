@@ -184,7 +184,9 @@ async function direccionesDe(pestana) {
     const url = resuelto.urls[SenecaGenerarInforme.PAGINAS[clave]];
     if (typeof url === "string" && url !== "") urls[clave] = url;
   }
-  return { ok: true, frameId: resuelto.frameId, urls };
+  // `base` es el documento del marco de Séneca: contra él se resuelve el `src`
+  // relativo de la foto (L52).
+  return { ok: true, frameId: resuelto.frameId, urls, base: resuelto.base };
 }
 
 async function pedirHtml(pestana, url) {

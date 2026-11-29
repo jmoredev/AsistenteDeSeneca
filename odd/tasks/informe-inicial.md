@@ -27,23 +27,31 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
   Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
-  Nota media (L25, L27, L29, L31):
-  - Curso actual = 1.º de su enseñanza (1ESO, 1BACH, 1.º GM…): se lee de
-    «Notas medias» de Séneca (`RegNotaMediaExpAlu`) de la enseñanza anterior
-    terminada: «Valor final (indicado por el usuario)» y, si está vacío,
-    «Valor calculado (por el Sistema)».
-    Si trae varias filas, se usa la «sin religión» (L37); si solo trae una,
-    esa. Séneca da los valores con punto y dos decimales (7.45); el informe
-    los muestra con coma (7,45).
-  - Resto de cursos (2ESO, 4ESO, 2BACH…): se calcula con el detalle del
-    expediente (`RegDetExpEle`, L30) la media del curso anterior cursado,
-    que es el del año académico anterior aunque sea el mismo nivel (repetidor).
-    Por materia cuenta la calificación de la última convocatoria; las no
-    numéricas (Exento, Convalidada, No presentado…) no cuentan (L20); dos
-    decimales (p. ej., 7,45).
+  Nota media y último curso (L31, L37, L49, interpretación de L49):
+  - En el detalle del expediente (`RegDetExpEle`), cada curso y año académico
+    trae «Estado de matrícula»: «Repite», «Promociona» u «Obtiene Título»
+    (fin de 4ESO / 2.º Bach.; 6.º de Primaria termina en «Promociona»).
+  - Curso superado = curso cuyo año tiene «Promociona» u «Obtiene Título».
+    «Último curso realizado» = el curso superado más reciente.
+  - ESO, Bachillerato y Primaria: la media es la de las materias del año con
+    «Promociona»/«Obtiene Título»; los años «Repite» de ese curso no cuentan.
+  - FP (ciclos): un año «Repite» guarda las aprobadas y las suspensas se
+    cursan el año siguiente; el curso se supera al llegar «Promociona», año en
+    que solo salen las materias reevaluadas. La media del curso junta todos
+    los años de ese curso hasta el de «Promociona»: por materia, la nota más
+    reciente (última convocatoria del último año en que aparece).
+  - Por materia cuenta la última convocatoria; las no numéricas no cuentan;
+    dos decimales con coma.
+  - Si la enseñanza actual no tiene ningún curso superado (está en su primer
+    curso, aunque lo repita), se usa la nota media de Séneca de la enseñanza
+    anterior («Notas medias», fila «sin religión», valor final o, si está
+    vacío, el calculado; L27/L37), y «Último curso realizado» es el último
+    curso superado de esa enseñanza anterior.
+  - Repetidor: el curso actual ya aparece en un año anterior con «Repite».
   - Sin dato: «—» (RF-17).
-  - Repetidor (L31): si el curso actual es el mismo nivel que el del año
-    anterior, el informe lo resalta.
+  Expediente (L48): cada fila de estudios muestra el año académico de
+  finalización = el de la última entrada de su detalle; la enseñanza actual,
+  «En curso».
   Historial: L20 (media de toda la enseñanza anterior) quedó sustituida por L25
   y L29.
   Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
@@ -434,3 +442,45 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   Estado; el adaptador leía por posición 0/1/2. La especialidad dependía de
   reconocer ciclo/bachillerato en Estudios. Foto: src real anonimizado en las
   capturas; HAY_FOTO=S.
+- **L48** (verbatim): «por otro lado en los estudios debe de aparecer el año
+  academico de finalización (que aparece en la última entrada del detalle del
+  expediente)».
+- **L49** (verbatim): «Por otro lado para calcular las media o el ultimo año
+  cursado, hay que ver un expediente si para el año academico el campo "Estado
+  Mat" es "Repite" o "Promociona". Si aparece repite en el caso de FP se
+  guardan solo las notas aprobadas y las notas suspensan deben de cursarse en
+  el siguiente año académico, y hasta que no aparece como "Promociona" no se da
+  ese curso por superado y se puede calcular la media de las notas. Pero en lla
+  parte de Promociona pueden solo aparece revaluadas las "Materia" que se
+  suspendieron, el resto mantienen la nota anterior. En el caso de ESO y
+  Bachillerato se repite con todo por lo que solo el año academico del curso
+  escolar que tenga el "Estado Mat" en Promociona es el válido. Para los
+  últimos cursos de la enseñanza (4ESO, 2 bach) cuando termina en el campo
+  Estado Mat aparece Obtiene Titulo. En 6 primaria aparece Promociona».
+  Sustituye la regla «curso del año académico anterior» de L31; S3 reescrita.
+- **L50** Captura 9 (`mis-alumnos-y-alumnas-9-repite.html`, FP con «Repite»; solo
+  recuentos; la cifra tipo teléfono del control es parte de un UUID interno):
+  curso C1 año 1 «Repite» con 8 materias todas con nota numérica; C1 año 2
+  «Promociona» con 9 materias (8 repetidas + 1), 2 numéricas, 6 vacías
+  (conservan la nota anterior) y 1 no numérica, 2 convocatorias; curso actual
+  C2 con estado vacío y sin notas. Confirma la regla de FP de S3: por
+  materia, la nota numérica más reciente de los años del curso.
+- **L51** (verbatim, prueba en vivo): «Sigue sin salir la foto, no sé por qué. Hay
+  casos que pone "No titula, no tituló" y el año académico es este año, eso es
+  porque lo está cursando. No siempre la última fila es la que está cursando.
+  Hay algunos que en la última fila le salen estudios de E.O.I que realizaron
+  en 2024 y les sale en curso simplemente porque es la úlltima fila». Regla:
+  fila en curso = la de año académico actual (el C_ANNO de la lista del grupo),
+  sin marca «No titula»; si hay varias, la enseñanza principal es la que no es
+  de régimen especial (E.O.I./Idiomas, Música, Danza, Artes, Deportivas). Foto:
+  pendiente de la línea «foto:» del diagnóstico.
+- **L52** (verbatim): «En la ficha del alumno la foto tiene la etiqueta img con el id
+  "B_FOTO" / El src de la foto parece una ruta relativa, puede ser eso? es:
+  "src="alumnos/VerFotAlu.jsp?FOTO=..."» + diagnóstico: «foto: ✖ No se pudo pedir la
+  pantalla de Séneca (aBase64 is not defined)» + «los colores del informe, al
+  iguakl que los de la extensión, que sean los colores corporativos de Séneca
+  (tonos de azul)». Causas: (1) la función inyectada `leerBytes` usa un
+  ayudante de fuera de su cuerpo (las funciones inyectadas viajan solas);
+  (2) el src relativo se resolvía contra la URL de la ficha
+  (`/seneca/acciones/…`) y no contra el documento del marco de Séneca
+  (`/seneca/jsp/…`). Colores: falta la hoja de estilos de Séneca.

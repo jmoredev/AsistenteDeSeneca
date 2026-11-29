@@ -1,5 +1,7 @@
-// plantilla informe-inicial v4
+// plantilla informe-inicial v5
 //
+// v5: la tabla del expediente lleva el año académico de finalización de cada
+// enseñanza (el de la última entrada de su detalle; «En curso» la actual, L48).
 // v4: cada apartado se distingue de una etiqueta de campo con un rótulo mayor,
 // en negrita y con banda de color (L47).
 // v3: la estructura de L40: datos personales, datos médicos siempre y
@@ -33,10 +35,14 @@
 //         "medicos": [                // solo si hay algo que contar (S3)
 //           { "etiqueta": "Padece alguna enfermedad", "texto": "Asma" }
 //         ],
-//         "expediente": [             // Centro | Estudios | Especialidad | Estado
+//         "expediente": [             // Centro | Estudios | Especialidad |
+//                                     // Estado | Finalización
 //           { "centro": "IES …", "estudios": "ESO", "especialidad": "—",
-//             "estado": "Titula", "noTitula": false } // «no titula» se resalta
+//             "estado": "Titula", "finalizacion": "2022/2023",
+//             "noTitula": false } // «no titula» se resalta
 //         ],                          // especialidad: la etiqueta «Curso» (L42)
+//                                     // finalización: la última entrada del
+//                                     // detalle, o «En curso» (L48)
 //         "ultimoCurso": { "curso": "1.º GM - Informática", "anno": "2024/2025",
 //           "centro": "IES …" },     // se resalta; lo que falta es «—» (L40)
 //         "notaMedia": "7,45",        // dos decimales con coma, o «—»
@@ -163,10 +169,10 @@
 
   #v(6pt)
   #table(
-    columns: (1.2fr, 1fr, 1.2fr, 1fr),
-    inset: 5pt,
+    columns: (1.05fr, 0.8fr, 1.3fr, 0.95fr, 0.9fr),
+    inset: 4pt,
     stroke: 0.5pt,
-    table.header([*Centro*], [*Estudios*], [*Especialidad*], [*Estado*]),
+    table.header([*Centro*], [*Estudios*], [*Especialidad*], [*Estado*], [*Finalización*]),
     ..alumno.expediente.map(fila => {
       let resaltada = fila.at("noTitula", default: false)
       (
@@ -174,6 +180,7 @@
         celda([#mostrar(fila.estudios)], resaltada),
         celda([#mostrar(fila.especialidad)], resaltada),
         celda([#mostrar(fila.estado) #if resaltada [· No tituló]], resaltada),
+        celda([#mostrar(fila.at("finalizacion", default: ""))], resaltada),
       )
     }).flatten(),
   )

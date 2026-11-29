@@ -191,7 +191,9 @@ test("el texto del PDF trae los nombres inventados, la nota media, los datos mé
 // --- Regla: los tres apartados de L40, siempre, con lo resaltado que pide ---
 test("cada alumno lleva «Datos personales», «Datos médicos» (siempre) y «Datos académicos» con el último curso y las no tituladas (S3 L40, L41, L42)", async () => {
   const { pdf } = await pdfDelInforme();
-  const paginas = textoDelPdf(pdf);
+  // El texto de cada página, con los espacios normalizados: las frases largas
+  // pueden quedar partidas en dos líneas al envolver dentro de la celda.
+  const paginas = textoDelPdf(pdf).map((pagina) => pagina.replace(/\s+/g, " "));
   const paginaDe = (nombre) => paginas.find((pagina) => pagina.includes(nombre)) || "";
   const SIN_MEDICOS = "No consta información médica en Séneca.";
   const NOMBRES = ["Ana Inventada", "Bruno Sintético", "Carla Ejemplo"];
@@ -238,9 +240,10 @@ test("la plantilla lleva su versión y solo lee datos de sys.inputs (RF-16, S6)"
 test("la plantilla distingue cada apartado de las etiquetas de campo y el PDF sigue compilando (L47, L40)", async () => {
   const plantilla = fs.readFileSync(PLANTILLA, "utf8");
 
-  // v4: el cambio de esta versión y su motivo (RF-16).
-  assert.match(plantilla, /^\/\/ plantilla informe-inicial v4$/m);
-  assert.match(plantilla, /^\/\/ v4: .+$/m, "la versión dice por qué cambia");
+  // v5: el cambio de esta versión y su motivo (RF-16, L48).
+  assert.match(plantilla, /^\/\/ plantilla informe-inicial v5$/m);
+  assert.match(plantilla, /^\/\/ v5: .+$/m, "la versión dice por qué cambia");
+  assert.match(plantilla, /Finalización/, "la tabla del expediente lleva el año de finalización (L48)");
 
   // Dos tamaños distintos: el rótulo del apartado, mayor; la etiqueta del
   // campo, menor. Sin esto, «Datos personales» y «Edad» se leerían igual (L47).
@@ -279,6 +282,7 @@ test("la plantilla distingue cada apartado de las etiquetas de campo y el PDF si
     "Edad",
     "Emancipado",
     "No tituló",
+    "Finalización",
   ]) {
     assert.ok(texto.includes(esperado), `el PDF tiene que seguir diciendo «${esperado}»`);
   }
