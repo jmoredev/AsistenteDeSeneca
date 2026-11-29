@@ -11,12 +11,13 @@
     --fondo: #ffffff;
     --texto: #1a1a1a;
     --texto-suave: #444444;
-    --acento: #1d4e89;
-    --acento-hover: #173f6f;
-    --superficie: #f4f6f9;
-    --tenue: #eef2f8;
-    --linea: #c8d0dc;
-    --borde-control: #6b7a8d;
+    --acento: #2e556d;
+    --acento-hover: #244457;
+    --acento-banda: #4881a6;
+    --superficie: #e8f0fe;
+    --tenue: #f5f9fd;
+    --linea: #c5d2dc;
+    --borde-control: #58778a;
     --error: #8a1c1c;
     --error-fondo: #fdecec;
     --exito: #14563a;
@@ -26,7 +27,7 @@
     --deshabilitado-texto: #4a4a4a;
     --deshabilitado-fondo: #ececec;
     --deshabilitado-borde: #7a7a7a;
-    --foco: #0b3d6b;
+    --foco: #1b7da2;
     --esp-4: 4px;
     --esp-8: 8px;
     --esp-12: 12px;
@@ -279,7 +280,8 @@
   <h2 id="color">2 · Color y contraste medido</h2>
   <p class="intro">Contraste calculado con la fórmula WCAG 2.1 sobre estos valores. Objetivo: 7:1
   (AAA) para todo el texto; 3:1 solo para bordes que identifican un control. «Mantenido» = ya estaba
-  en <code class="mono">extension/popup.css</code>; «nuevo» = propuesto con motivo.</p>
+  en <code class="mono">extension/popup.css</code>; «cambiado» = ahora es un color de Séneca (L52, L54);
+  «nuevo» = propuesto con motivo.</p>
   <div class="columnas">
     <div class="tarjeta">
       <h3>Texto y acciones</h3>
@@ -288,12 +290,14 @@
         <tbody>
           <tr><td><span class="chip" style="background:#1a1a1a"></span></td><td><code class="mono">--texto</code></td><td class="ratio">#1a1a1a</td><td class="ratio">17,40:1 <span class="sello aaa">AAA</span></td></tr>
           <tr><td><span class="chip" style="background:#444444"></span></td><td><code class="mono">--texto-suave</code></td><td class="ratio">#444444</td><td class="ratio">9,74:1 <span class="sello aaa">AAA</span></td></tr>
-          <tr><td><span class="chip" style="background:#1d4e89"></span></td><td><code class="mono">--acento</code></td><td class="ratio">#1d4e89</td><td class="ratio">8,39:1 <span class="sello aaa">AAA</span></td></tr>
-          <tr><td><span class="chip" style="background:#173f6f"></span></td><td><code class="mono">--acento-hover</code></td><td class="ratio">#173f6f</td><td class="ratio">10,62:1 <span class="sello aaa">AAA</span></td></tr>
-          <tr><td><span class="chip" style="background:#eef2f8"></span></td><td><code class="mono">--tenue</code></td><td class="ratio">#eef2f8</td><td class="ratio">7,47:1 <span class="sello aaa">AAA</span></td></tr>
-          <tr><td><span class="chip" style="background:#f4f6f9"></span></td><td><code class="mono">--superficie</code></td><td class="ratio">#f4f6f9</td><td class="ratio">16,08:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#2e556d"></span></td><td><code class="mono">--acento</code></td><td class="ratio">#2e556d</td><td class="ratio">7,97:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#244457"></span></td><td><code class="mono">--acento-hover</code></td><td class="ratio">#244457</td><td class="ratio">10,30:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#4881a6"></span></td><td><code class="mono">--acento-banda</code></td><td class="ratio">#4881a6</td><td class="ratio">4,23:1 <span class="sello aa">banda 3:1</span></td></tr>
+          <tr><td><span class="chip" style="background:#f5f9fd"></span></td><td><code class="mono">--tenue</code></td><td class="ratio">#f5f9fd</td><td class="ratio">7,53:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#e8f0fe"></span></td><td><code class="mono">--superficie</code></td><td class="ratio">#e8f0fe</td><td class="ratio">15,19:1 <span class="sello aaa">AAA</span></td></tr>
           <tr><td><span class="chip" style="background:#ffffff"></span></td><td><code class="mono">--fondo</code></td><td class="ratio">#ffffff</td><td class="ratio">—</td></tr>
           <tr><td><span class="chip" style="background:#4a4a4a"></span></td><td><code class="mono">--deshabilitado-texto</code></td><td class="ratio">#4a4a4a</td><td class="ratio">7,50:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#ececec"></span></td><td><code class="mono">--deshabilitado-fondo</code></td><td class="ratio">#ececec</td><td class="ratio">—</td></tr>
         </tbody>
       </table>
     </div>
@@ -308,9 +312,10 @@
           <tr><td><span class="chip" style="background:#e6f2ea"></span></td><td><code class="mono">--exito-fondo</code></td><td class="ratio">#e6f2ea</td><td class="ratio">—</td></tr>
           <tr><td><span class="chip" style="background:#fff3cd"></span></td><td><code class="mono">--aviso-fondo</code></td><td class="ratio">#fff3cd</td><td class="ratio">15,71:1 <span class="sello aaa">AAA</span></td></tr>
           <tr><td><span class="chip" style="background:#8a6d00"></span></td><td><code class="mono">--aviso-borde</code></td><td class="ratio">#8a6d00</td><td class="ratio">4,44:1 <span class="sello aa">borde 3:1</span></td></tr>
-          <tr><td><span class="chip" style="background:#6b7a8d"></span></td><td><code class="mono">--borde-control</code></td><td class="ratio">#6b7a8d</td><td class="ratio">4,29:1 <span class="sello aa">borde 3:1</span></td></tr>
-          <tr><td><span class="chip" style="background:#c8d0dc"></span></td><td><code class="mono">--linea</code></td><td class="ratio">#c8d0dc</td><td class="ratio">1,55:1 <span class="sello no">solo decorativo</span></td></tr>
-          <tr><td><span class="chip" style="background:#0b3d6b"></span></td><td><code class="mono">--foco</code></td><td class="ratio">#0b3d6b</td><td class="ratio">11,09:1 <span class="sello aaa">AAA</span></td></tr>
+          <tr><td><span class="chip" style="background:#58778a"></span></td><td><code class="mono">--borde-control</code></td><td class="ratio">#58778a</td><td class="ratio">4,75:1 <span class="sello aa">borde 3:1</span></td></tr>
+          <tr><td><span class="chip" style="background:#7a7a7a"></span></td><td><code class="mono">--deshabilitado-borde</code></td><td class="ratio">#7a7a7a</td><td class="ratio">4,29:1 <span class="sello aa">borde 3:1</span></td></tr>
+          <tr><td><span class="chip" style="background:#c5d2dc"></span></td><td><code class="mono">--linea</code></td><td class="ratio">#c5d2dc</td><td class="ratio">1,54:1 <span class="sello no">solo decorativo</span></td></tr>
+          <tr><td><span class="chip" style="background:#1b7da2"></span></td><td><code class="mono">--foco</code></td><td class="ratio">#1b7da2</td><td class="ratio">4,66:1 <span class="sello aa">foco 3:1</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -544,26 +549,26 @@
       <p class="nota" style="font-size:12.5px;color:#444444;margin:0 0 8px">La misma pantalla con la raíz a 16, 20 y 24 px. El ancho no cambia: solo crece el alto y se desplaza.</p>
       <div style="display:flex;gap:16px;align-items:flex-start">
         <div>
-          <div style="--escala:12px;width:200px;border:1px solid #c8d0dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(12px * 1.125);line-height:1.5">
+          <div style="--escala:12px;width:200px;border:1px solid #c5d2dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(12px * 1.125);line-height:1.5">
             <p style="margin:0 0 4px;font-size:14px;font-weight:700">1BACA - TECN1</p>
             <p style="margin:0 0 8px;font-size:11px;color:#444444">26 alumnos</p>
-            <p style="margin:0;font-size:13px;font-weight:600;color:#1d4e89">Informe inicial</p>
+            <p style="margin:0;font-size:13px;font-weight:600;color:#2e556d">Informe inicial</p>
           </div>
           <p class="rotulo" style="font-size:12px;color:#444444;margin:4px 0 0">Normal · raíz 16 px</p>
         </div>
         <div>
-          <div style="--escala:15px;width:200px;border:1px solid #c8d0dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(15px * 1.125);line-height:1.5">
+          <div style="--escala:15px;width:200px;border:1px solid #c5d2dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(15px * 1.125);line-height:1.5">
             <p style="margin:0 0 4px;font-size:18px;font-weight:700">1BACA - TECN1</p>
             <p style="margin:0 0 8px;font-size:14px;color:#444444">26 alumnos</p>
-            <p style="margin:0;font-size:17px;font-weight:600;color:#1d4e89">Informe inicial</p>
+            <p style="margin:0;font-size:17px;font-weight:600;color:#2e556d">Informe inicial</p>
           </div>
           <p class="rotulo" style="font-size:12px;color:#444444;margin:4px 0 0">Grande · raíz 20 px (125 %)</p>
         </div>
         <div>
-          <div style="--escala:18px;width:200px;border:1px solid #c8d0dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(18px * 1.125);line-height:1.5">
+          <div style="--escala:18px;width:200px;border:1px solid #c5d2dc;border-radius:8px;padding:8px;background:#ffffff;font-size:calc(18px * 1.125);line-height:1.5">
             <p style="margin:0 0 4px;font-size:22px;font-weight:700">1BACA - TECN1</p>
             <p style="margin:0 0 8px;font-size:17px;color:#444444">26 alumnos</p>
-            <p style="margin:0;font-size:20px;font-weight:600;color:#1d4e89">Informe inicial</p>
+            <p style="margin:0;font-size:20px;font-weight:600;color:#2e556d">Informe inicial</p>
           </div>
           <p class="rotulo" style="font-size:12px;color:#444444;margin:4px 0 0">Muy grande · raíz 24 px (150 %)</p>
         </div>
@@ -627,7 +632,7 @@
   <div class="tarjeta" style="margin-top:16px">
     <h3>Foco, teclado y movimiento</h3>
     <ul class="reglas" style="margin:0;padding-left:18px;font-size:14.5px">
-      <li>Anillo de foco <code class="mono">outline: 3px solid #0b3d6b; outline-offset: 2px</code> con el hueco de 2 px relleno de blanco: así el anillo nunca toca un relleno azul (allí solo daría 1,32:1).</li>
+      <li>Anillo de foco <code class="mono">outline: 3px solid #1b7da2; outline-offset: 2px</code> con el hueco de 2 px relleno de blanco: así el anillo nunca toca un relleno azul (allí solo daría 1,71:1).</li>
       <li>Nunca <code class="mono">outline: none</code>. El foco y el estado «seleccionado» se distinguen: uno es anillo, el otro borde grueso y peso 600.</li>
       <li>El orden de tabulación sigue el orden de lectura; el primer tabulador entra en «← Volver» o en la primera fila.</li>
       <li>Al cambiar de pantalla el foco va al título (<code class="mono">tabindex="-1"</code>); al volver, regresa al elemento de origen.</li>

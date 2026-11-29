@@ -83,7 +83,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 - **S7** Peticiones por alumno a varias pantallas: en segundo plano, solo GET
   a Séneca (RF-15, RP-07), a ritmo moderado y con reintentos acotados
   (RF-19), con progreso y opción de cancelar, y parada clara si caduca la
-  sesión (RF-18).
+  sesión (RF-18). Mientras se genera, la pestaña del informe muestra un aviso
+  fijo (L58): «No cierres la pestaña de Séneca ni navegues por ella hasta que
+  termine: el informe lee los datos a través de ella. Puedes seguir usando
+  otras pestañas.»
 
 - **S8** (verbatim del propietario, L10): «Importante: La carpeta de tests con las fixtures en html yo no la subiría por si en algún momento se escapa ahí información confidencial». Ningún HTML de
   pantallas de Séneca (ni anonimizado) se sube al repositorio: `tests/fixtures/`
@@ -104,7 +107,8 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
 | T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | cerrada (L36) |
-| T7 | — | prueba en vivo del propietario | pendiente |
+| T7 | — | prueba en vivo del propietario | superada (L57) |
+| T11 | S7 | aviso fijo en la pestaña del informe: no navegar ni cerrar Séneca mientras se genera (L58) | 19ecde0 |
 
 ## Log
 
@@ -484,3 +488,36 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   (2) el src relativo se resolvía contra la URL de la ficha
   (`/seneca/acciones/…`) y no contra el documento del marco de Séneca
   (`/seneca/jsp/…`). Colores: falta la hoja de estilos de Séneca.
+- **L53** Propietario: «Ya se ve la foto» (L52 confirmado en vivo) y aporta hojas
+  de estilos de Séneca en `fixtures-entrada/css/` para los colores.
+- **L54** Paleta de Séneca (`fixtures-entrada/css/colores.css`, variables `--tema-*`,
+  código público sin datos): primario `#4881a6`, primario oscuro `#2e556d`,
+  primario claro `#5b9bd5`, selección `#e8f0fe`, fondo suave `#f5f9fd`, borde
+  suave `#c5d2dc`; enlace `#1b7da2`, gris azulado `#58778a`, error `#d63845`.
+  Contraste sobre blanco: `#2e556d` 7,96:1 (texto y botones), `#4881a6` 4,2:1
+  (solo bordes, franjas y texto grande). Se aplica a extensión, pestaña del
+  informe, plantilla y `design/system.md` (L52).
+- **L55** (verbatim): «En Séneca se pueden configurar varios temas que hacen que
+  cambie la paleta de colores utilizada. Yo tengo el predeterminado que se
+  llama "Azul contraste"». La paleta de L54 sale de ese tema (`colores.css`
+  empieza por «TEMA AZUL CONTRASTE»). Se fija esa paleta; seguir el tema que
+  tenga elegido cada docente queda como posible mejora futura.
+- **L56** (verbatim): «En los datos personales de los alumnos que salga también la
+  nacionalidad o nacionalidades que tienen». Ficha (captura 3, solo
+  estructura): un único desplegable `PAIS_ALUM` con etiqueta «Nacionalidad:»
+  (sin `multiple`); `PAIS_ALUM_NAC` («País:») es el país de nacimiento y no se
+  usa. Se añade «Nacionalidad» a Datos personales con el texto de la opción
+  elegida de `PAIS_ALUM`; una segunda nacionalidad, pendiente de saber dónde
+  la muestra Séneca.
+- **L57** Prueba en vivo del propietario: «Funciona perfectamente» (T7 superada:
+  colores, filas en curso/EOI, media, nacionalidad). Pregunta: por qué la
+  pestaña nueva y si puede usar Séneca mientras se genera. Respuesta: L39 (el
+  panel se cierra al perder el foco) y RF-15 (peticiones en segundo plano sin
+  tocar la vista); usar Séneca a la vez no está probado en vivo.
+- **L58** Explicación al propietario: las peticiones salen del marco de la
+  pestaña de Séneca con su sesión; cerrarla para todo con aviso (con test);
+  navegar por ella a mitad no está probado (el `frameId` puede sobrevivir y
+  apuntar a otro documento); la compilación solo congela la pestaña del
+  informe. Decisión del propietario: «Avisar y no tocar nada más» → T11,
+  aviso fijo en el estado «trabajando» (S7). Blindar el código contra la
+  navegación queda como posible mejora.

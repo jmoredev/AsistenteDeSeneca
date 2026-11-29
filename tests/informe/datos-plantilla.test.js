@@ -27,6 +27,7 @@ function alumno(extra) {
       localidad: "Villa Inventada",
       municipio: "Municipio Inventado",
       emancipado: false,
+      nacionalidad: "País Inventado",
       medicos: [],
       foto: { hay: false, src: "" },
     },
@@ -53,6 +54,7 @@ test("datosParaPlantilla arma el documento de la plantilla con el grupo, la fech
       localidad: "Villa Inventada",
       municipio: "Municipio Inventado",
       emancipado: "No",
+      nacionalidad: "País Inventado",
       medicos: [],
       expediente: [
         {
@@ -96,6 +98,7 @@ test("datosParaPlantilla cambia por «—» todo lo que el adaptador no ha extra
   assert.equal(datos.edad, SIN_DATO);
   assert.equal(datos.localidad, SIN_DATO);
   assert.equal(datos.municipio, SIN_DATO);
+  assert.equal(datos.nacionalidad, SIN_DATO);
   assert.equal(datos.notaMedia, SIN_DATO);
   assert.equal(datos.notaMediaOrigen, "");
   // Sin expediente no se inventa una fila: se imprime una fila de «—».

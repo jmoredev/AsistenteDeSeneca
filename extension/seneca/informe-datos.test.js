@@ -38,6 +38,13 @@ const FICHA = {
   municipio: "01",
   localidades: [{ valor: "0101", texto: "Ca&#241;ada &amp; Vera" }],
   localidad: "0101",
+  paises: [
+    { valor: "P01", texto: "País Inventado Uno" },
+    { valor: "P02", texto: "País Inventado Dos" },
+  ],
+  pais: "P02",
+  paisesNacimiento: [{ valor: "P03", texto: "País de Nacimiento Inventado" }],
+  paisNacimiento: "P03",
   respuestas: [
     { etiqueta: "Padece alguna enfermedad", si: true, texto: "Texto médico inventado" },
     { etiqueta: "Sigue algún tratamiento periódico", si: false, texto: "" },
@@ -96,7 +103,7 @@ const CURSOS_SIN_SUPERAR = [
 
 // --- Regla: la ficha se convierte en los datos del informe ---
 
-test("la ficha da nombre completo, edad, residencia, emancipación y foto, con las entidades descodificadas (S3, L16, L21)", () => {
+test("la ficha da nombre completo, edad, residencia, nacionalidad, emancipación y foto, con las entidades descodificadas (S3, L16, L21, L56)", () => {
   assert.deepEqual(informe.datosDeFicha(sintetico.fichaDeAlumno(FICHA)), {
     nombre: "Nombre & Apellido",
     apellido1: "O'Connor",
@@ -107,6 +114,7 @@ test("la ficha da nombre completo, edad, residencia, emancipación y foto, con l
     emancipado: true,
     municipio: "Municipio Inventado",
     localidad: "Cañada & Vera",
+    nacionalidad: "País Inventado Dos",
     medicos: [
       { etiqueta: "Padece alguna enfermedad", texto: "Texto médico inventado" },
       { etiqueta: "Presenta alergia a medicamentos", texto: "" },
@@ -126,12 +134,67 @@ test("la ficha da nombre completo, edad, residencia, emancipación y foto, con l
     emancipado: false,
     municipio: "",
     localidad: "",
+    nacionalidad: "",
     medicos: [],
     foto: { hay: false, src: "" },
   });
 
   // Sin respuesta afirmativa no hay datos médicos que llevar al informe.
   assert.deepEqual(informe.datosDeFicha(sintetico.fichaDeAlumno()).medicos, []);
+});
+
+// --- Regla: la nacionalidad es el texto de la opción elegida de `PAIS_ALUM` (L56) ---
+
+test("la nacionalidad es el texto elegido en PAIS_ALUM; el país de nacimiento no se lee y sin elegir queda vacía (L56, RF-17)", () => {
+  // El TEXTO de la opción marcada, ya desescapado, no su `value`.
+  const conNacionalidad = informe.datosDeFicha(
+    sintetico.fichaDeAlumno({
+      paises: [
+        { valor: "", texto: "Selecciona un país" },
+        { valor: "P01", texto: "Ca&#241;ada &amp; País" },
+      ],
+      pais: "P01",
+      paisesNacimiento: [{ valor: "P09", texto: "País de Nacimiento Inventado" }],
+      paisNacimiento: "P09",
+    })
+  );
+  assert.equal(conNacionalidad.nacionalidad, "Cañada & País");
+
+  // Sin ninguna opción marcada no se supone la primera: no hay dato.
+  const sinMarcar = informe.datosDeFicha(sintetico.fichaDeAlumno({ paises: sintetico.PAISES }));
+  assert.equal(sinMarcar.nacionalidad, "");
+
+  // El hueco («Selecciona un país», con `value` vacío) tampoco es un dato,
+  // aunque esté marcado.
+  const conHueco = informe.datosDeFicha(
+    sintetico.fichaDeAlumno({
+      paises: [
+        { valor: "", texto: "Selecciona un país" },
+        { valor: "P01", texto: "País Inventado Uno" },
+      ],
+      pais: "",
+    })
+  );
+  assert.equal(conHueco.nacionalidad, "");
+
+  // `PAIS_ALUM_NAC` es el país de nacimiento, no la nacionalidad: aunque esté
+  // marcado y la nacionalidad no esté, no se lee (L56).
+  const soloNacimiento = informe.datosDeFicha(
+    sintetico.fichaDeAlumno({
+      faltan: ["PAIS_ALUM"],
+      paisesNacimiento: [{ valor: "P09", texto: "País de Nacimiento Inventado" }],
+      paisNacimiento: "P09",
+    })
+  );
+  assert.equal(soloNacimiento.nacionalidad, "");
+  assert.equal(
+    JSON.stringify(soloNacimiento).includes("País de Nacimiento Inventado"),
+    false,
+    "el país de nacimiento no entra en los datos del informe"
+  );
+
+  // Sin el desplegable en la página tampoco hay dato.
+  assert.equal(informe.datosDeFicha(sintetico.fichaDeAlumno({ faltan: ["PAIS_ALUM"] })).nacionalidad, "");
 });
 
 // --- Regla: la dirección de la foto llega utilizable (L47) ---

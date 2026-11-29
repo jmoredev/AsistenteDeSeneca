@@ -178,10 +178,13 @@ Al terminar, el PDF se descarga solo con un nombre como
 **Descargar de nuevo** y **Cerrar**. Lo que pide, por cada alumno y siempre
 con **GET** a Séneca en segundo plano (tu vista de Séneca no cambia):
 
-1. Su **ficha**: nombre completo, edad, localidad y municipio, emancipación y
-   datos médicos, y la **foto** (solo si la hay, solo desde Séneca y solo si la
-   respuesta es una imagen: vale que Séneca diga `image/*` o que los bytes sean
-   un JPEG, PNG, GIF o WebP, que es lo que de verdad manda; el tope son 5 MB).
+1. Su **ficha**: nombre completo, edad, localidad y municipio, nacionalidad,
+   emancipación y datos médicos, y la **foto** (solo si la hay, solo desde
+   Séneca y solo si la respuesta es una imagen: vale que Séneca diga `image/*`
+   o que los bytes sean un JPEG, PNG, GIF o WebP, que es lo que de verdad
+   manda; el tope son 5 MB). La nacionalidad es el texto de la opción elegida
+   en el desplegable **Nacionalidad** de la ficha; el país de nacimiento que
+   trae la misma ficha es otro dato y no se lee.
 2. Su **expediente electrónico**: centro, estudios, si ha titulado y el año
    académico de **finalización** de cada enseñanza (el de la última entrada de
    su detalle; la que está cursando, «En curso», y sin la marca «No tituló»
@@ -263,10 +266,10 @@ ni su identificador de Séneca—, así que el aviso no lleva datos personales. 
 datos del alumnado —y la foto, que es un dato de categoría especial— solo están
 en memoria mientras se genera el informe: el PDF se queda en tu ordenador y
 solo sale de él si tú lo descargas. Entre una compilación y otra no se conserva
-nada. Del alumnado se imprime lo que pide el informe (nombre, edad, localidad y
-municipio, emancipación, datos médicos, expediente y nota media); la fecha de
-nacimiento no se imprime porque no hace falta. Licencias: el compilador es
-**Apache-2.0** y la tipografía **OFL 1.1**; los textos están en
+nada. Del alumnado se imprime lo que pide el informe (nombre, edad, localidad,
+municipio, nacionalidad, emancipación, datos médicos, expediente y nota media);
+la fecha de nacimiento no se imprime porque no hace falta. Licencias: el
+compilador es **Apache-2.0** y la tipografía **OFL 1.1**; los textos están en
 `extension/vendor/typst/` (`LICENSE` y `OFL.txt`), y el expediente técnico
 —versiones, origen, tamaños, SHA-256 de cada fichero y la justificación para la
 tienda— en `extension/vendor/typst/VENDOR.md`. Los tests

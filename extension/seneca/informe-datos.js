@@ -26,6 +26,8 @@
 //             matrícula» de cada año (L49). Las columnas se leen por el TEXTO
 //             de su cabecera, igual que las del expediente (L47).
 //   L26, L37  «Notas medias» (`RegNotaMediaExpAlu`): una fila por media.
+//   L56       nacionalidad: el texto de la opción elegida en el desplegable
+//             `PAIS_ALUM`; `PAIS_ALUM_NAC` (país de nacimiento) no se lee.
 //   L49, L50  último curso realizado y media: curso superado («Promociona» u
 //             «Obtiene Título»), media del año en ESO/Bachillerato/Primaria y
 //             de todos los años del curso en FP (L50).
@@ -132,6 +134,24 @@
         if (primera === null) primera = texto;
       }
       return primera === null ? "" : primera;
+    }
+    return "";
+  }
+
+  // Texto de la opción MARCADA de un desplegable de una sola respuesta (L56).
+  // A diferencia de `opcionSeleccionada`, no se supone la primera: si ninguna
+  // lleva `selected` no hay dato y un hueco (`value` vacío, como «Selecciona un
+  // país») tampoco lo es. Se lee el TEXTO de la opción y no su `value`, que es
+  // un código de Séneca.
+  function opcionElegida(html, nombre) {
+    for (const select of String(html).matchAll(RE_SELECT)) {
+      if (atributo(select[1], "name") !== nombre && atributo(select[1], "id") !== nombre) continue;
+      for (const opcion of select[2].matchAll(RE_OPTION)) {
+        if (!/(?:^|\s)selected(?=[\s=>/]|$)/i.test(opcion[1])) continue;
+        if (/(?:^|\s)value\s*=\s*(?:""|'')/i.test(opcion[1])) return "";
+        return limpiar(textoVisible(opcion[2]));
+      }
+      return "";
     }
     return "";
   }
@@ -257,6 +277,9 @@
       emancipado: emancipadoDe(campos),
       municipio: opcionSeleccionada(texto, "MUNICIPIO_ALUM"),
       localidad: opcionSeleccionada(texto, "LOCALIDAD_ALUM"),
+      // L56: la nacionalidad es el texto elegido en `PAIS_ALUM`; el país de
+      // nacimiento (`PAIS_ALUM_NAC`) es otro dato y no se toca.
+      nacionalidad: opcionElegida(texto, "PAIS_ALUM"),
       medicos: respuestasMedicas(texto, campos),
       foto: fotoDeLaFicha(texto, campos),
     };

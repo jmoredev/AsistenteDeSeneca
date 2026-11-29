@@ -1,5 +1,10 @@
-// plantilla informe-inicial v5
+// plantilla informe-inicial v7
 //
+// v7: «Nacionalidad» en Datos personales, el texto elegido en la ficha (L56).
+// v6: los colores son los de Séneca (L52, L54): banda y rótulos en el primario
+// oscuro #2e556d, filetes y bordes en el primario #4881a6, la caja del último
+// curso en el fondo suave #f5f9fd y la fila «No titula» en la selección
+// #e8f0fe; fuera el rojo corporativo anterior.
 // v5: la tabla del expediente lleva el año académico de finalización de cada
 // enseñanza (el de la última entrada de su detalle; «En curso» la actual, L48).
 // v4: cada apartado se distingue de una etiqueta de campo con un rótulo mayor,
@@ -31,6 +36,7 @@
 //         "edad": "14",
 //         "localidad": "Écija",
 //         "municipio": "Écija",
+//         "nacionalidad": "España", // el texto elegido en la ficha (L56)
 //         "emancipado": "No",        // «Sí», «No» o «—» si no consta
 //         "medicos": [                // solo si hay algo que contar (S3)
 //           { "etiqueta": "Padece alguna enfermedad", "texto": "Asma" }
@@ -75,12 +81,18 @@
 //
 // Tres tamaños y una banda de color: el nombre del alumno manda, cada apartado
 // lleva un rótulo mayor y en negrita sobre su banda, y las etiquetas de campo
-// van menores y en gris con el valor en negrita. Así «Datos personales» y
-// «Edad» no se leen igual. Libertinus solo tiene redonda y negrita: ni
-// cursivas ni otros pesos (L39).
+// van menores, en el azul oscuro de Séneca, con el valor en negrita. Así
+// «Datos personales» y «Edad» no se leen igual. Libertinus solo tiene redonda y
+// negrita: ni cursivas ni otros pesos (L39).
+//
+// Los colores son los de la paleta de Séneca (L54) y ningún texto baja de
+// 4,5:1 sobre su fondo: #2e556d da 7,97:1 sobre blanco y 7,53:1 sobre #f5f9fd;
+// #4881a6 (4,23:1) solo dibuja filetes y bordes, nunca texto pequeño.
 #let tamano = (alumno: 16pt, apartado: 14pt, campo: 10pt)
-#let colorBanda = rgb("#7a1f2b")
-#let colorEtiqueta = luma(90)
+#let colorBanda = rgb("#2e556d")
+#let colorBorde = rgb("#4881a6")
+#let colorFondoSuave = rgb("#f5f9fd")
+#let colorSeleccion = rgb("#e8f0fe")
 
 // El rótulo de un apartado: más alto que cualquier campo, en negrita y con su
 // banda de color debajo, separado del apartado anterior.
@@ -95,10 +107,10 @@
   )
 }
 
-// Una línea «Etiqueta: valor»: la etiqueta pequeña y en gris, el valor en
-// negrita (que es lo que se busca al leer el informe).
+// Una línea «Etiqueta: valor»: la etiqueta pequeña y en el azul oscuro de
+// Séneca, el valor en negrita (que es lo que se busca al leer el informe).
 #let dato(etiqueta, valor) = [
-  #text(size: tamano.campo, fill: colorEtiqueta)[#etiqueta:]
+  #text(size: tamano.campo, fill: colorBanda)[#etiqueta:]
   #text(size: tamano.campo, weight: "bold")[#mostrar(valor)]
 ]
 
@@ -108,7 +120,7 @@
 }
 
 // El expediente: solo las no tituladas se resaltan, con relleno y negrita (L40).
-#let celda(texto, resaltada) = if resaltada { table.cell(fill: luma(228))[#strong[#texto]] } else { table.cell(texto) }
+#let celda(texto, resaltada) = if resaltada { table.cell(fill: colorSeleccion)[#strong[#texto]] } else { table.cell(texto) }
 
 // Una página por alumno.
 #let paginaDeAlumno(alumno) = [
@@ -123,6 +135,7 @@
       #dato("Edad", alumno.edad) \
       #dato("Localidad", alumno.localidad) \
       #dato("Municipio", alumno.municipio) \
+      #dato("Nacionalidad", alumno.at("nacionalidad", default: "")) \
       #dato("Emancipado", alumno.emancipado)
     ],
     [
@@ -134,7 +147,7 @@
             width: 4.2cm,
             height: 5cm,
             radius: 2pt,
-            stroke: 0.5pt,
+            stroke: 0.5pt + colorBorde,
             align(center + horizon)[#hueco],
           )
         }
@@ -156,14 +169,14 @@
   #apartado[Datos académicos]
   // El último curso realizado, resaltado; su «Curso» lleva la especialidad (L40, L42).
   #let ultimo = alumno.at("ultimoCurso", default: (:))
-  #box(radius: 2pt, inset: (x: 8pt, y: 5pt), stroke: 0.75pt, fill: luma(235), width: 100%)[
+  #box(radius: 2pt, inset: (x: 8pt, y: 5pt), stroke: 0.75pt + colorBorde, fill: colorFondoSuave, width: 100%)[
     #strong[Último curso realizado] \
     #dato("Curso", ultimo.at("curso", default: "")) \
     #dato("Año académico", ultimo.at("anno", default: "")) \
     #dato("Centro", ultimo.at("centro", default: "")) \
     #dato("Nota media", if alumno.notaMediaOrigen != "" { alumno.notaMedia + " (" + alumno.notaMediaOrigen + ")" } else { alumno.notaMedia }) \
     #if alumno.repetidor [
-      #box(radius: 2pt, inset: (x: 6pt, y: 2pt), stroke: 0.75pt)[#strong[Repetidor]]
+      #box(radius: 2pt, inset: (x: 6pt, y: 2pt), stroke: 0.75pt + colorBorde)[#strong[Repetidor]]
     ]
   ]
 
@@ -171,8 +184,14 @@
   #table(
     columns: (1.05fr, 0.8fr, 1.3fr, 0.95fr, 0.9fr),
     inset: 4pt,
-    stroke: 0.5pt,
-    table.header([*Centro*], [*Estudios*], [*Especialidad*], [*Estado*], [*Finalización*]),
+    stroke: 0.5pt + colorBorde,
+    table.header(
+      table.cell(fill: colorFondoSuave)[*Centro*],
+      table.cell(fill: colorFondoSuave)[*Estudios*],
+      table.cell(fill: colorFondoSuave)[*Especialidad*],
+      table.cell(fill: colorFondoSuave)[*Estado*],
+      table.cell(fill: colorFondoSuave)[*Finalización*],
+    ),
     ..alumno.expediente.map(fila => {
       let resaltada = fila.at("noTitula", default: false)
       (
