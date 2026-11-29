@@ -108,7 +108,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
 | T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | cerrada (L36) |
 | T7 | — | prueba en vivo del propietario | superada (L57) |
-| T11 | S7 | aviso fijo en la pestaña del informe: no navegar ni cerrar Séneca mientras se genera (L58) | ver L58 |
+| T11 | S7 | aviso fijo en la pestaña del informe: no navegar ni cerrar Séneca mientras se genera (L58) | 19ecde0 |
 
 ## Log
 
