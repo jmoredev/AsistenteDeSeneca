@@ -358,3 +358,14 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   afirmativo». Cada pregunta tiene dos `label for` (pregunta y «Sí»): vale la
   primera. `T_RESPUESTA_5` «Observaciones médicas» no se pidió en S3 y no se
   usa (minimización).
+- **L39** Investigación T5 y decisiones del propietario. `@myriaddreamin/typst.ts`
+  0.7.0 no vale con CSP estricta (`new Function` en `loadFonts`, y fuentes por
+  CDN); se usa el compilador wasm-bindgen directo
+  `@myriaddreamin/typst-ts-web-compiler` 0.7.0 (Apache-2.0, Typst 0.14.2):
+  `.mjs` ~60 KB + `.wasm` ~28 MB, fuentes añadidas con `add_raw_font`, datos con
+  `set_inputs`, fotos con `map_shadow`. CSP: `script-src 'self'
+  'wasm-unsafe-eval'` (Firefox ≥102, Chrome ≥97). Decisiones: «Sí, incluir
+  Typst (recomendado)»; «En una pestaña propia (recomendado)» (el informe se
+  genera en una pestaña de la extensión con progreso y Cancelar, porque el
+  panel se cierra al perder el foco); «Libertinus Serif (recomendado)» (OFL,
+  normal y negrita).
