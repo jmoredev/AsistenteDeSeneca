@@ -1,0 +1,512 @@
+"use strict";
+
+// Adaptadores del «Informe inicial» (T4, S3 y S6 de
+// odd/tasks/informe-inicial.md; RF-17 y RP-04 de REQUISITOS.md): de una
+// pantalla de Séneca a los datos que va a imprimir la plantilla.
+//
+// Funciones puras y sin DOM: reciben el HTML ya descargado y devuelven los
+// datos EN MEMORIA a quien las llama. No guardan nada, no registran valores y
+// no piden ninguna pantalla (T6 es quien orquesta las peticiones). Los datos
+// del alumnado —y en especial los de salud y la foto (RP-04)— solo viven en la
+// memoria de la tarea.
+//
+// Lo que una pantalla no trae se devuelve vacío (RF-17: la plantilla pondrá
+// «—»), nunca estimado ni inventado. Los ayudantes de marcado, el emparejado
+// de filas del expediente con `OpEmergenteN` y el texto visible de una celda
+// se reutilizan de seneca/ruta-alumno.js y diagnostico-analisis.js.
+//
+// Estructuras (solo lo que documenta la funcionalidad):
+//   L16, L21  ficha (`DatPersAlum`): campos, pestaña médica e `img#B_FOTO`.
+//   L23, L34  expediente (`RegExpEleTipExp`): una fila por enseñanza, con su
+//             `OpEmergenteN` FUERA de la tabla.
+//   L30       detalle (`RegDetExpEle`): cols. 0-4 agrupadas con `rowspan`,
+//             cols. 5-9 una fila por materia.
+//   L26, L37  «Notas medias» (`RegNotaMediaExpAlu`): una fila por media.
+
+(function (raiz) {
+  const enNode = typeof module === "object" && module.exports && typeof require === "function";
+  const analisis = enNode ? require("../diagnostico-analisis.js") : raiz.DiagnosticoAnalisis;
+  const ruta = enNode ? require("./ruta-alumno.js") : raiz.SenecaRutaAlumno;
+  const { textoVisible } = analisis;
+  const { atributo, opEmergentes, cAnnoDeValor, tablasDeDatos } = ruta;
+
+  // RF-17: lo que falta se señala; no se rellena.
+  const SIN_DATO = "—";
+
+  // Las cuatro preguntas médicas de S3, en su orden. Es el respaldo cuando la
+  // página no trae el texto de la pregunta junto a sus radios (L16 no fija el
+  // número de cada pregunta).
+  const ETIQUETAS_MEDICAS = [
+    "Padece alguna enfermedad",
+    "Sigue algún tratamiento periódico",
+    "Presenta alergia a medicamentos",
+    "Presenta intolerancias alimenticias",
+  ];
+
+  // Columnas del detalle del expediente (L30), en el orden de la tabla.
+  const COL_CURSO = 1;
+  const COL_ANNO = 2;
+  const COL_MATERIA = 6;
+  const COL_CONVOCATORIA = 7;
+  const COL_CALIFICACION = 9;
+
+  // --- Ayudantes de marcado ---
+
+  const ATRIBUTOS = "(?:[^>\"']|\"[^\"]*\"|'[^']*')*";
+  const RE_ENTRADA = new RegExp("<input\\b(" + ATRIBUTOS + ")>", "gi");
+  const RE_SELECT = new RegExp("<select\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/select>", "gi");
+  const RE_OPTION = new RegExp("<option\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/option>", "gi");
+  const RE_IMAGEN = new RegExp("<img\\b(" + ATRIBUTOS + ")>", "gi");
+  const RE_TEXTAREA = new RegExp("<textarea\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/textarea>", "gi");
+  const RE_FILA = new RegExp("<tr\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/tr>", "gi");
+  const RE_CELDA = new RegExp("<t[dh]\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/t[dh]>", "gi");
+  const RE_TABLA = new RegExp("<table\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/table>", "gi");
+  // Una celda con controles dentro no es la pregunta: es la respuesta.
+  const RE_CONTROL = /<(?:input|textarea|select|button)\b/i;
+  const RE_NUMERO = /^[+-]?\d+(?:[.,]\d+)?$/;
+
+  // Texto de una celda o un atributo, con los espacios colapsados.
+  function limpiar(texto) {
+    return String(texto === undefined || texto === null ? "" : texto)
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // Texto sin tildes y en minúsculas: «Religión» y «religion» son lo mismo.
+  function normalizar(texto) {
+    return limpiar(texto)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  }
+
+  function tieneClase(clases, buscada) {
+    return String(clases).split(/\s+/).includes(buscada);
+  }
+
+  // Todas las entradas (<input>) de la pantalla, con su estado de marcado.
+  function entradasDe(html) {
+    return Array.from(String(html).matchAll(RE_ENTRADA), (m) => ({
+      nombre: atributo(m[1], "name"),
+      valor: atributo(m[1], "value"),
+      tipo: atributo(m[1], "type").toLowerCase(),
+      comprobado: /(?:^|\s)checked(?=[\s=>/]|$)/i.test(m[1]),
+    }));
+  }
+
+  function tieneCampo(html, nombre) {
+    const patron = "\\b(?:name|id)\\s*=\\s*(?:\"" + nombre + "\"|'" + nombre + "'|" + nombre + "(?=[\\s>/]))";
+    return new RegExp(patron, "i").test(html);
+  }
+
+  // Texto de la opción marcada de un desplegable. Si no hay ninguna marcada se
+  // devuelve el de la primera, que es lo que muestra el navegador.
+  function opcionSeleccionada(html, nombre) {
+    for (const select of String(html).matchAll(RE_SELECT)) {
+      if (atributo(select[1], "name") !== nombre && atributo(select[1], "id") !== nombre) continue;
+      let primera = null;
+      for (const opcion of select[2].matchAll(RE_OPTION)) {
+        const texto = limpiar(textoVisible(opcion[2]));
+        if (/(?:^|\s)selected(?=[\s=>/]|$)/i.test(opcion[1])) return texto;
+        if (primera === null) primera = texto;
+      }
+      return primera === null ? "" : primera;
+    }
+    return "";
+  }
+
+  // --- Ficha (`DatPersAlum`, L16, L21) ---
+
+  // «Sí» en cualquiera de las formas en que puede venir un radio.
+  function esSi(valor) {
+    const limpio = normalizar(valor);
+    return ["s", "si", "1", "on", "true", "yes"].includes(limpio);
+  }
+
+  function esSiONo(texto) {
+    return ["si", "no", "s", "n"].includes(normalizar(texto));
+  }
+
+  // La pregunta de una respuesta médica: primero su `<label for="L_RESPUESTA_n">`
+  // y, si no, la celda de la misma fila que no lleva los controles. Cuando la
+  // página no la trae se usa el orden de S3 (ver ETIQUETAS_MEDICAS).
+  const RE_LABEL = new RegExp("<label\\b(" + ATRIBUTOS + ")>([\\s\\S]*?)<\\/label>", "gi");
+
+  function etiquetaDeLabel(html, nombre) {
+    for (const etiqueta of String(html).matchAll(RE_LABEL)) {
+      if (atributo(etiqueta[1], "for") !== nombre) continue;
+      const texto = limpiar(textoVisible(etiqueta[2]));
+      if (texto !== "") return texto;
+    }
+    return "";
+  }
+
+  function etiquetaDeFila(html, nombre) {
+    for (const fila of String(html).matchAll(RE_FILA)) {
+      if (!tieneCampo(fila[2], nombre)) continue;
+      for (const celda of fila[2].matchAll(RE_CELDA)) {
+        if (RE_CONTROL.test(celda[2])) continue;
+        const texto = limpiar(textoVisible(celda[2]));
+        if (texto === "" || esSiONo(texto)) continue;
+        return texto;
+      }
+      return "";
+    }
+    return "";
+  }
+
+  function etiquetaMedica(html, numero) {
+    const nombre = "L_RESPUESTA_" + numero;
+    const deLabel = etiquetaDeLabel(html, nombre);
+    if (deLabel !== "") return deLabel;
+    const deFila = etiquetaDeFila(html, nombre);
+    if (deFila !== "") return deFila;
+    return ETIQUETAS_MEDICAS[numero - 1] || "";
+  }
+
+  // El texto libre de una respuesta (T_RESPUESTA_n): un <textarea> o un campo.
+  function textoDeRespuesta(html, campos, numero) {
+    const nombre = "T_RESPUESTA_" + numero;
+    for (const area of String(html).matchAll(RE_TEXTAREA)) {
+      if (atributo(area[1], "name") !== nombre && atributo(area[1], "id") !== nombre) continue;
+      return limpiar(textoVisible(area[2]));
+    }
+    const campo = campos.find((candidato) => candidato.nombre === nombre);
+    return campo ? limpiar(campo.valor) : "";
+  }
+
+  // Solo las preguntas contestadas con «Sí» (S3): el resto no va al informe.
+  function respuestasMedicas(html, campos) {
+    const numeros = [];
+    for (const campo of campos) {
+      const encontrado = /^L_RESPUESTA_(\d+)$/.exec(campo.nombre);
+      if (!encontrado) continue;
+      const numero = Number(encontrado[1]);
+      if (!numeros.includes(numero)) numeros.push(numero);
+    }
+    numeros.sort((a, b) => a - b);
+    const medicos = [];
+    for (const numero of numeros) {
+      const nombre = "L_RESPUESTA_" + numero;
+      const afirmativa = campos.some((campo) => campo.nombre === nombre && campo.comprobado && esSi(campo.valor));
+      if (!afirmativa) continue;
+      medicos.push({ etiqueta: etiquetaMedica(html, numero), texto: textoDeRespuesta(html, campos, numero) });
+    }
+    return medicos;
+  }
+
+  function emancipadoDe(campos) {
+    // La casilla (`L_EMANCIPADO`, L16) se lee por su atributo `checked`: el
+    // `value` de un checkbox no dice si está marcado.
+    const casilla = campos.find((campo) => campo.nombre === "L_EMANCIPADO");
+    return casilla ? casilla.comprobado : false;
+  }
+
+  // La foto la escribe el servidor en `img#B_FOTO` (L21): su `src` se entrega
+  // tal cual (sin enmascarar) porque T6 lo necesita para descargarla; nunca se
+  // registra ni se guarda.
+  function fotoDeLaFicha(html, campos) {
+    const hay = campos.some((campo) => campo.nombre === "HAY_FOTO" && limpiar(campo.valor).toUpperCase() === "S");
+    for (const imagen of String(html).matchAll(RE_IMAGEN)) {
+      if (atributo(imagen[1], "id") !== "B_FOTO") continue;
+      return { hay, src: atributo(imagen[1], "src") };
+    }
+    return { hay, src: "" };
+  }
+
+  function datosDeFicha(html) {
+    const texto = String(html === undefined || html === null ? "" : html);
+    const campos = entradasDe(texto);
+    const valorDe = (nombre) => {
+      const campo = campos.find((candidato) => candidato.nombre === nombre);
+      return campo ? limpiar(campo.valor) : "";
+    };
+
+    const nombre = valorDe("NOMBRE_ALUM");
+    const apellido1 = valorDe("APELLIDO1_ALUM");
+    const apellido2 = valorDe("APELLIDO2_ALUM");
+
+    return {
+      nombre,
+      apellido1,
+      apellido2,
+      nombreCompleto: [nombre, apellido1, apellido2].filter((parte) => parte !== "").join(" "),
+      fechaNacimiento: valorDe("FECHA_NACIMIENTO"),
+      edad: valorDe("EDAD"),
+      emancipado: emancipadoDe(campos),
+      municipio: opcionSeleccionada(texto, "MUNICIPIO_ALUM"),
+      localidad: opcionSeleccionada(texto, "LOCALIDAD_ALUM"),
+      medicos: respuestasMedicas(texto, campos),
+      foto: fotoDeLaFicha(texto, campos),
+    };
+  }
+
+  // --- Expediente (`RegExpEleTipExp`, L23, L34) ---
+
+  // Una fila por enseñanza: las tres columnas de la tabla (Centro, Estudios y
+  // Estado) y el `OpEmergenteN` que está fuera de ella, emparejado por el
+  // número de fila como ya hace ruta-alumno.js. La última fila es la enseñanza
+  // que se cursa; la anterior, la última terminada.
+  function filasDeExpedienteInforme(html) {
+    const emergentes = opEmergentes(html);
+    const tabla = tablasDeDatos(html).find((candidata) => candidata.filas.length > 0);
+    if (!tabla) return [];
+
+    const filas = [];
+    tabla.filas.forEach((celdas, indice) => {
+      const posicion = indice + 1;
+      const emergente = emergentes.find((candidato) => candidato.nombre === "OpEmergente" + posicion);
+      if (!emergente) return;
+      const cAnno = cAnnoDeValor(emergente.valor);
+      if (cAnno === "") return;
+      filas.push({
+        centro: limpiar(celdas[0]),
+        estudios: limpiar(celdas[1]),
+        estado: limpiar(celdas[2]),
+        cAnno,
+        emergente,
+      });
+    });
+    return filas;
+  }
+
+  // --- Detalle del expediente (`RegDetExpEle`, L30) ---
+
+  function numeroDeAtributo(atributos, nombre) {
+    const numero = parseInt(atributo(atributos, nombre), 10);
+    return Number.isFinite(numero) && numero > 0 ? numero : 1;
+  }
+
+  // Filas de la tabla con los `rowspan` y `colspan` ya expandidos: cada
+  // posición del resultado es una columna de la cabecera. La fila de cabecera
+  // (solo `<th>`) no entra.
+  function expandirFilas(contenido) {
+    const filas = [];
+    const pendientes = new Map();
+    for (const trozo of String(contenido).matchAll(RE_FILA)) {
+      const celdas = Array.from(trozo[2].matchAll(RE_CELDA), (m) => ({
+        texto: limpiar(textoVisible(m[2])),
+        colspan: numeroDeAtributo(m[1], "colspan"),
+        rowspan: numeroDeAtributo(m[1], "rowspan"),
+      }));
+      if (celdas.length === 0) continue;
+      if (!/<td\b/i.test(trozo[2])) continue;
+
+      const fila = [];
+      let siguiente = 0;
+      let columna = 0;
+      while (siguiente < celdas.length || pendientes.size > 0) {
+        const arrastrada = pendientes.get(columna);
+        if (arrastrada) {
+          fila[columna] = arrastrada.texto;
+          if (arrastrada.quedan > 1) pendientes.set(columna, { texto: arrastrada.texto, quedan: arrastrada.quedan - 1 });
+          else pendientes.delete(columna);
+          columna += 1;
+          continue;
+        }
+        if (siguiente >= celdas.length) {
+          // No quedan celdas propias: se salta a la siguiente columna que
+          // arrastre una celda combinada; si no hay, la fila termina.
+          const siguientes = Array.from(pendientes.keys()).filter((cada) => cada > columna);
+          if (siguientes.length === 0) break;
+          columna = Math.min.apply(null, siguientes);
+          continue;
+        }
+        const celda = celdas[siguiente];
+        siguiente += 1;
+        for (let k = 0; k < celda.colspan; k += 1) {
+          fila[columna] = celda.texto;
+          if (celda.rowspan > 1) pendientes.set(columna, { texto: celda.texto, quedan: celda.rowspan - 1 });
+          columna += 1;
+        }
+      }
+      filas.push(fila);
+    }
+    return filas;
+  }
+
+  function rejillaDelDetalle(html) {
+    for (const tabla of String(html).matchAll(RE_TABLA)) {
+      if (!tieneClase(atributo(tabla[1], "class"), "TableData")) continue;
+      const filas = expandirFilas(tabla[2]);
+      if (filas.length > 0) return filas;
+    }
+    return [];
+  }
+
+  function celda(fila, columna) {
+    return fila[columna] === undefined ? "" : limpiar(fila[columna]);
+  }
+
+  // Un curso por curso+año (L30: una misma enseñanza puede traer dos
+  // matrículas del mismo año, una de ellas sin notas), con sus materias en el
+  // orden de la tabla y los cursos en orden ascendente de año.
+  function cursosDelDetalle(html) {
+    const cursos = [];
+    const porClave = new Map();
+    for (const fila of rejillaDelDetalle(html)) {
+      const curso = celda(fila, COL_CURSO);
+      const anno = celda(fila, COL_ANNO);
+      const materia = celda(fila, COL_MATERIA);
+      const convocatoria = celda(fila, COL_CONVOCATORIA);
+      const calificacion = celda(fila, COL_CALIFICACION);
+      if (curso === "" && anno === "" && materia === "") continue;
+
+      const clave = curso + "\u0000" + anno;
+      let entrada = porClave.get(clave);
+      if (!entrada) {
+        entrada = { curso, anno, materias: [] };
+        porClave.set(clave, entrada);
+        cursos.push(entrada);
+      }
+      if (materia !== "" || convocatoria !== "" || calificacion !== "") {
+        entrada.materias.push({ materia, convocatoria, calificacion });
+      }
+    }
+
+    return cursos
+      .map((curso, orden) => ({ curso, orden }))
+      .sort((a, b) => annoDe(a.curso) - annoDe(b.curso) || a.orden - b.orden)
+      .map((cada) => cada.curso);
+  }
+
+  function annoDe(curso) {
+    const numero = Number(curso && curso.anno);
+    return Number.isFinite(numero) ? numero : 0;
+  }
+
+  // --- Media de un curso (L20, L29, L31) ---
+
+  // Una calificación numérica; null para todo lo demás (Exento, Convalidada,
+  // No presentado, vacía…), que no cuenta en la media.
+  function notaNumerica(valor) {
+    const texto = limpiar(valor);
+    if (texto === "" || !RE_NUMERO.test(texto)) return null;
+    return Number(texto.replace(",", "."));
+  }
+
+  // Por materia cuenta la calificación de su última convocatoria (en el orden
+  // de la tabla) que sea numérica; la media es la de las materias.
+  function mediaDeCurso(curso) {
+    const materias = curso && Array.isArray(curso.materias) ? curso.materias : [];
+    const porMateria = new Map();
+    for (const fila of materias) {
+      const nota = notaNumerica(fila && fila.calificacion);
+      if (nota === null) continue;
+      porMateria.set(limpiar(fila.materia), nota);
+    }
+    if (porMateria.size === 0) return null;
+    let suma = 0;
+    for (const nota of porMateria.values()) suma += nota;
+    return suma / porMateria.size;
+  }
+
+  // --- Formato de la nota (L20, L31) ---
+
+  // Dos decimales con coma y redondeo hacia arriba en el medio (2,675 -> 2,68),
+  // sin los errores del punto flotante.
+  function formatearNota(numero) {
+    if (typeof numero !== "number" || !Number.isFinite(numero)) return "";
+    const desplazado = Number(String(numero) + "e2");
+    if (!Number.isFinite(desplazado)) return "";
+    const redondeado = Number(String(Math.round(desplazado)) + "e-2");
+    return redondeado.toFixed(2).replace(".", ",");
+  }
+
+  // El valor de Séneca (7.45) con el formato del informe (7,45).
+  function normalizarNotaSeneca(valor) {
+    const texto = limpiar(valor);
+    const numero = notaNumerica(texto);
+    return numero === null ? texto : formatearNota(numero);
+  }
+
+  // --- «Notas medias» (`RegNotaMediaExpAlu`, L26, L27, L37) ---
+
+  function tablaDeNotas(html) {
+    for (const tabla of tablasDeDatos(html)) {
+      const calculado = tabla.cabeceras.findIndex((cabecera) => normalizar(cabecera).startsWith("valor calculado"));
+      const final = tabla.cabeceras.findIndex((cabecera) => normalizar(cabecera).startsWith("valor final"));
+      if (calculado === -1 || final === -1) continue;
+      const etiqueta = tabla.cabeceras.findIndex((cabecera) => normalizar(cabecera).startsWith("nota media"));
+      return { filas: tabla.filas, etiqueta: etiqueta === -1 ? 0 : etiqueta, calculado, final };
+    }
+    return null;
+  }
+
+  function esSinReligion(etiqueta) {
+    const texto = normalizar(etiqueta);
+    return texto.includes("sin") && texto.includes("religion");
+  }
+
+  // La fila «sin religión» si está (L37); si solo hay una, esa. El valor final
+  // del docente manda sobre el calculado por el Sistema (L27).
+  function notaMediaDeSeneca(html) {
+    const tabla = tablaDeNotas(html);
+    if (!tabla || tabla.filas.length === 0) return null;
+
+    const filas = tabla.filas.map((celdas) => ({
+      etiqueta: limpiar(celdas[tabla.etiqueta]),
+      calculado: limpiar(celdas[tabla.calculado]),
+      final: limpiar(celdas[tabla.final]),
+    }));
+    const elegida = filas.find((fila) => esSinReligion(fila.etiqueta)) || (filas.length === 1 ? filas[0] : null);
+    if (!elegida) return null;
+
+    const valor = elegida.final !== "" ? elegida.final : elegida.calculado;
+    return valor === "" ? null : valor;
+  }
+
+  // --- Nota media del informe (S3, L25, L29, L31) ---
+
+  // Acepta la pantalla de «Notas medias» o el valor suelto que da Séneca.
+  function valorDeNotasMedias(anterior) {
+    if (anterior === undefined || anterior === null) return null;
+    const texto = String(anterior);
+    const valor = texto.includes("<") ? notaMediaDeSeneca(texto) : limpiar(texto);
+    return valor === null || valor === "" ? null : valor;
+  }
+
+  function sinNota(repetidor) {
+    return { valor: SIN_DATO, origen: "ninguna", repetidor: repetidor === true };
+  }
+
+  // Curso actual = el último del detalle. Con un curso del año académico
+  // anterior se calcula su media (y se avisa si es el mismo nivel: repetidor);
+  // si el actual es el primero de la enseñanza, se usa la nota media de Séneca
+  // de la enseñanza anterior; sin datos, «—».
+  function resolverNotaMedia(datos) {
+    const opciones = datos || {};
+    const cursos = cursosDelDetalle(opciones.detalleActual === undefined ? "" : opciones.detalleActual);
+    if (cursos.length === 0) return sinNota(false);
+
+    const actual = cursos[cursos.length - 1];
+    const anterior = cursos.find((curso) => annoDe(curso) === annoDe(actual) - 1);
+    if (anterior) {
+      const repetidor = anterior.curso === actual.curso;
+      const media = mediaDeCurso(anterior);
+      if (media === null) return sinNota(repetidor);
+      return { valor: formatearNota(media), origen: "calculada", repetidor };
+    }
+
+    const deSeneca = valorDeNotasMedias(opciones.notasMediasAnterior);
+    if (deSeneca === null) return sinNota(false);
+    return { valor: normalizarNotaSeneca(deSeneca), origen: "seneca", repetidor: false };
+  }
+
+  const api = {
+    ETIQUETAS_MEDICAS,
+    SIN_DATO,
+    datosDeFicha,
+    filasDeExpedienteInforme,
+    cursosDelDetalle,
+    mediaDeCurso,
+    notaMediaDeSeneca,
+    resolverNotaMedia,
+    formatearNota,
+    normalizarNotaSeneca,
+    notaNumerica,
+    esSinReligion,
+  };
+  if (enNode) module.exports = api;
+  else raiz.SenecaInformeDatos = api;
+})(globalThis);
