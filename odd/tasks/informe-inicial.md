@@ -26,13 +26,31 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   cursada que no sea la actual obtener su nota media para presentarla en el
   informe. Por ahora creo que es todo. Toda esta información se pueda extraer
   de Séneca en distintos menus»
+  Precisión (verbatim del propietario, L19): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada».
+  Nota media (L25, L27, L29, L31):
+  - Curso actual = 1.º de su enseñanza (1ESO, 1BACH, 1.º GM…): se lee de
+    «Notas medias» de Séneca (`RegNotaMediaExpAlu`) de la enseñanza anterior
+    terminada: «Valor final (indicado por el usuario)» y, si está vacío,
+    «Valor calculado (por el Sistema)».
+  - Resto de cursos (2ESO, 4ESO, 2BACH…): se calcula con el detalle del
+    expediente (`RegDetExpEle`, L30) la media del curso anterior cursado,
+    que es el del año académico anterior aunque sea el mismo nivel (repetidor).
+    Por materia cuenta la calificación de la última convocatoria; las no
+    numéricas (Exento, Convalidada, No presentado…) no cuentan (L20); dos
+    decimales (p. ej., 7,45).
+  - Sin dato: «—» (RF-17).
+  - Repetidor (L31): si el curso actual es el mismo nivel que el del año
+    anterior, el informe lo resalta.
+  Historial: L20 (media de toda la enseñanza anterior) quedó sustituida por L25
+  y L29.
+  Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
 - **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
   pantallas antes de implementarla; el propietario elige una.
 - **S5** Decisión del propietario (L2): PDF con Typst desde ya, compilado
   dentro de la extensión (RF-16), con una plantilla empaquetada y versionada;
   solo datos extraídos, lo ausente se muestra «—» (RF-17).
 - **S6** Privacidad (RP-04, RP-05, S6 y L23 de la funcionalidad anterior):
-  los datos del alumnado, y en especial los de salud (categoría especial,
+  los datos del alumnado, y en especial los de salud y la foto (categoría especial,
   RGPD art. 9), viven solo en memoria durante la tarea, nunca se guardan en
   el almacenamiento de la extensión, nunca se registran ni se envían a ningún
   sitio; solo salen en el PDF cuando el docente lo descarga. El repositorio
@@ -56,12 +74,13 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | --- | --- | --- | --- |
 | T1 | S1, S4 | maquetas de la navegación por pantallas (gentle-design); elección del propietario | 7728916 · elegida la 01 (L8) |
 | T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | 660c6ce · falta prueba en vivo |
-| T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | pendiente |
+| T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | cerrada (L27) |
 | T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | pendiente |
 | T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
-| T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | pendiente |
+| T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
+| T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | cerrada (L36) |
 | T7 | — | prueba en vivo del propietario | pendiente |
 
 ## Log
@@ -165,3 +184,159 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `mis-alumnos-y-alumnas-1..5` aún tienen restos (usuario, tokens, posible DNI,
   correo, teléfonos, campos con valor, imágenes): se pide al propietario que
   los revise antes de leerlas (T3 sigue bloqueada).
+- **L13** (verbatim): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha». La foto es dato personal de un menor:
+  mismas reglas que los datos de salud (S6). T9 cerrada en 7efad14 (127/127).
+- **L14** Capturas corregidas por el propietario (verbatim): «Ya he arreglado los
+  problemas, algunos eran falsos positivos porque eran ids internos y no dni,
+  telefonos o emails. En cuanto a las fotos las he sacado de las capturas 2, 3
+  y 4. La 5 no es la ficha, es el expediente, las fichas son la 3 y la 4 y la
+  foto sale en las clase class=" foto-ficha"».
+- **L15** (verbatim): «Ten en cuenta que puede no ser necesario navegar por las
+  5 pantallas para llegar a la información, al final lo importante es llegar a
+  la ficha del alumno y al expediente académico para conseguir lo que nos
+  interesa»
+- **L16** Mapa estructural (copias tapadas en temporal, ya borradas). Incidente:
+  la copia tapada aún contenía nombre del docente, centro, fecha de nacimiento,
+  nombre de pila, texto médico libre, residencia y centros del expediente; el
+  explorador los vio sin reproducirlos. Lección: antes de analizar, tapar
+  también `value`/`title`/texto de campos y celdas, no solo identificadores.
+  Hallazgos: la ficha (3/4) trae en un solo documento todos los campos y la
+  pestaña médica (`NOMBRE_ALUM`, `APELLIDO1/2_ALUM`, `FECHA_NACIMIENTO`, `EDAD`,
+  `L_EMANCIPADO` checkbox, `MUNICIPIO_ALUM`/`LOCALIDAD_ALUM` select, radios
+  `L_RESPUESTA_1..4` + `T_RESPUESTA_1..5`, foto `img#B_FOTO.foto-ficha`,
+  `HAY_FOTO`); el expediente (5) da Centro/Estudios/Estado (Titula/No titula/*)
+  por fila con `C_ANNO`; la nota media está en otra pantalla (`notamedia()`)
+  no capturada. Se llega por `showOpciones(n)` → `detalle()`/`expediente()` con
+  parámetros `X_MATRICULA`, `X_ALUMNO`, `X_GRUALUPROMAT` (`OpEmergenteN`), y la
+  lista del grupo sale del select `X_OFERTAMATRIG` (texto con el formato de
+  nuestras etiquetas). Esas funciones están en módulos JS externos y los
+  formularios son `method="POST"`: posible conflicto con RP-07 (solo GET).
+- **L17** (verbatim): «Los grupos se seleccionan de la captura 1 en un desplegable
+  y al seleccionarlos pasa directamente a la captura 2. El formato que tiene un
+  grupo es el mismo que en el menu de "Grupos de alumnos/as" "Alumnado de"».
+  Consecuencia: el grupo guardado se casa con la opción de `X_OFERTAMATRIG`
+  por su texto (misma forma que «Alumnado de», `partirAlumnadoDe` reutilizable).
+- **L18** `RegMisAlu.js` (código de Séneca, sin datos personales, 6767 bytes) entregado por
+  el propietario en `fixtures-entrada/js/`. Navegación por código de pantalla:
+  `salto = top.inferior.menu.llamada(CODIGO, parametros, false)` y
+  `top.Navegacion.cargarPagina(salto)`. Códigos: lista `RegMisAlu`
+  (`X_OFERTAMATRIG`, `C_ANNO`); ficha `DatPersAlum` (`ALU_UNI`, `C_ANNO`,
+  `NOMBRE_PARAMS_ADICIONALES_` + `OpEmergenteN`: `X_MATRICULA`, `X_ALUMNO`,
+  `PROFESOR_TUTOR`, `X_GRUALUPROMAT`, `HEREDAR_ACC`, `NUM_FILA`); expediente
+  `RegExpEleTipExp` (`OpEmergenteN`). `ALU_UNI=S` si el valor de
+  `X_OFERTAMATRIG` contiene «-». Falta: cómo `llamada` convierte el código en
+  URL y si `cargarPagina` usa GET (librerías comunes de Séneca), y el módulo
+  del expediente con `notamedia()`.
+- **L19** (verbatim): «Nota media hay que calcularla con la informacion que extraigamos del expediente, no te la da calculada». La nota media la calcula la extensión con
+  las notas del expediente; criterios de cálculo pendientes del propietario.
+- **L20** Respuestas del propietario: «Media completa de la última enseñanza
+  (primeria, eso, bachillerato, gm, gs...)»; «No cuentan en la media»; «Dos
+  decimales (7,45)». Falta la captura de la pantalla con las notas por materia
+  y curso de esa enseñanza (detalle del expediente).
+- **L21** `DatPersAlum.js` (código de la ficha, sin datos personales; 3 cifras
+  largas = códigos de tipo de custodia). Foto: la escribe el servidor en
+  `img#B_FOTO` (src) con `HAY_FOTO` S/N; `subirFoto()`/`DetFotAlu` es para
+  CAMBIARLA (prohibido). Los campos de la ficha y la pestaña médica vienen en el
+  HTML de `DatPersAlum`; `NvDatPersAlum.jsp` y `LPaisProMunLoc.jsp` son
+  validaciones/modificación (prohibidos, RP-07). `imprimir()` → `NVDetInfFicAlu`
+  (versión imprimible, no necesaria). Ruta del src de la foto: a ver en vivo.
+- **L22** `menuEmergente.js`, `menuV2.js`, `navegacion2.js` (código común de Séneca; el
+  único correo es el autor de una librería y la cifra larga un aleatorio).
+  `llamada(pagina, params, false)` solo construye la URL:
+  `../acciones/<codPaginas[pagina]>?<params>&rndval=<aleatorio>` (no pide nada;
+  `codPaginas` viene de la página, `ID_COD_PAGINAS`). `cargarPagina` →
+  `_d_cargarPagina`: pasa los parámetros a `FormData`, añade
+  `TIPO_RECARGA_PAGINA_=P` y `CARGA_AJAX_=S` y hace **`$.ajax POST`** a la ruta
+  compuesta por `componerURLContexto`. Es decir, Séneca navega incluso para
+  leer con POST: conflicto con RP-07 (solo GET). Plan: probar en vivo si
+  `acciones/<código>` responde igual por GET (como ya hizo `menus/<token>` con
+  los grupos) antes de plantear cambiar RP-07.
+- **L23** `RegExpEleTipExp.js` (sin datos personales). Recorrido completo por
+  alumno, cada paso = `acciones/<codPaginas[NOMBRE]>?parámetros` (Séneca usa POST,
+  L22): (1) `RegMisAlu` con `X_OFERTAMATRIG`=<valor de la opción del grupo> y
+  `C_ANNO` → lista con `OpEmergenteN` por alumno; (2) `DatPersAlum` con
+  `ALU_UNI`, `C_ANNO`, `NOMBRE_PARAMS_ADICIONALES_` + `OpEmergenteN` → ficha
+  (campos, pestaña médica, `img#B_FOTO`); (3) `RegExpEleTipExp` con
+  `OpEmergenteN` → filas Centro/Estudios/Estado con su `OpEmergente`
+  (`X_TIPOEXP`, `PRUACC`, `C_ANNO`…); (4) `RegDetExpEle` (o
+  `RegDetExpElePruAcc` si `PRUACC=1`) con `X_ALUMNO` + `OpEmergente` de la
+  fila de la última enseñanza anterior a la actual → notas para la media.
+  `notamedia()` → `RegNotaMediaExpAlu` (no da la media calculada, L19).
+  Falta: captura anonimizada de `RegDetExpEle` y diagnóstico GET en vivo.
+- **L24** (verbatim): «Y por cierto si hay un menu donde se puede ver la nota
+  media, no me había percatado, te paso el html y el js». Corrige L19: la
+  pantalla `RegNotaMediaExpAlu` (`notamedia()`) muestra la nota media; pendiente
+  de ver su HTML/JS y de que el propietario decida si se lee de ahí o se calcula.
+- **L25** Decisión del propietario: «La de Séneca (recomendado)»: la nota media se
+  lee de `RegNotaMediaExpAlu`; no se calcula. Ya no hace falta la captura de
+  `RegDetExpEle`; sí el HTML anonimizado y el JS de «Notas medias».
+- **L26** Captura 6 («Notas medias», `RegNotaMediaExpAlu`), analizada sobre copia
+  tapada estricta (valores, títulos y celdas tapados; ya borrada): cabecera
+  `T_ALUMNO` y `D_TIPOEXP` (enseñanza), y una `table.TableData` con columnas
+  «Nota media» | «Valor calculado (por el Sistema)» | «Valor final (indicado
+  por el usuario)», una fila por media. No hace falta su JS. Pendiente:
+  qué valor usar.
+- **L27** Decisión del propietario: «El final; si está vacío, el calculado
+  (recomendado)». T3 cerrada: mapa completo (L18, L21-L23, L26).
+- **L28** Siguiente paso técnico: diagnóstico en vivo (T10) del recorrido de L23
+  por GET para un alumno de un grupo cargado. Informa solo de estructura
+  (estado HTTP, campos y tablas encontrados, recuentos), nunca de valores, y
+  solo en el panel (S6). Si algún paso no responde por GET, se plantea al
+  propietario ampliar RP-07 a POST de solo lectura.
+- **L29** (verbatim): «Una cosa ques e me ha olvidado comentar en el expediente es que
+  en el nivel en el que se encuetra el alumno, si no ha terminado, no da el
+  cálculo de nota media. Por ejemplo el alumnado de 4ESO no tiene nota media de
+  toda la ESO porque para ello debe de haber terminado y titulado. En ese caso sí
+  hay que entrar dentro del expediente y coger el curso anterior cursado (en
+  este ejemplo sería 3ESO) y calcular su media». Reabre el cálculo (L20) y la
+  captura de `RegDetExpEle`.
+- **L30** Captura 7 (`RegDetExpEle`, «Detalle del expediente electrónico»), solo
+  recuentos y cabeceras: `T_ALUMNO`, selects «Estado materias»/«Mostrar», una
+  `table.TableData` con columnas Tipo de expediente | Curso | Año académico |
+  Estado de matrícula | Centro | Grupo de materias | Materias | Convocatoria |
+  ACS | Calificaciones. Agrupación por `rowspan` (cols 0-4); una fila por
+  materia (cols 5-9). Cursos en orden ascendente de año; calificaciones
+  enteras; el curso actual sale sin calificar; un curso puede tener dos
+  matrículas en el mismo año (una sin notas) y varias convocatorias.
+- **L31** Decisiones del propietario: «Mixta (recomendado)» (1.º de enseñanza →
+  nota media de Séneca; resto → media calculada del curso anterior cursado);
+  repetidores (verbatim): «El año anterior y en el informe habrá que resaltar
+  que es repetidor»; convocatorias: «La última convocatoria (recomendado)».
+- **L32** T10: verificador independiente (149/149, un bloqueo: la forma del src de
+  la foto dejaba ver nombres cortos; corregido con lista blanca en `adc571a`).
+  Revisión nativa `review-782c76fc83eec753` sobre `0dd69e2..b3c8b56`: una
+  corrección R3-001 (el valor de `OpEmergenteN` se añade tal cual, como Séneca,
+  sin `OpEmergenteN=` delante; `b3c8b56`), luego aprobada y cerrada.
+  Pendientes posteriores (no bloquean): R1 (`result.error` sin tapar en el
+  objeto devuelto, hoy no se muestra), R3-002 (caracteres no ASCII sueltos en
+  la forma del src), R3-003 (`fetch` sigue redirecciones: valorar
+  `redirect: "manual"` en `sondear`). Falta la prueba en vivo del propietario.
+- **L33** Prueba en vivo de T10 (propietario, sin datos del alumnado): Séneca
+  responde por GET a lista, ficha, expediente y notas medias (HTTP 200); la
+  vista del profesor no cambia. Las direcciones de `llamada` llevan además
+  `N_V_`, `COD_PAGINA_ANTERIOR`, `TIEMPO_PAGINA_ANTERIOR(_CON_BOTONERA)`. Lista:
+  29 filas `menuContextual` / 28 `OpEmergente` (una fila es cabecera). Ficha:
+  16/16 campos; la foto la sirve un `.jsp` (src relativo con consulta). RP-07 se
+  mantiene: no hace falta POST. Abierto: el expediente del primer alumno (1SMR)
+  trae 1 fila y «Notas medias» no muestra tabla para ella; falta saber si esa
+  fila es la enseñanza actual (sin media) o si faltan parámetros.
+- **L34** (verbatim): «El primer alumno de SMR al cargar el expediente tiene 5
+  filas de datos, en la ultima fila se enuentra lo que está cursando ahora y,
+  por lo tanto, no tiene nota media (es el grado medio que está cursando) en la
+  fila superior se encuentra la ESO que sale como "Titula" por lo que sí se
+  podría acceder a su nota media». Causa (recuento sobre la captura 5, sin
+  valores): la `table.TableData` tiene cabecera + 5 filas `tr.menuContextual`
+  y los `OpEmergente1..5` están FUERA de la tabla, numerados por orden de fila
+  (como `OpEmergente" + registro` en `RegExpEleTipExp.js`), con `X_TIPOEXP`,
+  `PRUACC`, `C_ANNO`, `HEREDAR_ACC`, `NUM_FILA`. El diagnóstico los buscaba
+  dentro de cada `<tr>` y vio 1 fila. Se corrige emparejando fila N con
+  `OpEmergenteN` y excluyendo la cabecera en los recuentos.
+- **L35** Corrección L34 en `8d5a8a5` (filas de datos = `tr` con `<td>`; fila k ↔
+  `OpEmergentek`; si ninguna fila es anterior al curso actual, se dice y no se
+  pide «Notas medias»). 153/153. Evaluación: riesgo medio, revisión nativa no
+  debida. Falta repetir la prueba en vivo.
+- **L36** Segunda prueba en vivo de T10 (propietario): recorrido completo
+  validado por GET. Lista 28/28, ficha 16/16, expediente 5 filas con 5 C_ANNO,
+  se elige la fila 4 (la anterior a la actual) y «Notas medias» trae la tabla
+  con 2 filas; la vista del profesor no cambia. T10 cerrada. Abierto: cuál de
+  las 2 filas de «Notas medias» va al informe.

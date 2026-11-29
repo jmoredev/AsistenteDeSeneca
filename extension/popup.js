@@ -98,6 +98,22 @@ function conectarDiagnostico(tab) {
       boton.disabled = false;
     }
   });
+
+  // T10: la ruta por alumno (lista, ficha, expediente y notas medias) con GET
+  // en segundo plano. Parte del primer grupo guardado, así que lee la carga del
+  // almacén al pulsar; el informe solo se pinta aquí (S6).
+  const botonFicha = document.getElementById("diagnostico-ficha");
+  const salidaFicha = document.getElementById("diagnostico-ficha-salida");
+  botonFicha.addEventListener("click", async () => {
+    botonFicha.disabled = true;
+    salidaFicha.hidden = false;
+    salidaFicha.textContent = "";
+    try {
+      await DiagnosticoFicha.ejecutar(tab.id, salidaFicha, { leerCarga: Almacen.leer });
+    } finally {
+      botonFicha.disabled = false;
+    }
+  });
 }
 
 // Carga inicial (S7), pantallas (S1) y utilidades. La petición a Séneca se

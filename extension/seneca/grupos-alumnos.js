@@ -95,7 +95,7 @@
     return { grupos, avisos };
   }
 
-  const api = { extraerGrupos };
+  const api = { extraerGrupos, esPantallaDeAcceso };
   if (typeof module === "object" && module.exports) module.exports = api;
   else raiz.SenecaGruposAlumnos = api;
 })(globalThis);
