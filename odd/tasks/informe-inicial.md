@@ -1,0 +1,141 @@
+# Informe inicial de un grupo y navegación por pantallas
+
+Segunda gran funcionalidad de «Ayudante de Séneca»: el panel pasa a navegar
+por pantallas con «Volver» y, desde un grupo cargado, genera el «Informe
+inicial» en PDF (Typst) de todo su alumnado. Especificación que leen los
+trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
+
+## Specs
+
+- **S1** (verbatim del propietario, L1): «Dado que la extensión va a tener
+  varias acciones de elegir, una opción dentro de otra, quizás habria que
+  rediseñar el estilo de desplegble hacaia abajo y sustituirlo por entrar a
+  las opciones de dentro de la opción seleciconada con un botón de volver para
+  volver a la pantalla anterior. Como si fueran distintas pantallas»
+- **S2** (verbatim del propietario, L1): «Una vez que tenemos los grupos
+  cargados podemos hacer clic sobre uno y elegir varios opciones de informe,
+  por ahora vamos con "Informe inicial".»
+- **S3** (verbatim del propietario, L2): «Un informe inicial va a generar un
+  informe pdf de todo el alumnado de un grupo conteniendo lo siguiente: nombre
+  completo, edad, localidad y municipio de residencia, si está o no
+  emancipado, datos médicos (padece alguna enfermedad, sigue algun tratamiento
+  periodico, presenta alergia a medicamentos, presenta intolerancias
+  alimenticias) (este ultimo campo solo en caso de presentar algo, sino no
+  aparecería en el informe), el expediente electronico del alumno que muestra
+  centro, estudios y si ha titulado o no. Además de la ultima enseñanza
+  cursada que no sea la actual obtener su nota media para presentarla en el
+  informe. Por ahora creo que es todo. Toda esta información se pueda extraer
+  de Séneca en distintos menus»
+- **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
+  pantallas antes de implementarla; el propietario elige una.
+- **S5** Decisión del propietario (L2): PDF con Typst desde ya, compilado
+  dentro de la extensión (RF-16), con una plantilla empaquetada y versionada;
+  solo datos extraídos, lo ausente se muestra «—» (RF-17).
+- **S6** Privacidad (RP-04, RP-05, S6 y L23 de la funcionalidad anterior):
+  los datos del alumnado, y en especial los de salud (categoría especial,
+  RGPD art. 9), viven solo en memoria durante la tarea, nunca se guardan en
+  el almacenamiento de la extensión, nunca se registran ni se envían a ningún
+  sitio; solo salen en el PDF cuando el docente lo descarga. El repositorio
+  publicado no contiene datos reales: fixtures sintéticos. Protocolo de
+  capturas (L3): el propietario anonimiza el HTML antes de entregarlo; el
+  orquestador no lee capturas sin anonimizar.
+- **S7** Peticiones por alumno a varias pantallas: en segundo plano, solo GET
+  a Séneca (RF-15, RP-07), a ritmo moderado y con reintentos acotados
+  (RF-19), con progreso y opción de cancelar, y parada clara si caduca la
+  sesión (RF-18).
+
+## Tasks
+
+| ID | Spec | Ruta | Commit |
+| --- | --- | --- | --- |
+| T1 | S1, S4 | maquetas de la navegación por pantallas (gentle-design); elección del propietario | 7728916 · elegida la 01 (L8) |
+| T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | pendiente |
+| T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | pendiente |
+| T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | pendiente |
+| T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
+| T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
+| T7 | — | prueba en vivo del propietario | pendiente |
+
+## Log
+
+- **L1** (verbatim): «Ahora vamos con la siguiente gran funcionalidad. Una vez
+  que tenemos los grupos cargados podemos hacer clic sobre uno y elegir varios
+  opciones de informe, por ahora vamos con "Informe inicial". Dado que la
+  extensión va a tener varias acciones de elegir, una opción dentro de otra,
+  quizás habria que rediseñar el estilo de desplegble hacaia abajo y
+  sustituirlo por entrar a las opciones de dentro de la opción seleciconada
+  con un botón de volver para volver a la pantalla anterior. Como si fueran
+  distintas pantallas»
+- **L2** Respuestas del propietario: contenido del informe (S3, verbatim);
+  «Sí, maquetas primero (recomendado)»; «PDF con Typst desde ya (RF-16)».
+- **L3** (verbatim): «Todo solo en memoria, nada va a viajar a Internet, cuando
+  me solicites HTML de paginas me encargaré de anonimizarlos»
+- **L4** Maquetas de la navegación por pantallas (T1, S1, S4) en
+  `design/navegacion-pantallas/`. Las tres muestran el mismo flujo de 4
+  pantallas —Inicio, Alumnado, Grupo e «Informe inicial»— a tamaño real
+  (320 × 560 cada una) y con 8 grupos sintéticos (S6: `1ESOA - MATE1` …
+  `4ESOY - MUSI1`). Direcciones y compromiso de cada una:
+  `01-cabecera-volver.html`, cabecera con «← Volver» y título (lo más simple y
+  lo que menos alto gasta; a cambio la profundidad no se ve hasta recorrerla y
+  subir dos niveles pide dos pulsaciones); `02-ruta-de-migas.html`, ruta
+  completa donde cada miga vuelve a su nivel (salta dos niveles de una vez; a
+  cambio come alto y un nombre de grupo largo la envuelve a dos líneas);
+  `03-barra-inferior.html`, barra fija con «← Volver» e «Inicio»
+  (volver siempre en el mismo sitio; a cambio quita 61 px al contenido).
+  Incluye, dentro de la pantalla de «Informe inicial», su estado en curso
+  («Generando el PDF · Alumno 7 de 26…» y «Cancelar», S7), una explicación de
+  una frase de lo que incluye el informe (S3) y la nota de privacidad (S6).
+  Sistema de diseño sincronizado de `extension/popup.css`, en solo lectura, en
+  `design/system.md` y `design/system.html`. Queda pendiente la elección del
+  propietario (S4); hasta entonces ninguna de las tres es la definitiva.
+- **L5** (verbatim): «Es cierto que todavía no hay un diseño especificado, deberíamos
+  de definirlo siguendo las directrices que di al inicio de que sea fácil de
+  utilizar e intuitivo para todas las edades (menores no, hay que tener en
+  cuenta que son docentes, que están trabajando)»
+- **L6** Sistema de diseño **propuesto** (pendiente de aprobación) para
+  docentes adultos, trabajando y con prisa, en `design/system.md` (y dibujado
+  en `design/system.html`), y maquetas de `design/navegacion-pantallas/`
+  rehechas con él. Lo que fija la propuesta: cuerpo a 18 px y **nada por debajo
+  de 14 px** (escala 14/16/18/22/26, interlineado 1,55 en el cuerpo); contraste
+  **medido** (todos los textos a AAA 7:1 o más; `--linea` solo decorativo;
+  bordes de control ≥3:1); escala de espacio 4/8/12/16/24/32/48 con **8 px
+  mínimo entre objetivos**; objetivos 44 px mínimo, 48 secundarios, 56 la
+  acción principal, 68 la fila de grupo; **una acción principal por pantalla**
+  y cinco formas de control (principal, secundaria, terciaria, deshabilitada
+  con motivo en texto, destructiva con confirmación propuesta); «← Volver»
+  siempre con ese rótulo, ≥44 px, primero en el tabulador, ausente solo en
+  Inicio, y el título de la pantalla como ubicación; reglas de español llano y
+  errores que dicen qué pasó, qué hacer y qué no se ha perdido; los cuatro
+  estados de RU-04 (listo, trabajando con progreso y cancelar, resultado con
+  vista previa y descarga, error con reintento) más vacío y sesión caducada,
+  dibujados en `design/system.html`; foco de 3 px con hueco blanco de 2 px;
+  movimiento reducido a color y 120 ms; tamaño de texto Normal/Grande/Muy
+  grande por raíz (16/20/24 px) y panel de 320 px de ancho con alto natural
+  hasta 580 px.
+
+  **Decisión de RU-02 propuesta:** quitar la pantalla «Alumnado» y listar los
+  grupos en Inicio; la pantalla del grupo reúne la explicación (S3), la
+  privacidad (S6) y sus estados, así que «Informe inicial» se descarga en
+  **3 clics**: grupo (1) → «Informe inicial» (2) → «Descargar PDF» (3). Las tres
+  direcciones cumplen (3 clics cada una) y el flujo anterior de 4 pantallas
+  quedaba en 4: por eso se descarta. Con «Recientes» (RF-06) bajaría a 2.
+
+  Maquetas actualizadas: cada una muestra 1 pantalla y 3 estados (Inicio con
+  los 8 grupos sintéticos; Grupo listo, trabajando y resultado), con el mismo
+  contenido y solo distinto sitio de «Volver»: `01-cabecera-volver.html`,
+  `02-ruta-de-migas.html` y `03-barra-inferior.html`. Pendiente de decisión del
+  propietario: aprobar el sistema, elegir dirección, confirmar si «Olvidar
+  todo» lleva confirmación (RP-08 pide borrado instantáneo) y confirmar que los
+  grupos se listan en Inicio en lugar de en una pantalla «Alumnado».
+- **L7** Decisiones del propietario sobre la propuesta de diseño: grupos en Inicio
+  (verbatim: «Ahora mismo podemos mantener grupos pero hay que tener en cuenta
+  que si más adelante implementamos una funcionalidad que no depende de los
+  grupos de tu alumnado entonces habría que incuir una pantalla antes»);
+  «Olvidar todo» con confirmación (RP-08 se precisa en REQUISITOS); ajuste de
+  letra Normal / Grande / Muy grande (RU-06) como preferencia local. Dirección
+  de navegación: pide opinión justificada antes de elegir.
+- **L8** Elección del propietario tras la opinión justificada del orquestador:
+  `design/navegacion-pantallas/01-cabecera-volver.html` («Cabecera con
+  «Volver»») es la elegida; `02-ruta-de-migas.html` y `03-barra-inferior.html`
+  quedan como alternativas. Reglas añadidas: cabecera fija al desplazar y
+  enlace «Inicio» solo si algún día hay más de dos niveles. Traspaso a T2.

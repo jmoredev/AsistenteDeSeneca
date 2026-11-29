@@ -1,0 +1,28 @@
+{
+  "title": "Navegación por pantallas del panel",
+  "brief": "Sistema de diseño propuesto (design/system.md) aplicado a la navegación: Inicio lista los grupos y la pantalla del grupo reúne la explicación, la privacidad y sus estados (listo, trabajando, resultado), de modo que «Informe inicial» se descarga en 3 clics (RU-02). Tres direcciones estructuralmente distintas que solo cambian de sitio «← Volver».",
+  "feature": "odd/tasks/informe-inicial.md",
+  "artboards": [
+    {
+      "file": "01-cabecera-volver.html",
+      "title": "Cabecera con «Volver»",
+      "tradeoff": "La cabecera más barata en alto y la más fácil de explicar; a cambio hay que fijar la fila para que la salida no se vaya al desplazar el cuerpo y no hay atajo directo a Inicio.",
+      "width": 1440,
+      "height": 720
+    },
+    {
+      "file": "02-ruta-de-migas.html",
+      "title": "Ruta de migas",
+      "tradeoff": "Permite volver a cualquier nivel de un clic y no hay que fijar nada al desplazar; a cambio, con un solo nivel de profundidad la miga repite en una fila entera lo que el título ya dice.",
+      "width": 1440,
+      "height": 720
+    },
+    {
+      "file": "03-barra-inferior.html",
+      "title": "Barra inferior fija con «Volver» e «Inicio»",
+      "tradeoff": "Volver e Inicio siempre visibles al alcance del pulgar, aunque la lista esté desplazada; a cambio la barra quita 61 px al contenido y duplica la salida que la dirección 1 tiene arriba.",
+      "width": 1440,
+      "height": 720
+    }
+  ]
+}
