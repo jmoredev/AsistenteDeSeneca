@@ -50,6 +50,23 @@ test("la pestaña del informe es una página de la extensión en español con ho
   assert.match(html, /<progress\b[^>]*\bid="barra"/);
 });
 
+test("mientras se genera, un aviso fijo pide no navegar ni cerrar la pestaña de Séneca (L58)", () => {
+  // El aviso vive en el estado «trabajando» y no se oculta: se ve durante toda
+  // la generación, porque las peticiones salen de la pestaña de Séneca.
+  const trabajando = /<section id="trabajando"[\s\S]*?<\/section>/.exec(html);
+  assert.ok(trabajando, "falta el estado «trabajando»");
+  const aviso = /<p id="aviso-seneca"([^>]*)>([\s\S]*?)<\/p>/.exec(trabajando[0]);
+  assert.ok(aviso, "el estado «trabajando» tiene que llevar el aviso sobre la pestaña de Séneca");
+  assert.equal(/\bhidden\b/.test(aviso[1]), false, "el aviso no puede estar oculto");
+  assert.equal(
+    aviso[2].replace(/\s+/g, " ").trim(),
+    "No cierres la pestaña de Séneca ni navegues por ella hasta que termine: " +
+      "el informe lee los datos a través de ella. Puedes seguir usando otras pestañas."
+  );
+  // Y la página no lo toca: es fijo, no depende del progreso.
+  assert.equal(pagina.includes("aviso-seneca"), false);
+});
+
 test("cada id que la página busca con getElementById existe en informe.html (RU-04)", () => {
   const existentes = idsDelDocumento();
   const buscados = Array.from(pagina.matchAll(/getElementById\(\s*"([^"]+)"\s*\)/g), (m) => m[1]);

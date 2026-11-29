@@ -83,7 +83,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 - **S7** Peticiones por alumno a varias pantallas: en segundo plano, solo GET
   a Séneca (RF-15, RP-07), a ritmo moderado y con reintentos acotados
   (RF-19), con progreso y opción de cancelar, y parada clara si caduca la
-  sesión (RF-18).
+  sesión (RF-18). Mientras se genera, la pestaña del informe muestra un aviso
+  fijo (L58): «No cierres la pestaña de Séneca ni navegues por ella hasta que
+  termine: el informe lee los datos a través de ella. Puedes seguir usando
+  otras pestañas.»
 
 - **S8** (verbatim del propietario, L10): «Importante: La carpeta de tests con las fixtures en html yo no la subiría por si en algún momento se escapa ahí información confidencial». Ningún HTML de
   pantallas de Séneca (ni anonimizado) se sube al repositorio: `tests/fixtures/`
@@ -105,6 +108,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
 | T10 | S6, S7 | diagnóstico en vivo, solo GET y solo local: ¿responde Séneca a lista, ficha, expediente y notas medias por GET? (L28) | cerrada (L36) |
 | T7 | — | prueba en vivo del propietario | superada (L57) |
+| T11 | S7 | aviso fijo en la pestaña del informe: no navegar ni cerrar Séneca mientras se genera (L58) | ver L58 |
 
 ## Log
 
@@ -510,3 +514,10 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   pestaña nueva y si puede usar Séneca mientras se genera. Respuesta: L39 (el
   panel se cierra al perder el foco) y RF-15 (peticiones en segundo plano sin
   tocar la vista); usar Séneca a la vez no está probado en vivo.
+- **L58** Explicación al propietario: las peticiones salen del marco de la
+  pestaña de Séneca con su sesión; cerrarla para todo con aviso (con test);
+  navegar por ella a mitad no está probado (el `frameId` puede sobrevivir y
+  apuntar a otro documento); la compilación solo congela la pestaña del
+  informe. Decisión del propietario: «Avisar y no tocar nada más» → T11,
+  aviso fijo en el estado «trabajando» (S7). Blindar el código contra la
+  navegación queda como posible mejora.

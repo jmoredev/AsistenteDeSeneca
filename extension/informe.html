@@ -22,6 +22,11 @@
       <h2 class="estado-titulo">Generando el informe</h2>
       <p id="progreso" class="progreso">Preparando el informe…</p>
       <progress id="barra" class="barra" max="1" value="0"></progress>
+      <!-- L58: las peticiones salen de la pestaña de Séneca (su marco y su
+           sesión); navegar por ella a mitad no está probado, así que se avisa. -->
+      <p id="aviso-seneca" class="aviso">No cierres la pestaña de Séneca ni
+      navegues por ella hasta que termine: el informe lee los datos a través de
+      ella. Puedes seguir usando otras pestañas.</p>
       <p id="aviso-incidencias" class="aviso" role="status" hidden></p>
       <button id="cancelar" class="secundario" type="button">Cancelar</button>
     </section>
