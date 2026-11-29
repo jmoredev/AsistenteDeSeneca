@@ -403,3 +403,17 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   `42691f4`: compilaciones en cola, sustituto reentrante y sin `cause` en los
   errores. Avisos informativos restantes: la CSP wasm vale para todas las
   páginas de la extensión; confianza en el binario = hashes fijados.
+- **L44** T6 implementada (`41f0e1b` bytes GET, `d827890` pestaña y orquestación,
+  `74a512f` avisos). Verificador independiente: sin bloqueos; avisos A3 (solo 4
+  pantallas obligatorias, el detalle degrada a «—»), A4 (año = primer grupo
+  de 4 cifras), A5 (mensaje fijo si falla la compilación) resueltos; al
+  hacerlo apareció un fallo real (la página guardaba las direcciones por
+  nombre de pantalla y la orquestación las leía por clave). Abiertos para la
+  prueba en vivo: A1 (PDF parcial si caduca la sesión, RF-18), A2 (descarga
+  automática al terminar), direcciones de `RegDetExpEle(PruAcc)` en vivo.
+  224/224.
+- **L45** (verbatim): «Si la sesión de Séneca caduca en mitad no se descarga el
+  pdf parcial, se avisa al usuario que no se ha podido generar el pdf porque
+  la sesión a caducado y que vuelva a intentarlo. El pdf debe de descargarse
+  solo al terminar». Cierra A1 (sin PDF parcial; aviso reformulado) y A2
+  (descarga automática al terminar, ya era así).

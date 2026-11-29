@@ -37,6 +37,12 @@
   const AVISO_DIRECCION_AJENA = "La dirección de este paso no es de Séneca; no se ha pedido nada.";
   const AVISO_RESPUESTA_AJENA = "La respuesta llegó desde fuera de Séneca; se ha descartado y no se ha leído nada.";
 
+  // La pestaña de Séneca ya no está (o ya no es de Séneca): sin ella no hay
+  // nada que pedir. El informe lo dice y se detiene (RF-18, RU-01).
+  const MENSAJE_PESTANA =
+    "Se ha cerrado la pestaña de Séneca o ya no es la misma. Vuelve a abrir Séneca, repite la tarea y " +
+    "no se ha perdido nada de lo que ya había en tu navegador. No se ha generado ningún PDF.";
+
   function errorMarcoAjeno(textoEnlace) {
     return (
       `Solo encuentro el menú «${textoEnlace}» en marcos que no son de Séneca, así que no se ha pedido nada. ` +
@@ -93,7 +99,73 @@
     }
   }
 
+  // Un GET en segundo plano que devuelve los BYTES (la foto del alumnado). Con
+  // `redirect: "manual"` no se sigue ningún salto a ciegas (R3-003): si Séneca
+  // redirige, se hace un segundo GET siguiendo el salto y quien llama comprueba
+  // el origen final antes de leer nada. Sin método: siempre GET (RP-07).
+  async function leerBytes(url, esperaMs) {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), esperaMs);
+    const pedir = async (modo) => {
+      const r = await fetch(url, {
+        credentials: "include",
+        cache: "no-store",
+        redirect: modo,
+        signal: control.signal,
+      });
+      // Con `manual` un salto llega como respuesta opaca, sin cuerpo.
+      if (r.type === "opaqueredirect" || r.status === 0) return { opaca: true };
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      return {
+        opaca: false,
+        salto: {
+          final: r.url,
+          estado: r.status,
+          ok: r.ok,
+          tipo: r.headers.get("content-type") || "",
+          base64: aBase64(bytes),
+        },
+      };
+    };
+    try {
+      const primera = await pedir("manual");
+      if (!primera.opaca) return primera.salto;
+      const segunda = await pedir("follow");
+      if (segunda.opaca) return { final: url, estado: 0, ok: false, tipo: "", base64: "", motivo: "redireccion" };
+      return segunda.salto;
+    } catch (e) {
+      const motivo =
+        e && e.name === "AbortError" ? `sin respuesta en ${esperaMs / 1000} s` : (e && e.message) || e;
+      return { final: url, estado: 0, ok: false, tipo: "", base64: "", motivo: String(motivo) };
+    } finally {
+      clearTimeout(reloj);
+    }
+  }
+
   // --- Partes puras: las mismas corren en el panel y en los tests de Node ---
+
+  // Base64 -> bytes, sin depender de la página (sirve en Node y en el panel).
+  function bytesDeBase64(texto) {
+    const limpio = typeof texto === "string" ? texto : "";
+    if (limpio === "") return new Uint8Array(0);
+    if (typeof atob === "function") {
+      const binario = atob(limpio);
+      const bytes = new Uint8Array(binario.length);
+      for (let i = 0; i < binario.length; i += 1) bytes[i] = binario.charCodeAt(i);
+      return bytes;
+    }
+    return new Uint8Array(Buffer.from(limpio, "base64"));
+  }
+
+  // Bytes -> base64 dentro de la función inyectada (no ve este módulo).
+  function aBase64(bytes) {
+    let binario = "";
+    const trozo = 0x8000;
+    for (let i = 0; i < bytes.length; i += trozo) {
+      binario += String.fromCharCode.apply(null, bytes.subarray(i, i + trozo));
+    }
+    return btoa(binario);
+  }
 
   function origenPermitido(url) {
     return analisis.urlPermitida(url);
@@ -323,6 +395,60 @@
     return { ok: true, html: salto.html, estado: salto.estado, final: salto.final, motivo: null, error: null, vista };
   }
 
+  // Un único GET a una dirección ya construida de Séneca cuyo cuerpo son bytes
+  // (la foto que el servidor escribe en `img#B_FOTO`, L21). Mismas salvaguardas
+  // que `pedirDireccion`: origen comprobado ANTES de pedir y sobre la respuesta
+  // final (R3-003), 20 s de espera, desde el marco de Séneca y nunca POST.
+  // Devuelve { ok, bytes, tipo, estado, final, motivo, error }.
+  async function pedirBytes(tabId, frameId, url) {
+    const vacio = {
+      ok: false,
+      bytes: new Uint8Array(0),
+      tipo: "",
+      estado: 0,
+      final: url,
+      motivo: null,
+      error: null,
+    };
+    if (!origenPermitido(url)) {
+      return { ...vacio, motivo: "bloqueado", error: AVISO_DIRECCION_AJENA };
+    }
+
+    let sonda = null;
+    try {
+      const marcos = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [frameId] },
+        func: leerBytes,
+        args: [url, ESPERA_MS],
+      });
+      sonda = marcos && marcos[0] ? marcos[0].result : null;
+    } catch (e) {
+      // La pestaña se ha cerrado o ya no es de Séneca: la inyección falla.
+      return { ...vacio, motivo: "pestana", error: MENSAJE_PESTANA };
+    }
+    if (!sonda) {
+      return { ...vacio, motivo: "red", error: avisoDeRed("sin respuesta") };
+    }
+    if (sonda.motivo) {
+      return { ...vacio, estado: sonda.estado || 0, final: sonda.final || url, motivo: "red", error: avisoDeRed(sonda.motivo) };
+    }
+    if (!origenPermitido(sonda.final)) {
+      return { ...vacio, estado: sonda.estado || 0, final: sonda.final, motivo: "fuera-de-seneca", error: AVISO_RESPUESTA_AJENA };
+    }
+    if (!sonda.ok) {
+      return { ...vacio, estado: sonda.estado, final: sonda.final, motivo: "http", error: avisoDeEstado(sonda.estado) };
+    }
+    return {
+      ok: true,
+      bytes: bytesDeBase64(sonda.base64),
+      tipo: sonda.tipo || "",
+      estado: sonda.estado,
+      final: sonda.final,
+      motivo: null,
+      error: null,
+    };
+  }
+
   const api = {
     TEXTO_ENLACE_GRUPOS,
     MAX_SALTOS,
@@ -330,6 +456,7 @@
     ERROR_INESPERADO,
     AVISO_DIRECCION_AJENA,
     AVISO_RESPUESTA_AJENA,
+    MENSAJE_PESTANA,
     origenPermitido,
     destinoDe,
     evaluarSalto,
@@ -337,6 +464,9 @@
     textoDePaso,
     obtenerPantalla,
     pedirDireccion,
+    leerBytes,
+    pedirBytes,
+    bytesDeBase64,
     vistaIntacta,
     localizarEnlace,
   };

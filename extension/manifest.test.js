@@ -59,6 +59,26 @@ test("la inyección en el mundo MAIN no añade permisos ni hosts (T10, RP-03)", 
   assert.equal("background" in manifiesto, false);
 });
 
+// --- T6: el informe no añade permisos (RP-03, RP-07, RF-20) ---
+
+test("el informe se descarga sin pedir «downloads» ni «tabs»: Blob y enlace en la pestaña (T6, RP-03, RF-20)", () => {
+  // La descarga usa un objeto URL y un <a download> dentro de la pestaña de la
+  // extensión, y la pestaña se abre con `chrome.tabs.create`: ningún permiso
+  // nuevo, y menos aún `downloads` o `tabs` (RP-03).
+  assert.deepEqual(manifiesto.permissions, ["activeTab", "scripting", "storage"]);
+  assert.equal(manifiesto.permissions.includes("downloads"), false);
+  assert.equal(manifiesto.permissions.includes("tabs"), false);
+  assert.deepEqual(manifiesto.host_permissions, ["https://seneca.juntadeandalucia.es/*"]);
+
+  // La página del informe viaja en el paquete: existe y no se declara como
+  // recurso accesible desde la web (nadie de fuera la abre).
+  const ruta = path.join(__dirname, "informe.html");
+  assert.equal(fs.existsSync(ruta), true);
+  assert.equal("web_accessible_resources" in manifiesto, false);
+  assert.equal("content_scripts" in manifiesto, false);
+  assert.equal("background" in manifiesto, false);
+});
+
 // --- CSP estricta para compilar el PDF en la propia extensión (T5, S5) ---
 
 test("la CSP de las páginas de la extensión pide solo 'wasm-unsafe-eval', nunca 'unsafe-eval' (T5, RT-08, RP-06, RD-02)", () => {

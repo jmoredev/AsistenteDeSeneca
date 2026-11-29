@@ -46,6 +46,7 @@
   // Columnas del detalle del expediente (L30), en el orden de la tabla.
   const COL_CURSO = 1;
   const COL_ANNO = 2;
+  const COL_CENTRO = 4;
   const COL_MATERIA = 6;
   const COL_CONVOCATORIA = 7;
   const COL_CALIFICACION = 9;
@@ -370,9 +371,42 @@
       .map((cada) => cada.curso);
   }
 
+  // El año académico se lee del texto que da Séneca (A4): el primer grupo de
+  // cuatro cifras, así que «2023» es 2023, «2022/2023» es 2022 y «2022-23»
+  // también 2022. Sin cuatro cifras no hay año: 0, nunca adivinado (RF-17).
+  function primerAnno(valor) {
+    const encontrado = /(\d{4})/.exec(String(valor === undefined || valor === null ? "" : valor));
+    return encontrado ? Number(encontrado[1]) : 0;
+  }
+
   function annoDe(curso) {
-    const numero = Number(curso && curso.anno);
-    return Number.isFinite(numero) ? numero : 0;
+    return primerAnno(curso && curso.anno);
+  }
+
+  // Los mismos cursos, con el centro donde se cursaron (col. 4 del detalle):
+  // el informe lo imprime en el «último curso realizado» (L40). Se mantiene
+  // aparte para no cambiar la forma de `cursosDelDetalle`, que ya se publicó.
+  function cursosConCentro(html) {
+    const cursos = cursosDelDetalle(html);
+    const centros = new Map();
+    for (const fila of rejillaDelDetalle(html)) {
+      const clave = celda(fila, COL_CURSO) + "\u0000" + celda(fila, COL_ANNO);
+      const centro = celda(fila, COL_CENTRO);
+      if (centro === "") continue;
+      if (!centros.has(clave)) centros.set(clave, centro);
+    }
+    return cursos.map((curso) => ({
+      ...curso,
+      centro: centros.get(curso.curso + "\u0000" + curso.anno) || "",
+    }));
+  }
+
+  // Solo se busca la especialidad (la etiqueta «Curso» del detalle, L42) en
+  // las enseñanzas que la tienen: ciclos y bachillerato. «Bachillerato» y
+  // «Ciclo Formativo de Grado Medio/Superior» son las palabras de Séneca.
+  function esCicloOBachillerato(estudios) {
+    const texto = normalizar(estudios);
+    return texto.includes("ciclo") || texto.includes("bachillerato");
   }
 
   // --- Media de un curso (L20, L29, L31) ---
@@ -499,6 +533,8 @@
     datosDeFicha,
     filasDeExpedienteInforme,
     cursosDelDetalle,
+    cursosConCentro,
+    esCicloOBachillerato,
     mediaDeCurso,
     notaMediaDeSeneca,
     resolverNotaMedia,
@@ -506,6 +542,8 @@
     normalizarNotaSeneca,
     notaNumerica,
     esSinReligion,
+    primerAnno,
+    annoDe,
   };
   if (enNode) module.exports = api;
   else raiz.SenecaInformeDatos = api;

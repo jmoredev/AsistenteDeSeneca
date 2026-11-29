@@ -28,9 +28,10 @@ const RE_LECTURA = /\b(readFileSync|readFile|readdirSync|createReadStream|openSy
 // (con cualquier extensión de página web) no puede estar en el repositorio,
 // ni dentro de las carpetas de código ni suelta en cualquier otro sitio.
 const RE_PAGINA = /\.html?$/i;
-// Los únicos .html con derecho a estar: el panel de la extensión y las
-// maquetas de design/ (artboards inventados, sin datos de nadie).
-const PAGINAS_PERMITIDAS = [/^extension\/popup\.html$/, /^design\//];
+// Los únicos .html con derecho a estar: el panel de la extensión, su pestaña
+// del informe (T6) y las maquetas de design/ (artboards inventados, sin datos
+// de nadie).
+const PAGINAS_PERMITIDAS = [/^extension\/popup\.html$/, /^extension\/informe\.html$/, /^design\//];
 // Carpetas que no se recorren: dependencias, git y las capturas locales, que
 // ni siquiera se miran.
 const CARPETAS_IGNORADAS = ["node_modules", ".git", CARPETA_LOCAL, CARPETA_LOCAL + "-entrada"];

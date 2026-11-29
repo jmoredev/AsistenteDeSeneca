@@ -196,6 +196,7 @@ function conectarPanel(tab, tamanoGuardado) {
 
   let navegacion = Navegacion.crear(); // pila de pantallas (navegacion.js)
   let carga = null; // última carga guardada (o null si no hay ninguna útil)
+  let grupoElegido = null; // la fila de Inicio que se pulsó (T6: viaja al informe)
   let progreso = []; // estado de cada elemento mientras se carga
   let vista = null; // lo último pintado en Inicio
   let ocupado = false; // hay una carga o un borrado en marcha
@@ -231,12 +232,20 @@ function conectarPanel(tab, tamanoGuardado) {
     dom.ayuda.textContent = Pantallas.AYUDA_GRUPOS;
 
     pintarOpcionesDeGrupo();
-    const informe = Pantallas.vistaInformeInicial();
+    // La pantalla del informe se pinta con el grupo elegido al entrar; aquí
+    // queda sin grupo, que es su estado inicial (T6).
+    pintarInformeInicial(null);
+  }
+
+  // Pantalla «Informe inicial»: la explicación (S3), la privacidad (S6) y la
+  // acción principal. «Generar PDF» solo se habilita con un grupo elegido en
+  // Séneca y abre el informe en su propia pestaña (T6).
+  function pintarInformeInicial(grupo) {
+    const informe = Pantallas.vistaInformeInicial(grupo);
     dom.informeExplicacion.textContent = informe.explicacion;
     dom.informePrivacidad.textContent = informe.privacidad;
     dom.generarPdfEtiqueta.textContent = informe.accion.etiqueta;
     dom.generarPdfNota.textContent = informe.accion.motivo;
-    // T5 y T6 aún no existen: la acción se ve, pero no finge un resultado.
     dom.generarPdf.disabled = !informe.accion.disponible;
   }
 
@@ -588,6 +597,7 @@ function conectarPanel(tab, tamanoGuardado) {
   function abrirGrupo(grupo, origen) {
     if (ocupado) return;
     const modelo = Pantallas.vistaGrupo(grupo);
+    grupoElegido = grupo;
     dom.grupoCuenta.textContent = modelo.cuenta;
     dom.grupoDesde.textContent = modelo.notaDesde;
     dom.grupoFuturas.textContent = modelo.notaFuturas;
@@ -596,7 +606,22 @@ function conectarPanel(tab, tamanoGuardado) {
   }
 
   function abrirInformeInicial() {
+    pintarInformeInicial(grupoElegido);
     irA("informe-inicial", { origen: dom.informeInicial.id });
+  }
+
+  // «Generar PDF»: abre el informe en una pestaña NUEVA de la extensión, con la
+  // clave del grupo y la pestaña de Séneca (T6). No se pide ningún permiso
+  // nuevo: `chrome.tabs.create` basta y la descarga se hace dentro de esa
+  // pestaña con un Blob y un enlace `download` (RF-20, RP-03).
+  function generarInforme() {
+    const elegido = grupoElegido || {};
+    if (!elegido.grupo || !elegido.materia) return;
+    chrome.tabs.create({
+      url: chrome.runtime.getURL(
+        Pantallas.urlInforme({ grupo: elegido.grupo, materia: elegido.materia, pestana: tab.id })
+      ),
+    });
   }
 
   // --- Tamaño del texto (RU-06) ---
@@ -630,6 +655,7 @@ function conectarPanel(tab, tamanoGuardado) {
   dom.cancelar.addEventListener("click", cancelarOlvidar);
   dom.volver.addEventListener("click", volver);
   dom.informeInicial.addEventListener("click", abrirInformeInicial);
+  dom.generarPdf.addEventListener("click", generarInforme);
   for (const [clave, boton] of Object.entries(dom.tamano)) {
     boton.addEventListener("click", () => elegirTamano(clave));
   }
