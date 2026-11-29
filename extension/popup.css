@@ -161,6 +161,27 @@ footer p {
   margin: 0 0 var(--esp-16);
 }
 
+/* S5: la privacidad se separa del resto con un filete decorativo (--linea,
+   nunca el borde de un control: design/system.md §2). */
+.privacidad {
+  margin: var(--esp-8) 0 0;
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--linea);
+  font-size: var(--fuente-sm);
+  color: var(--texto-suave);
+}
+
+/* S5: los apartados de «Qué incluye el informe», en listas de verdad. */
+.lista {
+  margin: 0 0 var(--esp-8);
+  padding-left: 1.2em;
+  font-size: var(--fuente-sm);
+}
+
+.lista li {
+  margin: 0 0 var(--esp-4);
+}
+
 .fecha {
   margin: 0 0 var(--esp-4);
   font-size: var(--fuente-xs);

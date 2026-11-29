@@ -34,8 +34,9 @@
 
         <section id="primer-uso" aria-labelledby="primer-uso-titulo" hidden>
           <h2 id="primer-uso-titulo" class="seccion"></h2>
-          <p id="primer-uso-explicacion" class="explicacion"></p>
+          <!-- La acción va antes de la explicación (S5, design/system.md §4). -->
           <button id="cargar-datos" class="primario" type="button"></button>
+          <p id="primer-uso-explicacion" class="explicacion"></p>
           <!-- «Olvidar todo» (RP-08) también aquí: si hay datos guardados de una
                carga incompleta o de otra versión, el docente debe poder borrarlos
                sin que la extensión le exija cargar antes (T9). -->
@@ -120,20 +121,31 @@
           <span id="listado-faltas-etiqueta"></span>
           <span id="listado-faltas-nota" class="nota-boton"></span>
         </button>
-        <!-- El motivo de lo que aún no existe, en texto y a la vista (RU-04). -->
-        <p id="grupo-futuras" class="nota"></p>
-        <p id="grupo-privacidad" class="nota"></p>
+        <!-- Cada botón ya dice «Próximamente.»: no hay párrafo que lo explique
+             (S5) y la privacidad se separa con un filete (S6). -->
+        <p id="grupo-privacidad" class="privacidad"></p>
       </section>
 
-      <!-- Pantalla 3 · Informe inicial: qué incluye (S3), privacidad (S6) y la
-           acción principal, que lo genera en su propia pestaña (T6) -->
+      <!-- Pantalla 3 · Informe inicial: la acción principal primero, una frase
+           de resumen, el enlace al detalle y la privacidad (S2, S3, S5, S6) -->
       <section id="pantalla-informe" class="pantalla" aria-labelledby="cabecera-titulo" hidden>
-        <p id="informe-explicacion" class="explicacion"></p>
-        <p id="informe-privacidad" class="nota"></p>
         <button id="generar-pdf" class="primario" type="button" disabled>
           <span id="generar-pdf-etiqueta"></span>
           <span id="generar-pdf-nota" class="nota-boton"></span>
         </button>
+        <p id="informe-explicacion" class="explicacion"></p>
+        <button id="abrir-que-incluye" class="terciario" type="button"></button>
+        <p id="informe-privacidad" class="privacidad"></p>
+      </section>
+
+      <!-- Pantalla 4 · Qué incluye el informe: el detalle largo de la utilidad
+           en su propia pantalla, sin acción principal (S3, S5, y §4 del
+           sistema: nunca un desplegable). El contenido lo pinta popup.js con
+           el modelo de vista de pantallas.js. -->
+      <section id="pantalla-que-incluye" class="pantalla" aria-labelledby="cabecera-titulo" hidden>
+        <p id="que-incluye-intro" class="nota"></p>
+        <div id="que-incluye-apartados"></div>
+        <p id="que-incluye-desde" class="nota"></p>
       </section>
     </main>
 

@@ -73,9 +73,77 @@ test("los módulos que carga popup.html existen y las pantallas están todas (S1
     assert.ok(fuentes.includes(modulo), `popup.html no carga ${modulo}`);
   }
   const ids = idsDelPanel();
-  for (const pantalla of ["pantalla-inicio", "pantalla-grupo", "pantalla-informe", "cabecera", "volver"]) {
+  for (const pantalla of [
+    "pantalla-inicio",
+    "pantalla-grupo",
+    "pantalla-informe",
+    "pantalla-que-incluye",
+    "cabecera",
+    "volver",
+  ]) {
     assert.ok(ids.has(pantalla), `falta el elemento ${pantalla}`);
   }
+});
+
+// --- S5: la acción primero y el detalle en su propia pantalla ---
+
+test("en «Informe inicial» el botón va antes del resumen, y el enlace y la privacidad después (S2, S5)", () => {
+  const inicio = html.indexOf('id="pantalla-informe"');
+  assert.ok(inicio >= 0, "falta la pantalla del informe");
+  const seccion = html.slice(inicio, html.indexOf("</section>", inicio));
+
+  const orden = ["generar-pdf", "informe-explicacion", "abrir-que-incluye", "informe-privacidad"];
+  const posiciones = orden.map((id) => seccion.indexOf(`id="${id}"`));
+  assert.deepEqual(
+    posiciones.filter((posicion) => posicion < 0),
+    [],
+    "los cuatro elementos del informe están en la pantalla"
+  );
+  // La acción principal va primero; la explicación, debajo (S2).
+  assert.deepEqual([...posiciones].sort((a, b) => a - b), posiciones);
+
+  // El detalle se abre con un enlace terciario y es solo lectura (S5).
+  assert.match(seccion, /id="abrir-que-incluye" class="terciario"/);
+  // La privacidad va separada por un filete, con su clase propia (S5).
+  assert.match(seccion, /id="informe-privacidad" class="privacidad"/);
+});
+
+test("en el primer uso «Cargar datos» va antes de la explicación (S5)", () => {
+  const inicio = html.indexOf('id="primer-uso"');
+  assert.ok(inicio >= 0, "falta el primer uso");
+  const bloque = html.slice(inicio, html.indexOf('id="inicio-datos"', inicio));
+  const cargar = bloque.indexOf('id="cargar-datos"');
+  const explicacion = bloque.indexOf('id="primer-uso-explicacion"');
+  assert.ok(cargar >= 0, "falta «Cargar datos»");
+  assert.ok(explicacion >= 0, "falta la explicación del primer uso");
+  assert.ok(cargar < explicacion, "«Cargar datos» va antes de la explicación (S5)");
+});
+
+test("la pantalla «Qué incluye el informe» tiene su contenido y ninguna acción principal (S5)", () => {
+  const inicio = html.indexOf('id="pantalla-que-incluye"');
+  assert.ok(inicio >= 0, "falta la pantalla del detalle");
+  const seccion = html.slice(inicio, html.indexOf("</section>", inicio));
+
+  // La pinta popup.js desde el modelo de vista: intro, apartados y «Desde dónde».
+  for (const id of ["que-incluye-intro", "que-incluye-apartados", "que-incluye-desde"]) {
+    assert.match(seccion, new RegExp(`id="${id}"`));
+  }
+  // Solo lectura: aquí no hay acción principal ni secundaria (S5).
+  assert.equal(/class="(primario|secundario|destructivo)"/.test(seccion), false);
+});
+
+test("el enlace «¿Qué incluye el informe?» abre la pantalla nueva y le pasa su origen (S5)", () => {
+  // El rótulo sale del modelo de vista de pantallas.js, no del HTML.
+  assert.match(popup, /dom\.abrirQueIncluye\.textContent = informe\.detalle\.etiqueta/);
+  assert.match(popup, /dom\.abrirQueIncluye\.addEventListener\("click"/);
+  assert.match(popup, /irA\("que-incluye",\s*\{\s*origen:\s*dom\.abrirQueIncluye\.id/);
+  assert.match(popup, /"que-incluye":\s*dom\.pantallaQueIncluye/);
+});
+
+test("la pantalla del grupo ya no lleva el párrafo que explicaba «Próximamente» (S5)", () => {
+  // Cada botón ya dice «Próximamente.»: fuera la nota y su constante.
+  assert.equal(html.includes("grupo-futuras"), false);
+  assert.equal(popup.includes("grupo-futuras"), false);
 });
 
 // --- T6: el panel abre el informe en su propia pestaña (S2, S7, RU-02) ---

@@ -56,3 +56,51 @@ test("el foco se ve siempre y las pantallas no llevan sombras (RU-03, design/sys
   const sombras = Array.from(css.matchAll(/box-shadow\s*:\s*([^;}]+)/g), (m) => m[1].trim());
   assert.deepEqual(sombras, ["0 0 0 2px var(--fondo)"]);
 });
+
+// S5: la privacidad va separada del resto por un filete, que es decorativo y
+// por eso usa --linea y nunca el borde de un control (design/system.md §2).
+
+test("la privacidad se separa con un filete de --linea (S5, design/system.md §2)", () => {
+  assert.match(css, /\.privacidad\s*\{[^}]*border-top:\s*1px\s+solid\s+var\(--linea\)/);
+  assert.match(css, /\.privacidad\s*\{[^}]*padding-top:\s*var\(--esp-8\)/);
+});
+
+// S5: los apartados de «Qué incluye el informe» son listas de verdad, con su
+// sangría, y el enlace que abre la pantalla es terciario (§4).
+
+test("«Qué incluye el informe» usa listas con sangría y un enlace terciario (S5)", () => {
+  assert.match(css, /\.lista\s*\{[^}]*padding-left:\s*1\.2em/);
+  assert.match(css, /\.lista li\s*\{[^}]*margin:\s*0 0 var\(--esp-4\)/);
+  assert.match(css, /\.terciario\s*\{[^}]*min-height:\s*var\(--objetivo-min\)/);
+});
+
+// S2, S3 y S5: el sistema de diseño dice lo mismo que el panel.
+
+const sistema = fs.readFileSync(path.join(__dirname, "..", "design", "system.md"), "utf8");
+
+function seccionSistema(numero) {
+  const desde = sistema.indexOf(`## ${numero}.`);
+  assert.ok(desde >= 0, `falta la sección ${numero} de design/system.md`);
+  const hasta = sistema.indexOf("\n## ", desde + 1);
+  return sistema.slice(desde, hasta === -1 ? sistema.length : hasta);
+}
+
+test("§4 pone la acción principal antes de la explicación y el detalle en «¿Qué incluye…?» (S2, S3, S5)", () => {
+  const jerarquia = seccionSistema(4);
+  // La acción principal es la primera, antes de la explicación (S2).
+  assert.match(jerarquia, /siempre la primera acción\*\*, antes de la explicación/);
+  // El detalle largo, en su pantalla con «Volver», nunca en un desplegable (S5).
+  assert.match(jerarquia, /«¿Qué incluye…\?»/);
+  assert.match(jerarquia, /«← Volver»/);
+  assert.match(jerarquia, /ni se esconde en un desplegable/);
+  // La maqueta de la privacidad sigue siendo un filete decorativo (S5).
+  assert.match(jerarquia, /filete de `--linea`/);
+  // §0 mantiene la regla de «no acordeones».
+  assert.match(seccionSistema(0), /No hay acordeones ni desplegables/);
+});
+
+test("§7, estado 1, también nombra la acción primero y el enlace al detalle (S2, S5)", () => {
+  const estados = seccionSistema(7);
+  assert.match(estados, /La acción principal primero/);
+  assert.match(estados, /«¿Qué incluye…\?»/);
+});
