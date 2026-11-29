@@ -79,6 +79,14 @@ temporal…**.
   tienes abierta, desde su propio marco, sin moverte de ella.
 - `storage`: guardar en este navegador solo la carga inicial y el tamaño de
 texto elegido (ver más abajo).
+- Una **política de seguridad (CSP)** con `'wasm-unsafe-eval'` como único
+  permiso adicional: es lo que necesita el compilador de Typst empaquetado para
+  generar el PDF dentro del navegador. No se pide `'unsafe-eval'`, ni código
+  remoto, ni scripts de terceros que no viajen en la extensión. El compilador
+  intenta construir dos funciones desde textos constantes suyos al arrancar; la
+  extensión los sustituye por funciones equivalentes de una lista blanca
+  cerrada (nunca compila una cadena), así que la política no se relaja (ver
+  `extension/vendor/typst/VENDOR.md`).
 
 No pide `tabs`, ni historial, ni acceso a «todos los sitios web», ni permiso de
 descargas (todavía no hay descargas).
@@ -155,6 +163,57 @@ Al final de **Inicio** tienes **Tamaño del texto** (**Normal**, **Grande**,
 **Muy grande**): cambia el tamaño de todo el panel sin tocar el ancho. Es una
 preferencia de uso sin datos del alumnado, se guarda solo en este navegador y
 **Olvidar todo** la borra como todo lo demás.
+
+### El motor de PDF (Typst) que viaja en la extensión
+
+Los informes se maquetan con [Typst](https://typst.app), pero **nadie tiene
+que instalar Typst**: el compilador va dentro de la extensión. Qué se empaqueta
+y por qué:
+
+- **El compilador**, `@myriaddreamin/typst-ts-web-compiler` 0.7.0 (Typst
+  0.14.2 compilado a WebAssembly). Se instancia desde los bytes empaquetados,
+  dentro de una página de la extensión: no se descarga nada al generar el PDF
+  ni durante el uso normal. Ocupa unos **28 MB** (la extensión viaja y se
+  instala comprimida, así que en disco son bastantes menos).
+- **La tipografía**, Libertinus Serif en redonda y negrita (unos 630 KB),
+  también empaquetada: un equipo sin esa fuente instalada genera exactamente el
+  mismo PDF.
+- **La plantilla**, `extension/informe/plantillas/informe-inicial.typ`, es un
+  fichero aparte del código y lleva su número de versión: se puede cambiar el
+  diseño (márgenes, tabla del expediente, marca de repetidor) sin tocar la
+  extracción de datos. Solo imprime lo que se ha extraído; lo que falta se ve
+  «—», nunca se estima.
+
+**Privacidad y seguridad.** El motor no tiene red, no construye funciones desde
+cadenas (al compilador empaquetado se le ponen delante cinco textos constantes
+suyos, cada uno con su función equivalente escrita a mano; cualquier otro texto
+falla cerrado, y la política de seguridad sigue sin `'unsafe-eval'`, ver
+`VENDOR.md`), no toca el almacenamiento de la extensión y nunca registra datos
+del alumnado. Lo único que puede aparecer en la consola del navegador es un
+aviso del propio compilador cuando una compilación falla, con la ruta interna
+del fichero que no ha encontrado (por ejemplo
+`tinymist-vfs::ProxyAccessModel::read_all failure /fotos/alumno-1.png`): esas
+rutas son opacas —el número de orden del alumno en el informe, nunca su nombre
+ni su identificador de Séneca—, así que el aviso no lleva datos personales. Los
+datos del alumnado —y la foto, que es un dato de categoría especial— solo están
+en memoria mientras se genera el informe: el PDF se queda en tu ordenador y
+solo sale de él si tú lo descargas. Entre una compilación y otra no se conserva
+nada. Del alumnado se imprime lo que pide el informe (nombre, edad, localidad y
+municipio, emancipación, datos médicos, expediente y nota media); la fecha de
+nacimiento no se imprime porque no hace falta. Licencias: el compilador es
+**Apache-2.0** y la tipografía **OFL 1.1**; los textos están en
+`extension/vendor/typst/` (`LICENSE` y `OFL.txt`), y el expediente técnico
+—versiones, origen, tamaños, SHA-256 de cada fichero y la justificación para la
+tienda— en `extension/vendor/typst/VENDOR.md`. Los tests
+comprueban que esos hashes coinciden con los ficheros empaquetados y que el
+motor compila de verdad la plantilla con datos inventados.
+
+Para actualizar el compilador o la tipografía, sigue el apartado «How to
+update» de `VENDOR.md`: los tests fallan hasta que los hashes del expediente
+cuadren con los ficheros nuevos.
+
+El motor ya está empaquetado y probado; la pantalla que lo usa para generar y
+descargar el informe de un grupo llega en la siguiente tarea.
 
 ### Diagnóstico de conexión (prueba en vivo)
 

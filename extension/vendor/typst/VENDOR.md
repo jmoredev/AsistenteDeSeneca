@@ -38,7 +38,8 @@ The two `.d.ts` files are reference only: they document the JavaScript API
 The compiler is used through a thin wrapper, `extension/informe/motor-typst.js`,
 which initialises the glue with the **WASM bytes** (`WebAssembly.instantiate`,
 never a URL) so the WASM is instantiated from the packaged file and never
-fetched.
+fetched, and which intercepts the glue's `new Function` calls with a whitelist
+(§3) because the extension's CSP does not allow them.
 
 ## 2. Fonts
 
@@ -61,7 +62,61 @@ inside both `.otf` files. Typst resolves it from the fonts handed to the
 compiler with `add_raw_font`, so a machine without Libertinus installed still
 produces the same PDF.
 
-## 3. Why (RD-02, RP-06, RT-08)
+## 3. CSP: the `Function` shim (RD-02, RP-06, RT-08)
+
+The extension's only extra CSP permission is `script-src 'self'
+'wasm-unsafe-eval'` (Firefox ≥ 102, Chrome ≥ 97): what `WebAssembly.instantiate`
+needs. `'unsafe-eval'` is **not** requested, so the browser forbids `eval(...)`
+and `new Function(...)` inside the extension pages.
+
+The wasm-bindgen glue calls `new Function(...)` nonetheless. It happens in two
+bridge imports, `__wbg_new_no_args_*` (`.mjs` line ~1409) and
+`__wbg_new_with_args_*` (line ~1413), and the WASM reaches them from
+`new TypstCompilerBuilder()` and `set_dummy_access_model()` — without them the
+engine does not start. A probe (recorded below) showed that the code strings
+passed are **always constants of the WASM itself**, never data: no student data
+can travel through that path.
+
+Because these files are vendored byte to byte (§6), the wrapper does not patch
+them. Instead, around every call into the glue/compiler (`init`, builder
+construction, `add_raw_font`, `set_dummy_access_model`, `build`, `add_source`,
+`set_inputs`, `map_shadow`, `reset_shadow`, `compile`) it temporarily replaces
+`globalThis.Function` with a `Proxy` of the page's real one, whose `construct`
+and `apply` traps compare the argument list (as `JSON.stringify`) against this
+exact whitelist and return a hand-written equivalent:
+
+| Arguments (exact) | Equivalent returned |
+| --- | --- |
+| `["return 0"]` | `() => 0` |
+| `["return true"]` | `() => true` |
+| `["path","return path"]` | `(path) => path` |
+| `["throw new Error('Dummy AccessModel, please initialize compiler with withAccessModel()')"]` | a function that throws `Error` with that same message |
+| `["throw new Error('Dummy Registry, please initialize compiler with withPackageRegistry()')"]` | a function that throws `Error` with that same message |
+
+Anything else **fails closed**: the shim throws an `EvalError` with the message
+`código no permitido por la política de seguridad`. No string is ever handed to
+the real `Function`, so the extension still needs no `'unsafe-eval'`. The real
+`globalThis.Function` is restored in a `finally` (the wrapped task is awaited
+inside the `try`), so it comes back both on success and on failure, sync or
+async. The wrapper's own code contains no `new Function(` and no `eval(`;
+`tests/informe/motor-estatico.test.js` enforces that and pins the whitelist
+above, and `tests/informe/motor-csp.test.mjs` compiles a report with
+`globalThis.Function` and `globalThis.eval` replaced by throwers, asserting zero
+real constructions, zero `eval` and zero `fetch`.
+
+**Console output.** The wrapper never calls `console.*`, but the WASM does write
+to the browser console on its own. On a failed compile it prints, for example:
+
+    tinymist-vfs::ProxyAccessModel::read_all failure /fotos/alumno-1.png Error: Dummy AccessModel, ...
+
+That is the internal path of the virtual file system that the template could not
+read. Photo shadow paths are opaque by construction (`/fotos/alumno-<n>.<ext>`,
+the student's position in the report), never the name or the Séneca identifier
+of the student, so this output carries no personal data. Typst's own diagnostics
+(which can quote the document text, i.e. student data) are discarded by the
+wrapper and never logged.
+
+## 4. Why (RD-02, RP-06, RT-08)
 
 - **RT-08 — local engine.** The PDF is compiled inside the browser tab of the
   extension by a WebAssembly build of Typst that travels with the extension.
@@ -71,29 +126,25 @@ produces the same PDF.
   `fetch` of an extension-relative path, which is the extension's own origin,
   not the network). The wrapper never `fetch`es anything remote, never loads a
   remote script, and never evaluates a string: the only dynamic code is
-  `WebAssembly.instantiate` of the packaged bytes.
+  `WebAssembly.instantiate` of the packaged bytes, plus the constant strings of
+  §3, which are mapped to hand-written functions instead of being compiled.
 - **CSP.** The only extra permission in the manifest is
   `script-src 'self' 'wasm-unsafe-eval'` (Firefox ≥ 102, Chrome ≥ 97). It is
-  what `WebAssembly.instantiate` needs; `'unsafe-eval'` is **not** requested.
-  Note that the wasm-bindgen glue contains two bridge imports
-  (`__wbg_new_no_args_*`, `__wbg_new_with_args_*`) that call `new Function`;
-  they are the generic "wasm converts a JS closure" path. This extension never
-  hands a JavaScript closure to Typst (no `plugin`, no `add_lazy_font`
-  callbacks), so those imports are never called and `'wasm-unsafe-eval'` is
-  enough. If a future template ever needed them, this decision would have to be
-  revisited with the store (RD-02).
+  what `WebAssembly.instantiate` needs; `'unsafe-eval'` is **not** requested and
+  `new Function` never runs (see §3 for the shim that keeps the glue's two
+  `__wbg_new_*` bridge imports working without it).
 - **RD-02 — store record.** The originating requirements (RF-16, RF-17, RT-08,
   RD-02, RP-06) are argued in `README.md` and in this record: local WASM, no
   network, no `eval`, sources for every byte, licenses included.
 
-## 4. Size
+## 5. Size
 
 The WASM file dominates: **~28.3 MB** uncompressed. Browsers store the
 extension package compressed, and the extension store packages are compressed
 too, so the installed footprint is roughly a third of that. It is accepted
 because generating the PDF offline is a hard requirement (RP-01, RT-08).
 
-## 5. How to update
+## 6. How to update
 
 1. In a temporary directory outside the repository:
    `npm pack @myriaddreamin/typst-ts-web-compiler@<new-version>`.
@@ -105,4 +156,10 @@ because generating the PDF offline is a hard requirement (RP-01, RT-08).
 4. Rewrite the tables above (version, integrity, SHA-256, sizes). The test
    `tests/informe/vendor.test.js` fails until the hashes match, which is the
    point.
-5. Delete the temporary directory. Nothing of it is kept in the repository.
+5. Re-run the probe of §3 (a `Proxy` of `globalThis.Function` that records
+   `JSON.stringify` of the arguments) and update the whitelist in
+   `extension/informe/motor-typst.js`, this record and
+   `tests/informe/motor-estatico.test.js` if the new version needs any other
+   constant. The engine fails closed, so a missing entry shows up as an
+   `EvalError` naming the policy, never as silently compiled code.
+6. Delete the temporary directory. Nothing of it is kept in the repository.

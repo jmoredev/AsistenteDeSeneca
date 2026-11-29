@@ -47,6 +47,18 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   Historial: L20 (media de toda la enseñanza anterior) quedó sustituida por L25
   y L29.
   Ampliación (verbatim del propietario, L13): «En el informe inicial hay que sacar también la foto de cada alumno que se puede conseguir desde su ficha».
+  Estructura por alumno (L40, verbatim del propietario): «En el informe que se
+  genere se debe de incluir por cada alumno:
+  _ Una parte de datos personales con su foto, nombre completo, edad,
+  localidad, municipio y si está emancipado o no
+  - Una parte de datos médicos con la información que proceda, si no tiene
+  datos médicos en Séneca se indica que no hay información
+  - Una parte de datos académicos donde se indique su expediente académico
+  resaltando el último curso que realizó con el centro donde lo cursó y su
+  nota media. Si hizo un ciclo formativo o un bachillerato que se indique la
+  especialidad donde lo hizo. Si hizo algún ciclo, bachillerato, universidad y
+  no tituló que se indique y se resalte también». Sustituye a «datos médicos
+  solo si presenta algo»: la parte médica siempre aparece.
 - **S4** Decisión del propietario (L2): maquetas visuales de la navegación por
   pantallas antes de implementarla; el propietario elige una.
 - **S5** Decisión del propietario (L2): PDF con Typst desde ya, compilado
@@ -79,7 +91,7 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
 | T2 | S1, S2 | implementar la navegación por pantallas (inicio → grupos → grupo → informe) | 660c6ce · falta prueba en vivo |
 | T3 | S3 | propietario: mapa de menús de Séneca de cada dato y capturas en `fixtures-entrada/` | cerrada (L27) |
 | T4 | S3, S6 | adaptadores por pantalla con fixtures sintéticos y tests | hecha (L38) |
-| T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | pendiente |
+| T5 | S5 | Typst en la extensión (investigación, CSP/WASM, justificación RP-06) y plantilla inicial | hecha (L43) |
 | T6 | S2, S3, S6, S7 | orquestación por alumno, progreso/cancelar, PDF y descarga (RF-20, RF-21) | pendiente |
 | T8 | S8 | generador sintético para los tests, `tests/fixtures/` ignorada y fuera del índice | 900af89 |
 | T9 | S6, S8 | sugerencias de la revisión (L11): R3-002, R3-003, R2-001 y la guarda S8 también para .html | 7efad14 |
@@ -369,3 +381,25 @@ trabajadores; leer hasta `## Log`. Marco obligatorio: `REQUISITOS.md`.
   genera en una pestaña de la extensión con progreso y Cancelar, porque el
   panel se cierra al perder el foco); «Libertinus Serif (recomendado)» (OFL,
   normal y negrita).
+- **L40** Nueva estructura del informe por alumno (verbatim en S3): datos
+  personales, datos médicos (siempre, con «no hay información» si no hay) y
+  datos académicos (expediente; resaltar el último curso realizado con su
+  centro y nota media; especialidad de ciclo/bachillerato; resaltar las
+  enseñanzas no tituladas). T5 (plantilla) y T4 (adaptadores) se reabren
+  para esto.
+- **L41** Propietario: la columna «Estudios» del expediente solo dice
+  «Bachillerato» o «Ciclo»; la especialidad está en otro sitio (pendiente de
+  captura). La revisión nativa `review-e1cd458a4b37f4cf` (rango
+  `edfc18c..dbd2f16`, código de T5 sin el motor de terceros, que no cabía)
+  pide R3-001: aplicar L40 en la plantilla. Se aplica con el campo
+  `especialidad` en datos y plantilla («—» hasta localizar su origen).
+- **L42** (verbatim): «Viene dentro del detalle del expediente en un campo que
+  pone Curso». La especialidad es la etiqueta «Curso» de `RegDetExpEle` (L30).
+- **L43** T5 cerrada. Verificador independiente (bloqueo `new Function` bajo CSP,
+  corregido en `58333f5` con sustituto de lista blanca). Revisiones nativas:
+  `review-e1cd458a4b37f4cf` (código propio, corrección R3-001 = estructura L40
+  en `92a9d2e`, aprobada) y `review-1a2f4d78a83b5ea7` (commit del motor de
+  terceros `edfc18c`, en worktree aparte, aprobada). Avisos resueltos en
+  `42691f4`: compilaciones en cola, sustituto reentrante y sin `cause` en los
+  errores. Avisos informativos restantes: la CSP wasm vale para todas las
+  páginas de la extensión; confianza en el binario = hashes fijados.
